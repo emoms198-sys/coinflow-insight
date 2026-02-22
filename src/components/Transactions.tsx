@@ -20,16 +20,16 @@ const Transactions = () => {
   );
 
   const filters: { id: FilterType; label: string }[] = [
-    { id: "all", label: "All" },
-    { id: "income", label: "Income" },
-    { id: "expense", label: "Expenses" },
+    { id: "all", label: "Все" },
+    { id: "income", label: "Доходы" },
+    { id: "expense", label: "Расходы" },
   ];
 
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-foreground">Transactions</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">{sorted.length} transactions this month</p>
+        <h1 className="text-xl font-bold text-foreground">Транзакции</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">{sorted.length} транзакций за месяц</p>
       </div>
 
       {/* Filters */}
