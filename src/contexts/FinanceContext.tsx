@@ -22,16 +22,16 @@ export interface Transaction {
 }
 
 const CATEGORY_LABELS: Record<TransactionCategory, string> = {
-  salary: "Salary",
-  freelance: "Freelance",
-  food: "Food & Drinks",
-  transport: "Transport",
-  entertainment: "Entertainment",
-  shopping: "Shopping",
-  bills: "Bills",
-  health: "Health",
-  education: "Education",
-  other: "Other",
+  salary: "Зарплата",
+  freelance: "Фриланс",
+  food: "Еда и напитки",
+  transport: "Транспорт",
+  entertainment: "Развлечения",
+  shopping: "Покупки",
+  bills: "Счета",
+  health: "Здоровье",
+  education: "Образование",
+  other: "Другое",
 };
 
 const CATEGORY_ICONS: Record<TransactionCategory, string> = {
@@ -48,19 +48,19 @@ const CATEGORY_ICONS: Record<TransactionCategory, string> = {
 };
 
 const seedTransactions: Transaction[] = [
-  { id: "1", title: "Monthly Salary", amount: 5200, type: "income", category: "salary", date: "2026-02-01" },
-  { id: "2", title: "Freelance Project", amount: 1200, type: "income", category: "freelance", date: "2026-02-05" },
-  { id: "3", title: "Grocery Shopping", amount: 156, type: "expense", category: "food", date: "2026-02-03" },
-  { id: "4", title: "Uber Rides", amount: 48, type: "expense", category: "transport", date: "2026-02-04" },
-  { id: "5", title: "Netflix & Spotify", amount: 28, type: "expense", category: "entertainment", date: "2026-02-01" },
-  { id: "6", title: "New Shoes", amount: 120, type: "expense", category: "shopping", date: "2026-02-07" },
-  { id: "7", title: "Electricity Bill", amount: 95, type: "expense", category: "bills", date: "2026-02-10" },
-  { id: "8", title: "Gym Membership", amount: 50, type: "expense", category: "health", date: "2026-02-01" },
-  { id: "9", title: "Online Course", amount: 35, type: "expense", category: "education", date: "2026-02-12" },
-  { id: "10", title: "Restaurant Dinner", amount: 72, type: "expense", category: "food", date: "2026-02-14" },
-  { id: "11", title: "Gas Station", amount: 65, type: "expense", category: "transport", date: "2026-02-15" },
-  { id: "12", title: "Internet Bill", amount: 60, type: "expense", category: "bills", date: "2026-02-10" },
-  { id: "13", title: "Bonus", amount: 800, type: "income", category: "salary", date: "2026-02-20" },
+  { id: "1", title: "Зарплата за месяц", amount: 5200, type: "income", category: "salary", date: "2026-02-01" },
+  { id: "2", title: "Фриланс проект", amount: 1200, type: "income", category: "freelance", date: "2026-02-05" },
+  { id: "3", title: "Продукты", amount: 156, type: "expense", category: "food", date: "2026-02-03" },
+  { id: "4", title: "Такси", amount: 48, type: "expense", category: "transport", date: "2026-02-04" },
+  { id: "5", title: "Netflix и Spotify", amount: 28, type: "expense", category: "entertainment", date: "2026-02-01" },
+  { id: "6", title: "Новая обувь", amount: 120, type: "expense", category: "shopping", date: "2026-02-07" },
+  { id: "7", title: "Электричество", amount: 95, type: "expense", category: "bills", date: "2026-02-10" },
+  { id: "8", title: "Абонемент в зал", amount: 50, type: "expense", category: "health", date: "2026-02-01" },
+  { id: "9", title: "Онлайн курс", amount: 35, type: "expense", category: "education", date: "2026-02-12" },
+  { id: "10", title: "Ужин в ресторане", amount: 72, type: "expense", category: "food", date: "2026-02-14" },
+  { id: "11", title: "Заправка", amount: 65, type: "expense", category: "transport", date: "2026-02-15" },
+  { id: "12", title: "Интернет", amount: 60, type: "expense", category: "bills", date: "2026-02-10" },
+  { id: "13", title: "Премия", amount: 800, type: "income", category: "salary", date: "2026-02-20" },
 ];
 
 interface FinanceContextType {
@@ -147,14 +147,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [monthlyTxs]);
 
   const monthlyBalanceData = useMemo(() => {
-    const months = ["Sep", "Oct", "Nov", "Dec", "Jan", "Feb"];
     const data = [
-      { month: "Sep", balance: 9800, income: 5000, expenses: 3200 },
-      { month: "Oct", balance: 10200, income: 5200, expenses: 3500 },
-      { month: "Nov", balance: 10800, income: 5100, expenses: 3300 },
-      { month: "Dec", balance: 11200, income: 5500, expenses: 4000 },
-      { month: "Jan", balance: 12450, income: 5200, expenses: 3800 },
-      { month: "Feb", balance: totalBalance, income: monthlyIncome, expenses: monthlyExpenses },
+      { month: "Сен", balance: 9800, income: 5000, expenses: 3200 },
+      { month: "Окт", balance: 10200, income: 5200, expenses: 3500 },
+      { month: "Ноя", balance: 10800, income: 5100, expenses: 3300 },
+      { month: "Дек", balance: 11200, income: 5500, expenses: 4000 },
+      { month: "Янв", balance: 12450, income: 5200, expenses: 3800 },
+      { month: "Фев", balance: totalBalance, income: monthlyIncome, expenses: monthlyExpenses },
     ];
     return data;
   }, [totalBalance, monthlyIncome, monthlyExpenses]);
@@ -172,11 +171,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const insights = useMemo(() => {
     const list: string[] = [];
-    if (monthlyExpenses > monthlyIncome) list.push("⚠️ Your expenses exceed your income this month!");
-    if (savingsPercentage < 10 && savingsPercentage >= 0) list.push("💡 Try to save at least 20% of your income.");
-    if (savingsPercentage >= 20) list.push("🎉 Great job! You're saving over 20% of your income.");
-    if (projectedSavings3m > 0) list.push(`📈 At this rate, you'll save $${projectedSavings3m.toLocaleString()} in 3 months.`);
-    else list.push("📉 You're projected to lose money over the next 3 months.");
+    if (monthlyExpenses > monthlyIncome) list.push("⚠️ Расходы превышают доходы в этом месяце!");
+    if (savingsPercentage < 10 && savingsPercentage >= 0) list.push("💡 Старайтесь откладывать минимум 20% дохода.");
+    if (savingsPercentage >= 20) list.push("🎉 Отлично! Вы откладываете более 20% дохода.");
+    if (projectedSavings3m > 0) list.push(`📈 При таком темпе вы накопите $${projectedSavings3m.toLocaleString()} за 3 месяца.`);
+    else list.push("📉 Прогноз: потеря средств в ближайшие 3 месяца.");
     return list;
   }, [monthlyExpenses, monthlyIncome, savingsPercentage, projectedSavings3m]);
 

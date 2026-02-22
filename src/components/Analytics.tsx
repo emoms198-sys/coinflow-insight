@@ -7,13 +7,13 @@ const Analytics = () => {
   const { expensesByCategory, monthlyBalanceData, healthScore } = useFinance();
 
   const scoreColor = healthScore >= 70 ? "text-income" : healthScore >= 40 ? "text-warning" : "text-expense";
-  const scoreLabel = healthScore >= 70 ? "Excellent" : healthScore >= 40 ? "Fair" : "Needs Attention";
+  const scoreLabel = healthScore >= 70 ? "Отлично" : healthScore >= 40 ? "Нормально" : "Требует внимания";
 
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-foreground">Analytics</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Your financial health overview</p>
+        <h1 className="text-xl font-bold text-foreground">Аналитика</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Обзор финансового здоровья</p>
       </div>
 
       {/* Health Score */}
@@ -23,7 +23,7 @@ const Analytics = () => {
         className="card-glass-highlight p-6 text-center"
       >
         <Activity size={20} className="text-primary mx-auto mb-2" />
-        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Financial Health Score</p>
+        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Индекс финансового здоровья</p>
         <p className={`text-5xl font-extrabold ${scoreColor}`}>{healthScore}</p>
         <p className={`text-sm font-medium mt-1 ${scoreColor}`}>{scoreLabel}</p>
       </motion.div>
@@ -35,7 +35,7 @@ const Analytics = () => {
         transition={{ delay: 0.1 }}
         className="card-glass p-5"
       >
-        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">Expenses by Category</p>
+        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">Расходы по категориям</p>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -74,7 +74,7 @@ const Analytics = () => {
         transition={{ delay: 0.2 }}
         className="card-glass p-5"
       >
-        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">Balance Trend</p>
+        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">Тренд баланса</p>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={monthlyBalanceData}>

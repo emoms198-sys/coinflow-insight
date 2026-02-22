@@ -31,12 +31,12 @@ const SmartCalculator = () => {
   };
 
   const stats = [
-    { label: "Monthly Income", value: `$${monthlyIncome.toLocaleString()}`, icon: ArrowUpRight, variant: "income" as const },
-    { label: "Monthly Expenses", value: `$${monthlyExpenses.toLocaleString()}`, icon: ArrowDownRight, variant: "expense" as const },
-    { label: "Savings", value: `$${savings.toLocaleString()}`, icon: Target, variant: "default" as const },
-    { label: "Savings Rate", value: `${savingsPercentage.toFixed(1)}%`, icon: TrendingUp, variant: "default" as const },
-    { label: "Daily Average", value: `$${dailyAverage.toFixed(0)}`, icon: CalendarDays, variant: "expense" as const },
-    { label: "Remaining Budget", value: `$${Math.max(0, remainingBudget).toFixed(0)}`, icon: DollarSign, variant: remainingBudget >= 0 ? "income" as const : "expense" as const },
+    { label: "Доход за месяц", value: `$${monthlyIncome.toLocaleString()}`, icon: ArrowUpRight, variant: "income" as const },
+    { label: "Расходы за месяц", value: `$${monthlyExpenses.toLocaleString()}`, icon: ArrowDownRight, variant: "expense" as const },
+    { label: "Накопления", value: `$${savings.toLocaleString()}`, icon: Target, variant: "default" as const },
+    { label: "Процент накоплений", value: `${savingsPercentage.toFixed(1)}%`, icon: TrendingUp, variant: "default" as const },
+    { label: "Среднее в день", value: `$${dailyAverage.toFixed(0)}`, icon: CalendarDays, variant: "expense" as const },
+    { label: "Остаток бюджета", value: `$${Math.max(0, remainingBudget).toFixed(0)}`, icon: DollarSign, variant: remainingBudget >= 0 ? "income" as const : "expense" as const },
   ];
 
   const expenseCategories: TransactionCategory[] = ["food", "transport", "entertainment", "shopping", "bills", "health", "education", "other"];
@@ -46,8 +46,8 @@ const SmartCalculator = () => {
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-foreground">Smart Calculator</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Real-time financial insights</p>
+        <h1 className="text-xl font-bold text-foreground">Умный калькулятор</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Финансовая аналитика в реальном времени</p>
       </div>
 
       {/* Stats Grid */}
@@ -82,12 +82,12 @@ const SmartCalculator = () => {
         transition={{ delay: 0.3 }}
         className="card-glass-highlight p-4"
       >
-        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">3-Month Projection</p>
+        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Прогноз на 3 месяца</p>
         <p className={`text-2xl font-bold ${projectedSavings3m >= 0 ? "text-income" : "text-expense"}`}>
           {projectedSavings3m >= 0 ? "+" : ""}${projectedSavings3m.toLocaleString()}
         </p>
         <p className="text-[11px] text-muted-foreground mt-1">
-          {projectedSavings3m >= 0 ? "On track for your goals" : "Spending exceeds income"}
+          {projectedSavings3m >= 0 ? "Вы на верном пути" : "Расходы превышают доходы"}
         </p>
       </motion.div>
 
@@ -99,7 +99,7 @@ const SmartCalculator = () => {
           className="w-full card-glass p-4 flex items-center justify-center gap-2 text-primary font-semibold text-sm"
         >
           <Plus size={18} />
-          Add Transaction
+          Добавить транзакцию
         </motion.button>
       ) : (
         <motion.div
@@ -119,7 +119,7 @@ const SmartCalculator = () => {
                     : "bg-secondary text-muted-foreground"
                 }`}
               >
-                {t === "income" ? "Income" : "Expense"}
+                {t === "income" ? "Доход" : "Расход"}
               </button>
             ))}
           </div>
@@ -127,13 +127,13 @@ const SmartCalculator = () => {
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title"
+            placeholder="Название"
             className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary"
           />
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="Amount"
+            placeholder="Сумма"
             type="number"
             className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary"
           />
@@ -158,13 +158,13 @@ const SmartCalculator = () => {
               onClick={() => setShowForm(false)}
               className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground"
             >
-              Cancel
+              Отмена
             </button>
             <button
               onClick={handleAdd}
               className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground"
             >
-              Add
+              Добавить
             </button>
           </div>
         </motion.div>

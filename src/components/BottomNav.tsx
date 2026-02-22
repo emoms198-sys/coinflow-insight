@@ -9,10 +9,10 @@ interface BottomNavProps {
 }
 
 const tabs: { id: Screen; label: string; icon: React.ElementType }[] = [
-  { id: "dashboard", label: "Home", icon: LayoutDashboard },
-  { id: "transactions", label: "History", icon: ArrowLeftRight },
-  { id: "calculator", label: "Smart Calc", icon: Calculator },
-  { id: "analytics", label: "Analytics", icon: BarChart3 },
+  { id: "dashboard", label: "Главная", icon: LayoutDashboard },
+  { id: "transactions", label: "История", icon: ArrowLeftRight },
+  { id: "calculator", label: "Калькулятор", icon: Calculator },
+  { id: "analytics", label: "Аналитика", icon: BarChart3 },
 ];
 
 const BottomNav = ({ active, onChange }: BottomNavProps) => (
