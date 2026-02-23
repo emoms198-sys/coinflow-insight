@@ -4,6 +4,7 @@ import {
   ShoppingBag, Receipt, Heart, GraduationCap, MoreHorizontal,
 } from "lucide-react";
 import type { Transaction, TransactionCategory } from "@/contexts/FinanceContext";
+import { useFinance } from "@/contexts/FinanceContext";
 
 const iconMap: Record<TransactionCategory, React.ElementType> = {
   salary: Briefcase,
@@ -26,6 +27,7 @@ interface TransactionItemProps {
 const TransactionItem = ({ transaction, index }: TransactionItemProps) => {
   const Icon = iconMap[transaction.category] || MoreHorizontal;
   const isIncome = transaction.type === "income";
+  const { currency } = useFinance();
 
   return (
     <motion.div
@@ -41,10 +43,10 @@ const TransactionItem = ({ transaction, index }: TransactionItemProps) => {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground truncate">{transaction.title}</p>
-        <p className="text-[11px] text-muted-foreground">{new Date(transaction.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</p>
+        <p className="text-[11px] text-muted-foreground">{new Date(transaction.date).toLocaleDateString("ru-RU", { month: "short", day: "numeric" })}</p>
       </div>
       <p className={`text-sm font-semibold tabular-nums ${isIncome ? "text-income" : "text-expense"}`}>
-        {isIncome ? "+" : "-"}${transaction.amount.toLocaleString()}
+        {isIncome ? "+" : "-"}{currency}{transaction.amount.toLocaleString()}
       </p>
     </motion.div>
   );

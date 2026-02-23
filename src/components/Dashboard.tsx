@@ -1,59 +1,158 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { Wallet, Lightbulb } from "lucide-react";
+import { Settings as SettingsIcon, Lightbulb, ArrowUpRight, ArrowDownRight, Target, CalendarDays, Wallet, PiggyBank } from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import StatCard from "./StatCard";
+import DebtManager from "./DebtManager";
+import AddOperationDialog from "./AddOperationDialog";
+import MonthlyExpenses from "./MonthlyExpenses";
+import HabitTracker from "./HabitTracker";
+import SettingsComponent from "./Settings";
 
 const Dashboard = () => {
-  const { totalBalance, monthlyIncome, monthlyExpenses, savings, savingsPercentage, insights } = useFinance();
+  const {
+    monthlyIncome, monthlyExpenses, savings, savingsPercentage, insights,
+    dailyAverage, remainingBudget, allocation, currency, t,
+    expensesByCategory, monthlyBalanceData, healthScore,
+  } = useFinance();
+  const [showSettings, setShowSettings] = useState(false);
+
+  if (showSettings) return <SettingsComponent onClose={() => setShowSettings(false)} />;
+
+  const scoreColor = healthScore >= 70 ? "text-income" : healthScore >= 40 ? "text-warning" : "text-expense";
 
   return (
-    <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-6">
+    <div className="px-5 pt-8 pb-24 max-w-md mx-auto space-y-6">
       {/* Header */}
-      <div>
-        <p className="text-sm text-muted-foreground font-medium">Добрый вечер</p>
-        <h1 className="text-xl font-bold text-foreground mt-0.5">Обзор финансов</h1>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-muted-foreground font-medium">{t("Добрый день", "Good day")}</p>
+          <h1 className="text-xl font-bold text-foreground mt-0.5">{t("Обзор финансов", "Finance Overview")}</h1>
+        </div>
+        <button onClick={() => setShowSettings(true)} className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground">
+          <SettingsIcon size={20} />
+        </button>
       </div>
 
-      {/* Total Balance Card */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="card-glass-highlight p-6 text-center"
-      >
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <Wallet size={18} className="text-primary" />
-          <p className="text-sm text-muted-foreground font-medium">Общий баланс</p>
-        </div>
-        <p className="text-4xl font-extrabold text-foreground tracking-tight">
-          ${totalBalance.toLocaleString()}
-        </p>
-        <p className="text-xs text-muted-foreground mt-2">Обновлено только что</p>
-      </motion.div>
+      {/* Debts Section */}
+      <DebtManager />
+
+      {/* Add Operation */}
+      <AddOperationDialog />
 
       {/* Stats Grid */}
       <div className="flex gap-3">
-        <StatCard label="Доходы" value={`$${monthlyIncome.toLocaleString()}`} change={8.2} variant="income" />
-        <StatCard label="Расходы" value={`$${monthlyExpenses.toLocaleString()}`} change={-3.1} variant="expense" />
-        <StatCard label="Накопления" value={`$${savings.toLocaleString()}`} change={savingsPercentage} />
+        <StatCard label={t("Доходы", "Income")} value={`${currency}${monthlyIncome.toLocaleString()}`} change={8.2} variant="income" />
+        <StatCard label={t("Расходы", "Expenses")} value={`${currency}${monthlyExpenses.toLocaleString()}`} change={-3.1} variant="expense" />
+        <StatCard label={t("Накопления", "Savings")} value={`${currency}${savings.toLocaleString()}`} change={savingsPercentage} />
       </div>
+
+      {/* Allocation Summary */}
+      <div className="card-glass p-4 space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+          {t("Распределение бюджета", "Budget Allocation")}
+        </p>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground flex items-center gap-1.5"><Wallet size={12} /> {t("На ежемесячные", "Monthly bills")}</span>
+          <span className="font-semibold text-foreground">{currency}{allocation.forRecurring.toLocaleString()}</span>
+        </div>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На долги", "For debts")}</span>
+          <span className="font-semibold text-expense">{currency}{allocation.forDebts.toFixed(0)}</span>
+        </div>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground flex items-center gap-1.5"><PiggyBank size={12} /> {t("Карманные", "Pocket money")}</span>
+          <span className="font-semibold text-income">{currency}{allocation.forPocket.toFixed(0)}</span>
+        </div>
+        <div className="flex items-center justify-between text-xs pt-1 border-t border-border">
+          <span className="text-muted-foreground flex items-center gap-1.5"><CalendarDays size={12} /> {t("Среднее/день", "Avg/day")}</span>
+          <span className="font-semibold text-foreground">{currency}{dailyAverage.toFixed(0)}</span>
+        </div>
+      </div>
+
+      {/* Monthly Expenses */}
+      <MonthlyExpenses />
+
+      {/* Habit Tracker */}
+      <HabitTracker />
 
       {/* Insights */}
       <div className="space-y-2">
         <div className="flex items-center gap-2 mb-1">
           <Lightbulb size={14} className="text-warning" />
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Умные подсказки</p>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Умные подсказки", "Smart Insights")}</p>
         </div>
         {insights.map((insight, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 + i * 0.1 }}
-            className="card-glass p-3 text-xs text-secondary-foreground leading-relaxed"
-          >
+          <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 + i * 0.1 }} className="card-glass p-3 text-xs text-secondary-foreground leading-relaxed">
             {insight}
           </motion.div>
         ))}
+      </div>
+
+      {/* Analytics - moved to dashboard */}
+      <div className="space-y-4">
+        {/* Health Score */}
+        <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
+          className="card-glass-highlight p-5 text-center">
+          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">
+            {t("Индекс финансового здоровья", "Financial Health Score")}
+          </p>
+          <p className={`text-5xl font-extrabold ${scoreColor}`}>{healthScore}</p>
+        </motion.div>
+
+        {/* Pie Chart */}
+        {expensesByCategory.length > 0 && (
+          <div className="card-glass p-5">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">
+              {t("Расходы по категориям", "Expenses by Category")}
+            </p>
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={expensesByCategory} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value" stroke="none">
+                    {expensesByCategory.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3">
+              {expensesByCategory.map((entry) => (
+                <div key={entry.name} className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.fill }} />
+                  <span className="text-[10px] text-muted-foreground">{entry.name}</span>
+                  <span className="text-[10px] font-semibold text-foreground">{currency}{entry.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Line Chart */}
+        <div className="card-glass p-5">
+          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">
+            {t("Тренд баланса", "Balance Trend")}
+          </p>
+          <div className="h-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={monthlyBalanceData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 12%, 18%)" />
+                <XAxis dataKey="month" tick={{ fontSize: 10, fill: "hsl(220, 10%, 55%)" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: "hsl(220, 10%, 55%)" }} axisLine={false} tickLine={false} width={40} />
+                <Tooltip contentStyle={{
+                  backgroundColor: "hsl(220, 15%, 10%)",
+                  border: "1px solid hsl(220, 12%, 18%)",
+                  borderRadius: "12px",
+                  fontSize: "11px",
+                }} />
+                <Line type="monotone" dataKey="balance" stroke="hsl(160, 84%, 39%)" strokeWidth={2} dot={{ r: 3, fill: "hsl(160, 84%, 39%)" }} />
+                <Line type="monotone" dataKey="income" stroke="hsl(200, 80%, 50%)" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
+                <Line type="monotone" dataKey="expenses" stroke="hsl(0, 72%, 51%)" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
       </div>
     </div>
   );

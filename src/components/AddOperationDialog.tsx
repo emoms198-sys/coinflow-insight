@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, X } from "lucide-react";
+import { useFinance, TransactionCategory } from "@/contexts/FinanceContext";
+
+const AddOperationDialog = () => {
+  const { addTransaction, categoryLabels, currency, t } = useFinance();
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState<"income" | "expense">("expense");
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState<TransactionCategory>("food");
+
+  const expenseCategories: TransactionCategory[] = ["food", "transport", "entertainment", "shopping", "bills", "health", "education", "other"];
+  const incomeCategories: TransactionCategory[] = ["salary", "freelance", "other"];
+  const categories = type === "income" ? incomeCategories : expenseCategories;
+
+  const handleAdd = () => {
+    if (!title.trim() || !amount || isNaN(Number(amount)) || Number(amount) <= 0) return;
+    addTransaction({
+      title: title.trim(),
+      amount: Number(amount),
+      type,
+      category,
+      date: new Date().toISOString().split("T")[0],
+    });
+    setTitle("");
+    setAmount("");
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <motion.button
+        whileTap={{ scale: 0.97 }}
+        onClick={() => setOpen(true)}
+        className="w-full card-glass p-4 flex items-center justify-center gap-2 text-primary font-semibold text-sm"
+      >
+        <Plus size={18} />
+        {t("Добавить операцию", "Add Operation")}
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 backdrop-blur-sm"
+            onClick={() => setOpen(false)}
+          >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="w-full max-w-md bg-card border-t border-border rounded-t-3xl p-5 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-foreground">{t("Новая операция", "New Operation")}</h3>
+                <button onClick={() => setOpen(false)} className="text-muted-foreground"><X size={20} /></button>
+              </div>
+
+              <div className="flex gap-2">
+                {(["income", "expense"] as const).map((tp) => (
+                  <button
+                    key={tp}
+                    onClick={() => { setType(tp); setCategory(tp === "income" ? "salary" : "food"); }}
+                    className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                      type === tp
+                        ? tp === "income" ? "bg-income/10 text-income" : "bg-expense/10 text-expense"
+                        : "bg-secondary text-muted-foreground"
+                    }`}
+                  >
+                    {tp === "income" ? t("Доход", "Income") : t("Расход", "Expense")}
+                  </button>
+                ))}
+              </div>
+
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("Название", "Title")}
+                className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+              <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t("Сумма", "Amount")} type="number"
+                className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+
+              <div className="flex flex-wrap gap-1.5">
+                {categories.map((c) => (
+                  <button key={c} onClick={() => setCategory(c)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
+                      category === c ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
+                    }`}>
+                    {categoryLabels[c]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex gap-2">
+                <button onClick={() => setOpen(false)} className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
+                  {t("Отмена", "Cancel")}
+                </button>
+                <button onClick={handleAdd} className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">
+                  {t("Добавить", "Add")}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+};
+
+export default AddOperationDialog;
