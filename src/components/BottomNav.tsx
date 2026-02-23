@@ -1,18 +1,18 @@
-import { LayoutDashboard, ArrowLeftRight, Calculator, BarChart3 } from "lucide-react";
+import { LayoutDashboard, ArrowLeftRight, Calculator, BookOpen } from "lucide-react";
 import { motion } from "framer-motion";
 
-type Screen = "dashboard" | "transactions" | "calculator" | "analytics";
+type Screen = "dashboard" | "transactions" | "calculator" | "diary";
 
 interface BottomNavProps {
   active: Screen;
   onChange: (s: Screen) => void;
 }
 
-const tabs: { id: Screen; label: string; icon: React.ElementType }[] = [
-  { id: "dashboard", label: "Главная", icon: LayoutDashboard },
-  { id: "transactions", label: "История", icon: ArrowLeftRight },
-  { id: "calculator", label: "Калькулятор", icon: Calculator },
-  { id: "analytics", label: "Аналитика", icon: BarChart3 },
+const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementType }[] = [
+  { id: "dashboard", labelRu: "Главная", labelEn: "Home", icon: LayoutDashboard },
+  { id: "transactions", labelRu: "История", labelEn: "History", icon: ArrowLeftRight },
+  { id: "calculator", labelRu: "Калькулятор", labelEn: "Calculator", icon: Calculator },
+  { id: "diary", labelRu: "Дневник", labelEn: "Diary", icon: BookOpen },
 ];
 
 const BottomNav = ({ active, onChange }: BottomNavProps) => (
@@ -21,28 +21,15 @@ const BottomNav = ({ active, onChange }: BottomNavProps) => (
       {tabs.map((tab) => {
         const isActive = active === tab.id;
         return (
-          <button
-            key={tab.id}
-            onClick={() => onChange(tab.id)}
-            className="relative flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-colors"
-          >
+          <button key={tab.id} onClick={() => onChange(tab.id)}
+            className="relative flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-colors">
             {isActive && (
-              <motion.div
-                layoutId="nav-pill"
-                className="absolute inset-0 bg-primary/10 rounded-xl"
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              />
+              <motion.div layoutId="nav-pill" className="absolute inset-0 bg-primary/10 rounded-xl"
+                transition={{ type: "spring", stiffness: 400, damping: 30 }} />
             )}
-            <tab.icon
-              size={20}
-              className={isActive ? "text-primary relative z-10" : "text-muted-foreground relative z-10"}
-            />
-            <span
-              className={`text-[10px] font-medium relative z-10 ${
-                isActive ? "text-primary" : "text-muted-foreground"
-              }`}
-            >
-              {tab.label}
+            <tab.icon size={20} className={isActive ? "text-primary relative z-10" : "text-muted-foreground relative z-10"} />
+            <span className={`text-[10px] font-medium relative z-10 ${isActive ? "text-primary" : "text-muted-foreground"}`}>
+              {tab.labelRu}
             </span>
           </button>
         );
