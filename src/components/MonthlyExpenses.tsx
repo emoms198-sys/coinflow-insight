@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Trash2, X, Repeat } from "lucide-react";
-import { useFinance, TransactionCategory } from "@/contexts/FinanceContext";
+import { useFinance, TransactionCategory, CATEGORY_EMOJIS } from "@/contexts/FinanceContext";
 
 const MonthlyExpenses = () => {
   const { recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense, categoryLabels, currency, t } = useFinance();
@@ -34,9 +34,12 @@ const MonthlyExpenses = () => {
 
       {recurringExpenses.map((exp) => (
         <motion.div key={exp.id} layout className="card-glass p-3 flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold text-foreground">{exp.title}</p>
-            <p className="text-[10px] text-muted-foreground">{categoryLabels[exp.category]}</p>
+          <div className="flex items-center gap-2">
+            <span className="text-base">{CATEGORY_EMOJIS[exp.category]}</span>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{exp.title}</p>
+              <p className="text-[10px] text-muted-foreground">{categoryLabels[exp.category]}</p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <p className="text-sm font-bold text-expense">{currency}{exp.amount.toLocaleString()}</p>
@@ -62,9 +65,10 @@ const MonthlyExpenses = () => {
             <div className="flex flex-wrap gap-1.5">
               {categories.map((c) => (
                 <button key={c} onClick={() => setCategory(c)}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors flex items-center gap-1 ${
                     category === c ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
                   }`}>
+                  <span>{CATEGORY_EMOJIS[c]}</span>
                   {categoryLabels[c]}
                 </button>
               ))}

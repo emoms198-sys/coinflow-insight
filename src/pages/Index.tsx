@@ -4,15 +4,16 @@ import { FinanceProvider } from "@/contexts/FinanceContext";
 import BottomNav from "@/components/BottomNav";
 import Dashboard from "@/components/Dashboard";
 import Transactions from "@/components/Transactions";
-import SmartCalculator from "@/components/SmartCalculator";
+import EnglishWords from "@/components/EnglishWords";
 import Diary from "@/components/Diary";
+import AddOperationDialog from "@/components/AddOperationDialog";
 
-type Screen = "dashboard" | "transactions" | "calculator" | "diary";
+type Screen = "dashboard" | "transactions" | "english" | "diary";
 
 const screens: Record<Screen, React.FC> = {
   dashboard: Dashboard,
   transactions: Transactions,
-  calculator: SmartCalculator,
+  english: EnglishWords,
   diary: Diary,
 };
 
@@ -30,6 +31,7 @@ const Index = () => {
             <ActiveScreen />
           </motion.div>
         </AnimatePresence>
+        <AddOperationDialog />
         <BottomNav active={active} onChange={setActive} />
       </div>
     </FinanceProvider>

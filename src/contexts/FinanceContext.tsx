@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback } from "react";
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
 
 export type TransactionCategory =
   | "salary"
@@ -35,12 +35,22 @@ export interface MonthlyExpense {
   category: TransactionCategory;
 }
 
+export interface HabitCategory {
+  id: string;
+  name: string;
+}
+
 export interface Habit {
   id: string;
   title: string;
   time: string;
   durationMinutes: number;
   completedDates: string[];
+  categoryId: string;
+  weekdays: number[]; // 0=Sun..6=Sat
+  repeatCount: number; // how many times per scheduled day
+  scheduleType: "daily" | "weekly" | "monthly";
+  monthDays: number[]; // for monthly schedule
 }
 
 export interface DiaryEntry {
@@ -65,10 +75,17 @@ const CATEGORY_LABELS: Record<Language, Record<TransactionCategory, string>> = {
   },
 };
 
-const CATEGORY_ICONS: Record<TransactionCategory, string> = {
-  salary: "Briefcase", freelance: "Laptop", food: "UtensilsCrossed",
-  transport: "Car", entertainment: "Gamepad2", shopping: "ShoppingBag",
-  bills: "Receipt", health: "Heart", education: "GraduationCap", other: "MoreHorizontal",
+export const CATEGORY_EMOJIS: Record<TransactionCategory, string> = {
+  salary: "💼",
+  freelance: "💻",
+  food: "🍔",
+  transport: "🚗",
+  entertainment: "🎮",
+  shopping: "🛍️",
+  bills: "📄",
+  health: "❤️",
+  education: "🎓",
+  other: "📦",
 };
 
 const CATEGORY_COLORS: Record<TransactionCategory, string> = {
@@ -79,24 +96,18 @@ const CATEGORY_COLORS: Record<TransactionCategory, string> = {
   freelance: "hsl(180, 60%, 45%)", other: "hsl(220, 10%, 50%)",
 };
 
-const seedTransactions: Transaction[] = [
-  { id: "1", title: "Зарплата за месяц", amount: 5200, type: "income", category: "salary", date: "2026-02-01" },
-  { id: "2", title: "Фриланс проект", amount: 1200, type: "income", category: "freelance", date: "2026-02-05" },
-  { id: "3", title: "Продукты", amount: 156, type: "expense", category: "food", date: "2026-02-03" },
-  { id: "4", title: "Такси", amount: 48, type: "expense", category: "transport", date: "2026-02-04" },
-  { id: "5", title: "Netflix и Spotify", amount: 28, type: "expense", category: "entertainment", date: "2026-02-01" },
-  { id: "6", title: "Новая обувь", amount: 120, type: "expense", category: "shopping", date: "2026-02-07" },
-  { id: "7", title: "Электричество", amount: 95, type: "expense", category: "bills", date: "2026-02-10" },
-  { id: "8", title: "Абонемент в зал", amount: 50, type: "expense", category: "health", date: "2026-02-01" },
-  { id: "9", title: "Онлайн курс", amount: 35, type: "expense", category: "education", date: "2026-02-12" },
-  { id: "10", title: "Ужин в ресторане", amount: 72, type: "expense", category: "food", date: "2026-02-14" },
-  { id: "11", title: "Заправка", amount: 65, type: "expense", category: "transport", date: "2026-02-15" },
-  { id: "12", title: "Интернет", amount: 60, type: "expense", category: "bills", date: "2026-02-10" },
-  { id: "13", title: "Премия", amount: 800, type: "income", category: "salary", date: "2026-02-20" },
-];
+// localStorage helpers
+function loadJSON<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+function saveJSON(key: string, value: unknown) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
 
 interface FinanceContextType {
-  // Transactions
   transactions: Transaction[];
   addTransaction: (tx: Omit<Transaction, "id">) => void;
   monthlyIncome: number;
@@ -110,35 +121,32 @@ interface FinanceContextType {
   monthlyBalanceData: { month: string; balance: number; income: number; expenses: number }[];
   healthScore: number;
   insights: string[];
-  // Debts
   debts: Debt[];
   totalDebt: number;
   addDebt: (title: string, amount: number) => void;
   removeDebt: (id: string) => void;
   payDebt: (id: string, amount: number) => void;
-  // Monthly expenses
   recurringExpenses: MonthlyExpense[];
   totalRecurring: number;
   addRecurringExpense: (title: string, amount: number, category: TransactionCategory) => void;
   removeRecurringExpense: (id: string) => void;
-  // Allocation
   allocation: { forRecurring: number; forDebts: number; forPocket: number; recommendedDebtPayment: number };
-  // Habits
   habits: Habit[];
-  addHabit: (title: string, time: string, durationMinutes: number) => void;
+  habitCategories: HabitCategory[];
+  addHabitCategory: (name: string) => void;
+  removeHabitCategory: (id: string) => void;
+  addHabit: (h: Omit<Habit, "id" | "completedDates">) => void;
   removeHabit: (id: string) => void;
-  toggleHabit: (id: string) => string | null; // returns congratulation message or null
-  // Diary
+  toggleHabit: (id: string) => string | null;
   diaryEntries: DiaryEntry[];
   addDiaryEntry: (text: string) => void;
   removeDiaryEntry: (id: string) => void;
-  // Settings
   currency: Currency;
   setCurrency: (c: Currency) => void;
   language: Language;
   setLanguage: (l: Language) => void;
   categoryLabels: Record<TransactionCategory, string>;
-  categoryIcons: Record<TransactionCategory, string>;
+  categoryEmojis: Record<TransactionCategory, string>;
   categoryColors: Record<TransactionCategory, string>;
   t: (ru: string, en: string) => string;
 }
@@ -146,19 +154,27 @@ interface FinanceContextType {
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
 export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [transactions, setTransactions] = useState<Transaction[]>(seedTransactions);
-  const [debts, setDebts] = useState<Debt[]>([
-    { id: "d1", title: "Кредит на машину", totalAmount: 5000, paidAmount: 1200 },
-    { id: "d2", title: "Долг другу", totalAmount: 800, paidAmount: 0 },
-  ]);
-  const [recurringExpenses, setRecurringExpenses] = useState<MonthlyExpense[]>([
-    { id: "r1", title: "Аренда квартиры", amount: 1500, category: "bills" },
-    { id: "r2", title: "Интернет", amount: 60, category: "bills" },
-  ]);
-  const [habits, setHabits] = useState<Habit[]>([]);
-  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([]);
-  const [currency, setCurrency] = useState<Currency>("$");
-  const [language, setLanguage] = useState<Language>("ru");
+  const [transactions, setTransactions] = useState<Transaction[]>(() => loadJSON("fin_transactions", []));
+  const [debts, setDebts] = useState<Debt[]>(() => loadJSON("fin_debts", []));
+  const [recurringExpenses, setRecurringExpenses] = useState<MonthlyExpense[]>(() => loadJSON("fin_recurring", []));
+  const [habits, setHabits] = useState<Habit[]>(() => loadJSON("fin_habits", []));
+  const [habitCategories, setHabitCategories] = useState<HabitCategory[]>(() => loadJSON("fin_habit_cats", []));
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => loadJSON("fin_diary", []));
+  const [currency, setCurrencyState] = useState<Currency>(() => loadJSON("fin_currency", "$"));
+  const [language, setLanguageState] = useState<Language>(() => loadJSON("fin_language", "ru"));
+
+  // Persist all state
+  useEffect(() => { saveJSON("fin_transactions", transactions); }, [transactions]);
+  useEffect(() => { saveJSON("fin_debts", debts); }, [debts]);
+  useEffect(() => { saveJSON("fin_recurring", recurringExpenses); }, [recurringExpenses]);
+  useEffect(() => { saveJSON("fin_habits", habits); }, [habits]);
+  useEffect(() => { saveJSON("fin_habit_cats", habitCategories); }, [habitCategories]);
+  useEffect(() => { saveJSON("fin_diary", diaryEntries); }, [diaryEntries]);
+  useEffect(() => { saveJSON("fin_currency", currency); }, [currency]);
+  useEffect(() => { saveJSON("fin_language", language); }, [language]);
+
+  const setCurrency = (c: Currency) => setCurrencyState(c);
+  const setLanguage = (l: Language) => setLanguageState(l);
 
   const t = useCallback((ru: string, en: string) => language === "ru" ? ru : en, [language]);
   const categoryLabels = CATEGORY_LABELS[language];
@@ -188,9 +204,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
   const removeRecurringExpense = (id: string) => setRecurringExpenses((prev) => prev.filter((e) => e.id !== id));
 
+  // Habit categories
+  const addHabitCategory = (name: string) => {
+    setHabitCategories((prev) => [...prev, { id: Date.now().toString(), name }]);
+  };
+  const removeHabitCategory = (id: string) => setHabitCategories((prev) => prev.filter((c) => c.id !== id));
+
   // Habits
-  const addHabit = (title: string, time: string, durationMinutes: number) => {
-    setHabits((prev) => [...prev, { id: Date.now().toString(), title, time, durationMinutes, completedDates: [] }]);
+  const addHabit = (h: Omit<Habit, "id" | "completedDates">) => {
+    setHabits((prev) => [...prev, { ...h, id: Date.now().toString(), completedDates: [] }]);
   };
   const removeHabit = (id: string) => setHabits((prev) => prev.filter((h) => h.id !== id));
   const toggleHabit = (id: string): string | null => {
@@ -245,7 +267,6 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const remainingBudget = monthlyIncome - monthlyExpenses - dailyAverage * (daysInMonth - dayOfMonth);
   const projectedSavings3m = savings * 3;
 
-  // Allocation: how to distribute income
   const allocation = useMemo(() => {
     const forRecurring = totalRecurring;
     const recommendedDebtPayment = totalDebt > 0 ? Math.min(totalDebt, monthlyIncome * 0.1) : 0;
@@ -266,14 +287,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
   }, [monthlyTxs, categoryLabels]);
 
-  const monthlyBalanceData = useMemo(() => [
-    { month: language === "ru" ? "Сен" : "Sep", balance: 9800, income: 5000, expenses: 3200 },
-    { month: language === "ru" ? "Окт" : "Oct", balance: 10200, income: 5200, expenses: 3500 },
-    { month: language === "ru" ? "Ноя" : "Nov", balance: 10800, income: 5100, expenses: 3300 },
-    { month: language === "ru" ? "Дек" : "Dec", balance: 11200, income: 5500, expenses: 4000 },
-    { month: language === "ru" ? "Янв" : "Jan", balance: 12450, income: 5200, expenses: 3800 },
-    { month: language === "ru" ? "Фев" : "Feb", balance: 12450 + savings, income: monthlyIncome, expenses: monthlyExpenses },
-  ], [savings, monthlyIncome, monthlyExpenses, language]);
+  const monthlyBalanceData = useMemo(() => {
+    const b = monthlyIncome - monthlyExpenses;
+    return [
+      { month: t("Фев", "Feb"), balance: b, income: monthlyIncome, expenses: monthlyExpenses },
+    ];
+  }, [monthlyIncome, monthlyExpenses, t]);
 
   const healthScore = useMemo(() => {
     let score = 50;
@@ -310,10 +329,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       debts, totalDebt, addDebt, removeDebt, payDebt,
       recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense,
       allocation,
-      habits, addHabit, removeHabit, toggleHabit,
+      habits, habitCategories, addHabitCategory, removeHabitCategory, addHabit, removeHabit, toggleHabit,
       diaryEntries, addDiaryEntry, removeDiaryEntry,
       currency, setCurrency, language, setLanguage,
-      categoryLabels, categoryIcons: CATEGORY_ICONS, categoryColors: CATEGORY_COLORS, t,
+      categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
     }}>
       {children}
     </FinanceContext.Provider>
