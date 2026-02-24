@@ -95,11 +95,11 @@ const AddOperationDialog = () => {
                 ))}
               </div>
 
-              <div className="flex gap-2">
-                <button onClick={() => setOpen(false)} className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
+              <div className="flex gap-2 pt-2 pb-6">
+                <button onClick={() => setOpen(false)} className="flex-1 py-3 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
                   {t("Отмена", "Cancel")}
                 </button>
-                <button onClick={handleAdd} className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">
+                <button onClick={handleAdd} className="flex-1 py-3 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">
                   {t("Добавить", "Add")}
                 </button>
               </div>
