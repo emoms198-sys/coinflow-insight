@@ -1,7 +1,8 @@
-import { LayoutDashboard, ArrowLeftRight, Calculator, BookOpen } from "lucide-react";
+import { LayoutDashboard, ArrowLeftRight, BookA, BookOpen } from "lucide-react";
 import { motion } from "framer-motion";
+import { useFinance } from "@/contexts/FinanceContext";
 
-type Screen = "dashboard" | "transactions" | "calculator" | "diary";
+type Screen = "dashboard" | "transactions" | "english" | "diary";
 
 interface BottomNavProps {
   active: Screen;
@@ -11,31 +12,34 @@ interface BottomNavProps {
 const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementType }[] = [
   { id: "dashboard", labelRu: "Главная", labelEn: "Home", icon: LayoutDashboard },
   { id: "transactions", labelRu: "История", labelEn: "History", icon: ArrowLeftRight },
-  { id: "calculator", labelRu: "Калькулятор", labelEn: "Calculator", icon: Calculator },
+  { id: "english", labelRu: "English", labelEn: "English", icon: BookA },
   { id: "diary", labelRu: "Дневник", labelEn: "Diary", icon: BookOpen },
 ];
 
-const BottomNav = ({ active, onChange }: BottomNavProps) => (
-  <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border">
-    <div className="max-w-md mx-auto flex items-center justify-around py-2 px-2">
-      {tabs.map((tab) => {
-        const isActive = active === tab.id;
-        return (
-          <button key={tab.id} onClick={() => onChange(tab.id)}
-            className="relative flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-colors">
-            {isActive && (
-              <motion.div layoutId="nav-pill" className="absolute inset-0 bg-primary/10 rounded-xl"
-                transition={{ type: "spring", stiffness: 400, damping: 30 }} />
-            )}
-            <tab.icon size={20} className={isActive ? "text-primary relative z-10" : "text-muted-foreground relative z-10"} />
-            <span className={`text-[10px] font-medium relative z-10 ${isActive ? "text-primary" : "text-muted-foreground"}`}>
-              {tab.labelRu}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  </nav>
-);
+const BottomNav = ({ active, onChange }: BottomNavProps) => {
+  const { t } = useFinance();
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border">
+      <div className="max-w-md mx-auto flex items-center justify-around py-2 px-2">
+        {tabs.map((tab) => {
+          const isActive = active === tab.id;
+          return (
+            <button key={tab.id} onClick={() => onChange(tab.id)}
+              className="relative flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-colors">
+              {isActive && (
+                <motion.div layoutId="nav-pill" className="absolute inset-0 bg-primary/10 rounded-xl"
+                  transition={{ type: "spring", stiffness: 400, damping: 30 }} />
+              )}
+              <tab.icon size={20} className={isActive ? "text-primary relative z-10" : "text-muted-foreground relative z-10"} />
+              <span className={`text-[10px] font-medium relative z-10 ${isActive ? "text-primary" : "text-muted-foreground"}`}>
+                {t(tab.labelRu, tab.labelEn)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+};
 
 export default BottomNav;

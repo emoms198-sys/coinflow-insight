@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, X } from "lucide-react";
-import { useFinance, TransactionCategory } from "@/contexts/FinanceContext";
+import { useFinance, TransactionCategory, CATEGORY_EMOJIS } from "@/contexts/FinanceContext";
 
 const AddOperationDialog = () => {
   const { addTransaction, categoryLabels, currency, t } = useFinance();
@@ -34,7 +34,7 @@ const AddOperationDialog = () => {
       <motion.button
         whileTap={{ scale: 0.97 }}
         onClick={() => setOpen(true)}
-        className="w-full card-glass p-4 flex items-center justify-center gap-2 text-primary font-semibold text-sm"
+        className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 bg-primary text-primary-foreground rounded-full px-6 py-3 flex items-center gap-2 font-semibold text-sm shadow-lg"
       >
         <Plus size={18} />
         {t("Добавить операцию", "Add Operation")}
@@ -86,9 +86,10 @@ const AddOperationDialog = () => {
               <div className="flex flex-wrap gap-1.5">
                 {categories.map((c) => (
                   <button key={c} onClick={() => setCategory(c)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors flex items-center gap-1 ${
                       category === c ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
                     }`}>
+                    <span>{CATEGORY_EMOJIS[c]}</span>
                     {categoryLabels[c]}
                   </button>
                 ))}

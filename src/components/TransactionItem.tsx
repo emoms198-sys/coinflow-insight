@@ -1,23 +1,6 @@
 import { motion } from "framer-motion";
-import {
-  Briefcase, Laptop, UtensilsCrossed, Car, Gamepad2,
-  ShoppingBag, Receipt, Heart, GraduationCap, MoreHorizontal,
-} from "lucide-react";
-import type { Transaction, TransactionCategory } from "@/contexts/FinanceContext";
-import { useFinance } from "@/contexts/FinanceContext";
-
-const iconMap: Record<TransactionCategory, React.ElementType> = {
-  salary: Briefcase,
-  freelance: Laptop,
-  food: UtensilsCrossed,
-  transport: Car,
-  entertainment: Gamepad2,
-  shopping: ShoppingBag,
-  bills: Receipt,
-  health: Heart,
-  education: GraduationCap,
-  other: MoreHorizontal,
-};
+import type { Transaction } from "@/contexts/FinanceContext";
+import { useFinance, CATEGORY_EMOJIS } from "@/contexts/FinanceContext";
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -25,9 +8,9 @@ interface TransactionItemProps {
 }
 
 const TransactionItem = ({ transaction, index }: TransactionItemProps) => {
-  const Icon = iconMap[transaction.category] || MoreHorizontal;
   const isIncome = transaction.type === "income";
   const { currency } = useFinance();
+  const emoji = CATEGORY_EMOJIS[transaction.category] || "📦";
 
   return (
     <motion.div
@@ -36,10 +19,10 @@ const TransactionItem = ({ transaction, index }: TransactionItemProps) => {
       transition={{ delay: index * 0.04 }}
       className="flex items-center gap-3 py-3 px-1"
     >
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg ${
         isIncome ? "bg-income/10" : "bg-expense/10"
       }`}>
-        <Icon size={18} className={isIncome ? "text-income" : "text-expense"} />
+        {emoji}
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground truncate">{transaction.title}</p>

@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Settings as SettingsIcon, Lightbulb, ArrowUpRight, ArrowDownRight, Target, CalendarDays, Wallet, PiggyBank } from "lucide-react";
+import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, PiggyBank } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import StatCard from "./StatCard";
 import DebtManager from "./DebtManager";
-import AddOperationDialog from "./AddOperationDialog";
 import MonthlyExpenses from "./MonthlyExpenses";
 import HabitTracker from "./HabitTracker";
 import SettingsComponent from "./Settings";
@@ -13,7 +12,7 @@ import SettingsComponent from "./Settings";
 const Dashboard = () => {
   const {
     monthlyIncome, monthlyExpenses, savings, savingsPercentage, insights,
-    dailyAverage, remainingBudget, allocation, currency, t,
+    dailyAverage, allocation, currency, t,
     expensesByCategory, monthlyBalanceData, healthScore,
   } = useFinance();
   const [showSettings, setShowSettings] = useState(false);
@@ -23,7 +22,7 @@ const Dashboard = () => {
   const scoreColor = healthScore >= 70 ? "text-income" : healthScore >= 40 ? "text-warning" : "text-expense";
 
   return (
-    <div className="px-5 pt-8 pb-24 max-w-md mx-auto space-y-6">
+    <div className="px-5 pt-8 pb-28 max-w-md mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -38,13 +37,10 @@ const Dashboard = () => {
       {/* Debts Section */}
       <DebtManager />
 
-      {/* Add Operation */}
-      <AddOperationDialog />
-
       {/* Stats Grid */}
       <div className="flex gap-3">
-        <StatCard label={t("Доходы", "Income")} value={`${currency}${monthlyIncome.toLocaleString()}`} change={8.2} variant="income" />
-        <StatCard label={t("Расходы", "Expenses")} value={`${currency}${monthlyExpenses.toLocaleString()}`} change={-3.1} variant="expense" />
+        <StatCard label={t("Доходы", "Income")} value={`${currency}${monthlyIncome.toLocaleString()}`} change={0} variant="income" />
+        <StatCard label={t("Расходы", "Expenses")} value={`${currency}${monthlyExpenses.toLocaleString()}`} change={0} variant="expense" />
         <StatCard label={t("Накопления", "Savings")} value={`${currency}${savings.toLocaleString()}`} change={savingsPercentage} />
       </div>
 
@@ -78,22 +74,23 @@ const Dashboard = () => {
       <HabitTracker />
 
       {/* Insights */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 mb-1">
-          <Lightbulb size={14} className="text-warning" />
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Умные подсказки", "Smart Insights")}</p>
+      {insights.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 mb-1">
+            <Lightbulb size={14} className="text-warning" />
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("Умные подсказки", "Smart Insights")}</p>
+          </div>
+          {insights.map((insight, i) => (
+            <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 + i * 0.1 }} className="card-glass p-3 text-xs text-secondary-foreground leading-relaxed">
+              {insight}
+            </motion.div>
+          ))}
         </div>
-        {insights.map((insight, i) => (
-          <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 + i * 0.1 }} className="card-glass p-3 text-xs text-secondary-foreground leading-relaxed">
-            {insight}
-          </motion.div>
-        ))}
-      </div>
+      )}
 
-      {/* Analytics - moved to dashboard */}
+      {/* Analytics */}
       <div className="space-y-4">
-        {/* Health Score */}
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
           className="card-glass-highlight p-5 text-center">
           <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">
@@ -102,7 +99,6 @@ const Dashboard = () => {
           <p className={`text-5xl font-extrabold ${scoreColor}`}>{healthScore}</p>
         </motion.div>
 
-        {/* Pie Chart */}
         {expensesByCategory.length > 0 && (
           <div className="card-glass p-5">
             <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">
@@ -129,7 +125,6 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* Line Chart */}
         <div className="card-glass p-5">
           <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">
             {t("Тренд баланса", "Balance Trend")}
