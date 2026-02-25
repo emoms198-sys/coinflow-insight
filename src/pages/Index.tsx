@@ -6,7 +6,6 @@ import Dashboard from "@/components/Dashboard";
 import Transactions from "@/components/Transactions";
 import EnglishWords from "@/components/EnglishWords";
 import Diary from "@/components/Diary";
-import AddOperationDialog from "@/components/AddOperationDialog";
 
 type Screen = "dashboard" | "transactions" | "english" | "diary";
 
@@ -31,7 +30,6 @@ const Index = () => {
             <ActiveScreen />
           </motion.div>
         </AnimatePresence>
-        <AddOperationDialog />
         <BottomNav active={active} onChange={setActive} />
       </div>
     </FinanceProvider>

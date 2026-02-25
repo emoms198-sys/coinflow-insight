@@ -26,7 +26,10 @@ const TransactionItem = ({ transaction, index }: TransactionItemProps) => {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground truncate">{transaction.title}</p>
-        <p className="text-[11px] text-muted-foreground">{new Date(transaction.date).toLocaleDateString("ru-RU", { month: "short", day: "numeric" })}</p>
+        <p className="text-[11px] text-muted-foreground">
+          {new Date(transaction.date).toLocaleDateString("ru-RU", { month: "short", day: "numeric" })}
+          {transaction.time && ` · ${transaction.time}`}
+        </p>
       </div>
       <p className={`text-sm font-semibold tabular-nums ${isIncome ? "text-income" : "text-expense"}`}>
         {isIncome ? "+" : "-"}{currency}{transaction.amount.toLocaleString()}

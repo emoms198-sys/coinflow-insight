@@ -19,6 +19,7 @@ export interface Transaction {
   type: "income" | "expense";
   category: TransactionCategory;
   date: string;
+  time?: string;
 }
 
 export interface Debt {
@@ -26,6 +27,7 @@ export interface Debt {
   title: string;
   totalAmount: number;
   paidAmount: number;
+  dueDate: string;
 }
 
 export interface MonthlyExpense {
@@ -47,10 +49,10 @@ export interface Habit {
   durationMinutes: number;
   completedDates: string[];
   categoryId: string;
-  weekdays: number[]; // 0=Sun..6=Sat
-  repeatCount: number; // how many times per scheduled day
+  weekdays: number[];
+  repeatCount: number;
   scheduleType: "daily" | "weekly" | "monthly";
-  monthDays: number[]; // for monthly schedule
+  monthDays: number[];
 }
 
 export interface DiaryEntry {
@@ -76,16 +78,9 @@ const CATEGORY_LABELS: Record<Language, Record<TransactionCategory, string>> = {
 };
 
 export const CATEGORY_EMOJIS: Record<TransactionCategory, string> = {
-  salary: "💼",
-  freelance: "💻",
-  food: "🍔",
-  transport: "🚗",
-  entertainment: "🎮",
-  shopping: "🛍️",
-  bills: "📄",
-  health: "❤️",
-  education: "🎓",
-  other: "📦",
+  salary: "💼", freelance: "💻", food: "🍔", transport: "🚗",
+  entertainment: "🎮", shopping: "🛍️", bills: "📄", health: "❤️",
+  education: "🎓", other: "📦",
 };
 
 const CATEGORY_COLORS: Record<TransactionCategory, string> = {
@@ -96,7 +91,6 @@ const CATEGORY_COLORS: Record<TransactionCategory, string> = {
   freelance: "hsl(180, 60%, 45%)", other: "hsl(220, 10%, 50%)",
 };
 
-// localStorage helpers
 function loadJSON<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -110,6 +104,8 @@ function saveJSON(key: string, value: unknown) {
 interface FinanceContextType {
   transactions: Transaction[];
   addTransaction: (tx: Omit<Transaction, "id">) => void;
+  updateTransaction: (id: string, updates: Partial<Omit<Transaction, "id">>) => void;
+  removeTransaction: (id: string) => void;
   monthlyIncome: number;
   monthlyExpenses: number;
   savings: number;
@@ -123,7 +119,7 @@ interface FinanceContextType {
   insights: string[];
   debts: Debt[];
   totalDebt: number;
-  addDebt: (title: string, amount: number) => void;
+  addDebt: (title: string, amount: number, dueDate: string) => void;
   removeDebt: (id: string) => void;
   payDebt: (id: string, amount: number) => void;
   recurringExpenses: MonthlyExpense[];
@@ -141,6 +137,10 @@ interface FinanceContextType {
   diaryEntries: DiaryEntry[];
   addDiaryEntry: (text: string) => void;
   removeDiaryEntry: (id: string) => void;
+  updateDiaryEntry: (id: string, text: string) => void;
+  learnedWords: string[];
+  markWordLearned: (word: string) => void;
+  unmarkWordLearned: (word: string) => void;
   currency: Currency;
   setCurrency: (c: Currency) => void;
   language: Language;
@@ -160,33 +160,38 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [habits, setHabits] = useState<Habit[]>(() => loadJSON("fin_habits", []));
   const [habitCategories, setHabitCategories] = useState<HabitCategory[]>(() => loadJSON("fin_habit_cats", []));
   const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => loadJSON("fin_diary", []));
+  const [learnedWords, setLearnedWords] = useState<string[]>(() => loadJSON("fin_learned_words", []));
   const [currency, setCurrencyState] = useState<Currency>(() => loadJSON("fin_currency", "$"));
   const [language, setLanguageState] = useState<Language>(() => loadJSON("fin_language", "ru"));
 
-  // Persist all state
   useEffect(() => { saveJSON("fin_transactions", transactions); }, [transactions]);
   useEffect(() => { saveJSON("fin_debts", debts); }, [debts]);
   useEffect(() => { saveJSON("fin_recurring", recurringExpenses); }, [recurringExpenses]);
   useEffect(() => { saveJSON("fin_habits", habits); }, [habits]);
   useEffect(() => { saveJSON("fin_habit_cats", habitCategories); }, [habitCategories]);
   useEffect(() => { saveJSON("fin_diary", diaryEntries); }, [diaryEntries]);
+  useEffect(() => { saveJSON("fin_learned_words", learnedWords); }, [learnedWords]);
   useEffect(() => { saveJSON("fin_currency", currency); }, [currency]);
   useEffect(() => { saveJSON("fin_language", language); }, [language]);
 
   const setCurrency = (c: Currency) => setCurrencyState(c);
   const setLanguage = (l: Language) => setLanguageState(l);
-
   const t = useCallback((ru: string, en: string) => language === "ru" ? ru : en, [language]);
   const categoryLabels = CATEGORY_LABELS[language];
 
   const addTransaction = (tx: Omit<Transaction, "id">) => {
     setTransactions((prev) => [{ ...tx, id: Date.now().toString() }, ...prev]);
   };
+  const updateTransaction = (id: string, updates: Partial<Omit<Transaction, "id">>) => {
+    setTransactions((prev) => prev.map((tx) => tx.id === id ? { ...tx, ...updates } : tx));
+  };
+  const removeTransaction = (id: string) => {
+    setTransactions((prev) => prev.filter((tx) => tx.id !== id));
+  };
 
-  // Debts
   const totalDebt = useMemo(() => debts.reduce((s, d) => s + (d.totalAmount - d.paidAmount), 0), [debts]);
-  const addDebt = (title: string, amount: number) => {
-    setDebts((prev) => [...prev, { id: Date.now().toString(), title, totalAmount: amount, paidAmount: 0 }]);
+  const addDebt = (title: string, amount: number, dueDate: string) => {
+    setDebts((prev) => [...prev, { id: Date.now().toString(), title, totalAmount: amount, paidAmount: 0, dueDate }]);
   };
   const removeDebt = (id: string) => setDebts((prev) => prev.filter((d) => d.id !== id));
   const payDebt = (id: string, amount: number) => {
@@ -197,20 +202,17 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   };
 
-  // Recurring
   const totalRecurring = useMemo(() => recurringExpenses.reduce((s, e) => s + e.amount, 0), [recurringExpenses]);
   const addRecurringExpense = (title: string, amount: number, category: TransactionCategory) => {
     setRecurringExpenses((prev) => [...prev, { id: Date.now().toString(), title, amount, category }]);
   };
   const removeRecurringExpense = (id: string) => setRecurringExpenses((prev) => prev.filter((e) => e.id !== id));
 
-  // Habit categories
   const addHabitCategory = (name: string) => {
     setHabitCategories((prev) => [...prev, { id: Date.now().toString(), name }]);
   };
   const removeHabitCategory = (id: string) => setHabitCategories((prev) => prev.filter((c) => c.id !== id));
 
-  // Habits
   const addHabit = (h: Omit<Habit, "id" | "completedDates">) => {
     setHabits((prev) => [...prev, { ...h, id: Date.now().toString(), completedDates: [] }]);
   };
@@ -234,7 +236,6 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return message;
   };
 
-  // Diary
   const addDiaryEntry = (text: string) => {
     setDiaryEntries((prev) => [
       { id: Date.now().toString(), text, date: new Date().toISOString() },
@@ -242,8 +243,17 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     ]);
   };
   const removeDiaryEntry = (id: string) => setDiaryEntries((prev) => prev.filter((e) => e.id !== id));
+  const updateDiaryEntry = (id: string, text: string) => {
+    setDiaryEntries((prev) => prev.map((e) => e.id === id ? { ...e, text } : e));
+  };
 
-  // Monthly calculations
+  const markWordLearned = (word: string) => {
+    setLearnedWords((prev) => prev.includes(word) ? prev : [...prev, word]);
+  };
+  const unmarkWordLearned = (word: string) => {
+    setLearnedWords((prev) => prev.filter((w) => w !== word));
+  };
+
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
@@ -269,11 +279,24 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const allocation = useMemo(() => {
     const forRecurring = totalRecurring;
-    const recommendedDebtPayment = totalDebt > 0 ? Math.min(totalDebt, monthlyIncome * 0.1) : 0;
+    let recommendedDebtPayment = 0;
+    debts.forEach((d) => {
+      const remaining = d.totalAmount - d.paidAmount;
+      if (remaining <= 0) return;
+      if (d.dueDate) {
+        const due = new Date(d.dueDate);
+        const monthsLeft = Math.max(1,
+          (due.getFullYear() - now.getFullYear()) * 12 + due.getMonth() - now.getMonth()
+        );
+        recommendedDebtPayment += remaining / monthsLeft;
+      } else {
+        recommendedDebtPayment += remaining * 0.1;
+      }
+    });
     const forDebts = recommendedDebtPayment;
     const forPocket = Math.max(0, monthlyIncome - forRecurring - forDebts - monthlyExpenses);
     return { forRecurring, forDebts, forPocket, recommendedDebtPayment };
-  }, [totalRecurring, totalDebt, monthlyIncome, monthlyExpenses]);
+  }, [totalRecurring, debts, monthlyIncome, monthlyExpenses]);
 
   const expensesByCategory = useMemo(() => {
     const map: Record<string, number> = {};
@@ -323,14 +346,16 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   return (
     <FinanceContext.Provider value={{
-      transactions, addTransaction, monthlyIncome, monthlyExpenses, savings, savingsPercentage,
+      transactions, addTransaction, updateTransaction, removeTransaction,
+      monthlyIncome, monthlyExpenses, savings, savingsPercentage,
       dailyAverage, remainingBudget, projectedSavings3m, expensesByCategory, monthlyBalanceData,
       healthScore, insights,
       debts, totalDebt, addDebt, removeDebt, payDebt,
       recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense,
       allocation,
       habits, habitCategories, addHabitCategory, removeHabitCategory, addHabit, removeHabit, toggleHabit,
-      diaryEntries, addDiaryEntry, removeDiaryEntry,
+      diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry,
+      learnedWords, markWordLearned, unmarkWordLearned,
       currency, setCurrency, language, setLanguage,
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
     }}>
