@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Filter } from "lucide-react";
+import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 
@@ -24,6 +24,42 @@ const HabitTracker = () => {
 
   const today = new Date().toISOString().split("T")[0];
   const weekdayLabels = language === "ru" ? WEEKDAY_LABELS_RU : WEEKDAY_LABELS_EN;
+
+  // Schedule notifications for habits
+  useEffect(() => {
+    if (!("Notification" in window)) return;
+
+    const requestAndSchedule = async () => {
+      if (Notification.permission === "default") {
+        await Notification.requestPermission();
+      }
+      if (Notification.permission !== "granted") return;
+
+      const now = new Date();
+      const todayStr = now.toISOString().split("T")[0];
+
+      habits.forEach((habit) => {
+        if (habit.completedDates.includes(todayStr)) return;
+        if (!habit.time) return;
+
+        const [hours, minutes] = habit.time.split(":").map(Number);
+        const notifTime = new Date();
+        notifTime.setHours(hours, minutes, 0, 0);
+
+        const delay = notifTime.getTime() - now.getTime();
+        if (delay > 0 && delay < 24 * 60 * 60 * 1000) {
+          const timer = setTimeout(() => {
+            new Notification(language === "ru" ? `⏰ Время для: ${habit.title}` : `⏰ Time for: ${habit.title}`, {
+              body: language === "ru" ? `${habit.durationMinutes} мин` : `${habit.durationMinutes} min`,
+            });
+          }, delay);
+          return () => clearTimeout(timer);
+        }
+      });
+    };
+
+    requestAndSchedule();
+  }, [habits, language]);
 
   const handleAdd = () => {
     if (!title.trim()) return;
@@ -79,7 +115,6 @@ const HabitTracker = () => {
         )}
       </div>
 
-      {/* Category filter */}
       {habitCategories.length > 0 && (
         <div className="flex gap-1.5 flex-wrap">
           <button onClick={() => setFilterCat("all")}
@@ -112,6 +147,7 @@ const HabitTracker = () => {
                 <span className="flex items-center gap-0.5"><Clock size={10} /> {habit.time} · {habit.durationMinutes} {t("мин", "min")}</span>
                 {habit.repeatCount > 1 && <span>×{habit.repeatCount}</span>}
                 {cat && <span className="bg-secondary px-1.5 py-0.5 rounded">{cat.name}</span>}
+                <Bell size={8} className="text-primary" />
               </div>
             </div>
             <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0">
@@ -149,7 +185,6 @@ const HabitTracker = () => {
               </div>
             </div>
 
-            {/* Schedule type */}
             <div>
               <label className="text-[10px] text-muted-foreground mb-1 block">{t("График", "Schedule")}</label>
               <div className="flex gap-1.5">
@@ -162,7 +197,6 @@ const HabitTracker = () => {
               </div>
             </div>
 
-            {/* Weekdays for weekly */}
             {scheduleType === "weekly" && (
               <div className="flex gap-1">
                 {weekdayLabels.map((label, i) => (
@@ -174,13 +208,11 @@ const HabitTracker = () => {
               </div>
             )}
 
-            {/* Month days */}
             {scheduleType === "monthly" && (
               <input value={monthDays} onChange={(e) => setMonthDays(e.target.value)} placeholder={t("Дни месяца (1,15,28)", "Month days (1,15,28)")}
                 className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
             )}
 
-            {/* Category selection */}
             <div>
               <label className="text-[10px] text-muted-foreground mb-1 block">{t("Категория", "Category")}</label>
               <div className="flex gap-1.5 flex-wrap">
@@ -224,7 +256,6 @@ const HabitTracker = () => {
         )}
       </AnimatePresence>
 
-      {/* Manage categories */}
       {habitCategories.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {habitCategories.map((cat) => (

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, PiggyBank } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
@@ -8,6 +8,8 @@ import DebtManager from "./DebtManager";
 import MonthlyExpenses from "./MonthlyExpenses";
 import HabitTracker from "./HabitTracker";
 import SettingsComponent from "./Settings";
+import AddOperationDialog from "./AddOperationDialog";
+import TransactionEditor from "./TransactionEditor";
 
 const Dashboard = () => {
   const {
@@ -16,6 +18,7 @@ const Dashboard = () => {
     expensesByCategory, monthlyBalanceData, healthScore,
   } = useFinance();
   const [showSettings, setShowSettings] = useState(false);
+  const [editType, setEditType] = useState<"income" | "expense" | null>(null);
 
   if (showSettings) return <SettingsComponent onClose={() => setShowSettings(false)} />;
 
@@ -37,11 +40,17 @@ const Dashboard = () => {
       {/* Debts Section */}
       <DebtManager />
 
-      {/* Stats Grid */}
+      {/* Stats Grid - clickable */}
       <div className="flex gap-3">
-        <StatCard label={t("Доходы", "Income")} value={`${currency}${monthlyIncome.toLocaleString()}`} change={0} variant="income" />
-        <StatCard label={t("Расходы", "Expenses")} value={`${currency}${monthlyExpenses.toLocaleString()}`} change={0} variant="expense" />
-        <StatCard label={t("Накопления", "Savings")} value={`${currency}${savings.toLocaleString()}`} change={savingsPercentage} />
+        <div className="flex-1 cursor-pointer" onClick={() => setEditType("income")}>
+          <StatCard label={t("Доходы", "Income")} value={`${currency}${monthlyIncome.toLocaleString()}`} change={0} variant="income" />
+        </div>
+        <div className="flex-1 cursor-pointer" onClick={() => setEditType("expense")}>
+          <StatCard label={t("Расходы", "Expenses")} value={`${currency}${monthlyExpenses.toLocaleString()}`} change={0} variant="expense" />
+        </div>
+        <div className="flex-1">
+          <StatCard label={t("Накопления", "Savings")} value={`${currency}${savings.toLocaleString()}`} change={savingsPercentage} />
+        </div>
       </div>
 
       {/* Allocation Summary */}
@@ -69,6 +78,9 @@ const Dashboard = () => {
 
       {/* Monthly Expenses */}
       <MonthlyExpenses />
+
+      {/* Add Operation - below monthly expenses */}
+      <AddOperationDialog />
 
       {/* Habit Tracker */}
       <HabitTracker />
@@ -149,6 +161,11 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Transaction Editor Modal */}
+      <AnimatePresence>
+        {editType && <TransactionEditor type={editType} onClose={() => setEditType(null)} />}
+      </AnimatePresence>
     </div>
   );
 };

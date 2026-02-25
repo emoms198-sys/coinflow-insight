@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { BookOpen, RefreshCw } from "lucide-react";
+import { BookOpen, RefreshCw, CheckCircle2, Circle } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { useMemo } from "react";
 
@@ -7,97 +7,144 @@ interface Word {
   en: string;
   transcription: string;
   ru: string;
+  level: number;
 }
 
 const WORD_BANK: Word[] = [
-  { en: "abundance", transcription: "/əˈbʌndəns/", ru: "изобилие" },
-  { en: "achieve", transcription: "/əˈtʃiːv/", ru: "достигать" },
-  { en: "balance", transcription: "/ˈbæləns/", ru: "баланс" },
-  { en: "budget", transcription: "/ˈbʌdʒɪt/", ru: "бюджет" },
-  { en: "capital", transcription: "/ˈkæpɪtl/", ru: "капитал" },
-  { en: "currency", transcription: "/ˈkʌrənsi/", ru: "валюта" },
-  { en: "deadline", transcription: "/ˈdɛdlaɪn/", ru: "крайний срок" },
-  { en: "deposit", transcription: "/dɪˈpɒzɪt/", ru: "вклад" },
-  { en: "diligent", transcription: "/ˈdɪlɪdʒənt/", ru: "усердный" },
-  { en: "economy", transcription: "/ɪˈkɒnəmi/", ru: "экономика" },
-  { en: "efficient", transcription: "/ɪˈfɪʃənt/", ru: "эффективный" },
-  { en: "expense", transcription: "/ɪkˈspɛns/", ru: "расход" },
-  { en: "fortune", transcription: "/ˈfɔːtʃuːn/", ru: "состояние" },
-  { en: "growth", transcription: "/ɡroʊθ/", ru: "рост" },
-  { en: "improve", transcription: "/ɪmˈpruːv/", ru: "улучшать" },
-  { en: "income", transcription: "/ˈɪnkʌm/", ru: "доход" },
-  { en: "invest", transcription: "/ɪnˈvɛst/", ru: "инвестировать" },
-  { en: "knowledge", transcription: "/ˈnɒlɪdʒ/", ru: "знание" },
-  { en: "leverage", transcription: "/ˈlɛvərɪdʒ/", ru: "рычаг" },
-  { en: "mortgage", transcription: "/ˈmɔːɡɪdʒ/", ru: "ипотека" },
-  { en: "negotiate", transcription: "/nɪˈɡoʊʃieɪt/", ru: "вести переговоры" },
-  { en: "obstacle", transcription: "/ˈɒbstəkl/", ru: "препятствие" },
-  { en: "patience", transcription: "/ˈpeɪʃəns/", ru: "терпение" },
-  { en: "profit", transcription: "/ˈprɒfɪt/", ru: "прибыль" },
-  { en: "purpose", transcription: "/ˈpɜːpəs/", ru: "цель" },
-  { en: "revenue", transcription: "/ˈrɛvənjuː/", ru: "выручка" },
-  { en: "savings", transcription: "/ˈseɪvɪŋz/", ru: "накопления" },
-  { en: "strategy", transcription: "/ˈstrætədʒi/", ru: "стратегия" },
-  { en: "success", transcription: "/səkˈsɛs/", ru: "успех" },
-  { en: "thrive", transcription: "/θraɪv/", ru: "процветать" },
-  { en: "transfer", transcription: "/ˈtrænsfɜːr/", ru: "перевод" },
-  { en: "valuable", transcription: "/ˈvæljʊəbl/", ru: "ценный" },
-  { en: "venture", transcription: "/ˈvɛntʃər/", ru: "предприятие" },
-  { en: "wealth", transcription: "/wɛlθ/", ru: "богатство" },
-  { en: "wisdom", transcription: "/ˈwɪzdəm/", ru: "мудрость" },
-  { en: "ambition", transcription: "/æmˈbɪʃən/", ru: "амбиция" },
-  { en: "compound", transcription: "/ˈkɒmpaʊnd/", ru: "сложный процент" },
-  { en: "dividend", transcription: "/ˈdɪvɪdɛnd/", ru: "дивиденд" },
-  { en: "endeavor", transcription: "/ɪnˈdɛvər/", ru: "стремление" },
-  { en: "flourish", transcription: "/ˈflʌrɪʃ/", ru: "процветать" },
+  // Level 1 - easiest
+  { en: "yes", transcription: "/jɛs/", ru: "да", level: 1 },
+  { en: "no", transcription: "/noʊ/", ru: "нет", level: 1 },
+  { en: "hello", transcription: "/həˈloʊ/", ru: "привет", level: 1 },
+  { en: "thank", transcription: "/θæŋk/", ru: "благодарить", level: 1 },
+  { en: "good", transcription: "/ɡʊd/", ru: "хороший", level: 1 },
+  { en: "time", transcription: "/taɪm/", ru: "время", level: 1 },
+  { en: "money", transcription: "/ˈmʌni/", ru: "деньги", level: 1 },
+  { en: "work", transcription: "/wɜːrk/", ru: "работа", level: 1 },
+  { en: "help", transcription: "/hɛlp/", ru: "помощь", level: 1 },
+  { en: "need", transcription: "/niːd/", ru: "нужно", level: 1 },
+  // Level 2
+  { en: "budget", transcription: "/ˈbʌdʒɪt/", ru: "бюджет", level: 2 },
+  { en: "balance", transcription: "/ˈbæləns/", ru: "баланс", level: 2 },
+  { en: "income", transcription: "/ˈɪnkʌm/", ru: "доход", level: 2 },
+  { en: "expense", transcription: "/ɪkˈspɛns/", ru: "расход", level: 2 },
+  { en: "savings", transcription: "/ˈseɪvɪŋz/", ru: "накопления", level: 2 },
+  { en: "profit", transcription: "/ˈprɒfɪt/", ru: "прибыль", level: 2 },
+  { en: "growth", transcription: "/ɡroʊθ/", ru: "рост", level: 2 },
+  { en: "success", transcription: "/səkˈsɛs/", ru: "успех", level: 2 },
+  { en: "improve", transcription: "/ɪmˈpruːv/", ru: "улучшать", level: 2 },
+  { en: "achieve", transcription: "/əˈtʃiːv/", ru: "достигать", level: 2 },
+  // Level 3
+  { en: "capital", transcription: "/ˈkæpɪtl/", ru: "капитал", level: 3 },
+  { en: "currency", transcription: "/ˈkʌrənsi/", ru: "валюта", level: 3 },
+  { en: "deposit", transcription: "/dɪˈpɒzɪt/", ru: "вклад", level: 3 },
+  { en: "invest", transcription: "/ɪnˈvɛst/", ru: "инвестировать", level: 3 },
+  { en: "revenue", transcription: "/ˈrɛvənjuː/", ru: "выручка", level: 3 },
+  { en: "transfer", transcription: "/ˈtrænsfɜːr/", ru: "перевод", level: 3 },
+  { en: "strategy", transcription: "/ˈstrætədʒi/", ru: "стратегия", level: 3 },
+  { en: "valuable", transcription: "/ˈvæljʊəbl/", ru: "ценный", level: 3 },
+  { en: "patience", transcription: "/ˈpeɪʃəns/", ru: "терпение", level: 3 },
+  { en: "knowledge", transcription: "/ˈnɒlɪdʒ/", ru: "знание", level: 3 },
+  // Level 4
+  { en: "mortgage", transcription: "/ˈmɔːɡɪdʒ/", ru: "ипотека", level: 4 },
+  { en: "negotiate", transcription: "/nɪˈɡoʊʃieɪt/", ru: "вести переговоры", level: 4 },
+  { en: "leverage", transcription: "/ˈlɛvərɪdʒ/", ru: "рычаг", level: 4 },
+  { en: "dividend", transcription: "/ˈdɪvɪdɛnd/", ru: "дивиденд", level: 4 },
+  { en: "compound", transcription: "/ˈkɒmpaʊnd/", ru: "сложный процент", level: 4 },
+  { en: "diligent", transcription: "/ˈdɪlɪdʒənt/", ru: "усердный", level: 4 },
+  { en: "efficient", transcription: "/ɪˈfɪʃənt/", ru: "эффективный", level: 4 },
+  { en: "obstacle", transcription: "/ˈɒbstəkl/", ru: "препятствие", level: 4 },
+  { en: "venture", transcription: "/ˈvɛntʃər/", ru: "предприятие", level: 4 },
+  { en: "ambition", transcription: "/æmˈbɪʃən/", ru: "амбиция", level: 4 },
+  // Level 5
+  { en: "abundance", transcription: "/əˈbʌndəns/", ru: "изобилие", level: 5 },
+  { en: "endeavor", transcription: "/ɪnˈdɛvər/", ru: "стремление", level: 5 },
+  { en: "flourish", transcription: "/ˈflʌrɪʃ/", ru: "процветать", level: 5 },
+  { en: "thrive", transcription: "/θraɪv/", ru: "процветать", level: 5 },
+  { en: "fortune", transcription: "/ˈfɔːtʃuːn/", ru: "состояние", level: 5 },
+  { en: "wealth", transcription: "/wɛlθ/", ru: "богатство", level: 5 },
+  { en: "wisdom", transcription: "/ˈwɪzdəm/", ru: "мудрость", level: 5 },
+  { en: "deadline", transcription: "/ˈdɛdlaɪn/", ru: "крайний срок", level: 5 },
+  { en: "economy", transcription: "/ɪˈkɒnəmi/", ru: "экономика", level: 5 },
+  { en: "purpose", transcription: "/ˈpɜːpəs/", ru: "цель", level: 5 },
 ];
 
-function getDailyWords(date: Date): Word[] {
-  const dayIndex = Math.floor(date.getTime() / (1000 * 60 * 60 * 24));
-  const words: Word[] = [];
-  for (let i = 0; i < 5; i++) {
-    words.push(WORD_BANK[(dayIndex * 5 + i) % WORD_BANK.length]);
-  }
-  return words;
-}
-
 const EnglishWords = () => {
-  const { t } = useFinance();
-  const words = useMemo(() => getDailyWords(new Date()), []);
+  const { t, learnedWords, markWordLearned, unmarkWordLearned } = useFinance();
+
+  const wordsToShow = useMemo(() => {
+    // Sort by level, filter out learned, take 5
+    const sorted = [...WORD_BANK].sort((a, b) => a.level - b.level);
+    const unlearned = sorted.filter((w) => !learnedWords.includes(w.en));
+    return unlearned.slice(0, 5);
+  }, [learnedWords]);
+
+  const learnedCount = learnedWords.length;
+  const totalCount = WORD_BANK.length;
 
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-foreground">{t("Английский", "English")}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{t("5 слов на сегодня", "5 words for today")}</p>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {t(`Изучено ${learnedCount} из ${totalCount}`, `Learned ${learnedCount} of ${totalCount}`)}
+          </p>
         </div>
         <div className="p-2 rounded-xl bg-secondary text-muted-foreground">
           <BookOpen size={20} />
         </div>
       </div>
 
-      <div className="space-y-3">
-        {words.map((w, i) => (
-          <motion.div
-            key={w.en}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.08 }}
-            className="card-glass p-4"
-          >
-            <div className="flex items-baseline gap-3 mb-1">
-              <p className="text-lg font-bold text-foreground">{w.en}</p>
-              <p className="text-xs text-primary font-mono">{w.transcription}</p>
-            </div>
-            <p className="text-sm text-muted-foreground">{w.ru}</p>
-          </motion.div>
-        ))}
+      {/* Progress bar */}
+      <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
+        <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />
       </div>
+
+      {wordsToShow.length === 0 ? (
+        <div className="card-glass p-6 text-center">
+          <p className="text-lg font-bold text-income mb-1">🎉 {t("Все слова изучены!", "All words learned!")}</p>
+          <p className="text-sm text-muted-foreground">{t("Вы выучили все слова!", "You've learned all the words!")}</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {wordsToShow.map((w, i) => {
+            const isLearned = learnedWords.includes(w.en);
+            return (
+              <motion.div
+                key={w.en}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.08 }}
+                className={`card-glass p-4 ${isLearned ? "opacity-60" : ""}`}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-baseline gap-3 mb-1">
+                      <p className="text-lg font-bold text-foreground">{w.en}</p>
+                      <p className="text-xs text-primary font-mono">{w.transcription}</p>
+                      <span className="text-[9px] bg-secondary text-muted-foreground px-1.5 py-0.5 rounded">Lv.{w.level}</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{w.ru}</p>
+                  </div>
+                  <button
+                    onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)}
+                    className="shrink-0 ml-3 mt-1"
+                  >
+                    {isLearned
+                      ? <CheckCircle2 size={22} className="text-income" />
+                      : <Circle size={22} className="text-muted-foreground" />
+                    }
+                  </button>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
 
       <div className="card-glass p-3 flex items-center gap-2 text-xs text-muted-foreground">
         <RefreshCw size={12} />
-        {t("Слова обновляются каждый день", "Words refresh every day")}
+        {t("Отметьте изученные слова — новые появятся автоматически", "Mark learned words — new ones will appear automatically")}
       </div>
     </div>
   );

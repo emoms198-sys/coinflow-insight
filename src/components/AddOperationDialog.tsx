@@ -10,6 +10,11 @@ const AddOperationDialog = () => {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<TransactionCategory>("food");
+  const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [time, setTime] = useState(() => {
+    const now = new Date();
+    return `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
+  });
 
   const expenseCategories: TransactionCategory[] = ["food", "transport", "entertainment", "shopping", "bills", "health", "education", "other"];
   const incomeCategories: TransactionCategory[] = ["salary", "freelance", "other"];
@@ -22,10 +27,12 @@ const AddOperationDialog = () => {
       amount: Number(amount),
       type,
       category,
-      date: new Date().toISOString().split("T")[0],
+      date,
+      time,
     });
     setTitle("");
     setAmount("");
+    setDate(new Date().toISOString().split("T")[0]);
     setOpen(false);
   };
 
@@ -34,9 +41,9 @@ const AddOperationDialog = () => {
       <motion.button
         whileTap={{ scale: 0.97 }}
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 bg-primary text-primary-foreground rounded-full px-6 py-3 flex items-center gap-2 font-semibold text-sm shadow-lg"
+        className="w-full card-glass p-3 flex items-center justify-center gap-2 text-primary font-semibold text-xs"
       >
-        <Plus size={18} />
+        <Plus size={16} />
         {t("Добавить операцию", "Add Operation")}
       </motion.button>
 
@@ -54,7 +61,7 @@ const AddOperationDialog = () => {
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="w-full max-w-md bg-card border-t border-border rounded-t-3xl p-5 space-y-4"
+              className="w-full max-w-md bg-card border-t border-border rounded-t-3xl p-5 space-y-3"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
@@ -83,6 +90,19 @@ const AddOperationDialog = () => {
               <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t("Сумма", "Amount")} type="number"
                 className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
 
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <label className="text-[10px] text-muted-foreground mb-1 block">{t("Дата", "Date")}</label>
+                  <input value={date} onChange={(e) => setDate(e.target.value)} type="date"
+                    className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary" />
+                </div>
+                <div className="flex-1">
+                  <label className="text-[10px] text-muted-foreground mb-1 block">{t("Время", "Time")}</label>
+                  <input value={time} onChange={(e) => setTime(e.target.value)} type="time"
+                    className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary" />
+                </div>
+              </div>
+
               <div className="flex flex-wrap gap-1.5">
                 {categories.map((c) => (
                   <button key={c} onClick={() => setCategory(c)}
@@ -95,7 +115,7 @@ const AddOperationDialog = () => {
                 ))}
               </div>
 
-              <div className="flex gap-2 pt-2 pb-6">
+              <div className="flex gap-2 pt-1">
                 <button onClick={() => setOpen(false)} className="flex-1 py-3 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
                   {t("Отмена", "Cancel")}
                 </button>
