@@ -6,7 +6,6 @@ import { useFinance } from "@/contexts/FinanceContext";
 import StatCard from "./StatCard";
 import DebtManager from "./DebtManager";
 import MonthlyExpenses from "./MonthlyExpenses";
-import HabitTracker from "./HabitTracker";
 import SettingsComponent from "./Settings";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
@@ -37,7 +36,7 @@ const Dashboard = () => {
         </button>
       </div>
 
-      {/* Debts Section */}
+      {/* Debts & Goals Section */}
       <DebtManager />
 
       {/* Stats Grid - clickable */}
@@ -63,8 +62,8 @@ const Dashboard = () => {
           <span className="font-semibold text-foreground">{currency}{allocation.forRecurring.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На долги", "For debts")}</span>
-          <span className="font-semibold text-expense">{currency}{allocation.forDebts.toFixed(0)}</span>
+          <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На долги/день", "For debts/day")}</span>
+          <span className="font-semibold text-expense">{currency}{allocation.dailyDebtPayment.toFixed(0)}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground flex items-center gap-1.5"><PiggyBank size={12} /> {t("Карманные", "Pocket money")}</span>
@@ -79,11 +78,8 @@ const Dashboard = () => {
       {/* Monthly Expenses */}
       <MonthlyExpenses />
 
-      {/* Add Operation - below monthly expenses */}
+      {/* Add Operation */}
       <AddOperationDialog />
-
-      {/* Habit Tracker */}
-      <HabitTracker />
 
       {/* Insights */}
       {insights.length > 0 && (

@@ -3,15 +3,19 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FinanceProvider } from "@/contexts/FinanceContext";
 import BottomNav from "@/components/BottomNav";
 import Dashboard from "@/components/Dashboard";
-import Transactions from "@/components/Transactions";
+import HabitTracker from "@/components/HabitTracker";
 import EnglishWords from "@/components/EnglishWords";
 import Diary from "@/components/Diary";
 
-type Screen = "dashboard" | "transactions" | "english" | "diary";
+type Screen = "dashboard" | "habits" | "english" | "diary";
 
 const screens: Record<Screen, React.FC> = {
   dashboard: Dashboard,
-  transactions: Transactions,
+  habits: () => (
+    <div className="px-5 pt-12 pb-24 max-w-md mx-auto">
+      <HabitTracker />
+    </div>
+  ),
   english: EnglishWords,
   diary: Diary,
 };

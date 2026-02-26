@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { BookOpen, RefreshCw, CheckCircle2, Circle } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 
 interface Word {
   en: string;
@@ -11,7 +11,7 @@ interface Word {
 }
 
 const WORD_BANK: Word[] = [
-  // Level 1 - easiest
+  // Level 1
   { en: "yes", transcription: "/jɛs/", ru: "да", level: 1 },
   { en: "no", transcription: "/noʊ/", ru: "нет", level: 1 },
   { en: "hello", transcription: "/həˈloʊ/", ru: "привет", level: 1 },
@@ -70,13 +70,26 @@ const WORD_BANK: Word[] = [
 
 const EnglishWords = () => {
   const { t, learnedWords, markWordLearned, unmarkWordLearned } = useFinance();
+  const [todayKey, setTodayKey] = useState(() => new Date().toISOString().split("T")[0]);
+
+  // Check for midnight reset
+  useEffect(() => {
+    const checkMidnight = () => {
+      const now = new Date().toISOString().split("T")[0];
+      if (now !== todayKey) {
+        setTodayKey(now);
+      }
+    };
+    const interval = setInterval(checkMidnight, 30000); // check every 30s
+    return () => clearInterval(interval);
+  }, [todayKey]);
 
   const wordsToShow = useMemo(() => {
-    // Sort by level, filter out learned, take 5
     const sorted = [...WORD_BANK].sort((a, b) => a.level - b.level);
     const unlearned = sorted.filter((w) => !learnedWords.includes(w.en));
     return unlearned.slice(0, 5);
-  }, [learnedWords]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [learnedWords, todayKey]);
 
   const learnedCount = learnedWords.length;
   const totalCount = WORD_BANK.length;
@@ -95,7 +108,6 @@ const EnglishWords = () => {
         </div>
       </div>
 
-      {/* Progress bar */}
       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />
       </div>
@@ -110,13 +122,8 @@ const EnglishWords = () => {
           {wordsToShow.map((w, i) => {
             const isLearned = learnedWords.includes(w.en);
             return (
-              <motion.div
-                key={w.en}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08 }}
-                className={`card-glass p-4 ${isLearned ? "opacity-60" : ""}`}
-              >
+              <motion.div key={w.en} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.08 }} className={`card-glass p-4 ${isLearned ? "opacity-60" : ""}`}>
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-baseline gap-3 mb-1">
@@ -126,14 +133,8 @@ const EnglishWords = () => {
                     </div>
                     <p className="text-sm text-muted-foreground">{w.ru}</p>
                   </div>
-                  <button
-                    onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)}
-                    className="shrink-0 ml-3 mt-1"
-                  >
-                    {isLearned
-                      ? <CheckCircle2 size={22} className="text-income" />
-                      : <Circle size={22} className="text-muted-foreground" />
-                    }
+                  <button onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)} className="shrink-0 ml-3 mt-1">
+                    {isLearned ? <CheckCircle2 size={22} className="text-income" /> : <Circle size={22} className="text-muted-foreground" />}
                   </button>
                 </div>
               </motion.div>
@@ -144,7 +145,7 @@ const EnglishWords = () => {
 
       <div className="card-glass p-3 flex items-center gap-2 text-xs text-muted-foreground">
         <RefreshCw size={12} />
-        {t("Отметьте изученные слова — новые появятся автоматически", "Mark learned words — new ones will appear automatically")}
+        {t("Новые слова каждый день в 00:00", "New words every day at 00:00")}
       </div>
     </div>
   );

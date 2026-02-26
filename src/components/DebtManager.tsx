@@ -1,22 +1,28 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, CreditCard, X, CalendarDays } from "lucide-react";
+import { Plus, Trash2, CreditCard, X, CalendarDays, Star, PiggyBank } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 
 const DebtManager = () => {
-  const { debts, totalDebt, addDebt, removeDebt, payDebt, currency, t, allocation } = useFinance();
+  const { debts, totalDebt, addDebt, removeDebt, payDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, allocation } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
+  const [showAddGoal, setShowAddGoal] = useState(false);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [goalTitle, setGoalTitle] = useState("");
+  const [goalAmount, setGoalAmount] = useState("");
 
   const handleAdd = () => {
     if (!title.trim() || !amount || Number(amount) <= 0 || !dueDate) return;
     addDebt(title.trim(), Number(amount), dueDate);
-    setTitle("");
-    setAmount("");
-    setDueDate("");
-    setShowAdd(false);
+    setTitle(""); setAmount(""); setDueDate(""); setShowAdd(false);
+  };
+
+  const handleAddGoal = () => {
+    if (!goalTitle.trim() || !goalAmount || Number(goalAmount) <= 0) return;
+    addGoal(goalTitle.trim(), Number(goalAmount));
+    setGoalTitle(""); setGoalAmount(""); setShowAddGoal(false);
   };
 
   const formatDate = (iso: string) => {
@@ -31,49 +37,86 @@ const DebtManager = () => {
     return Math.max(1, (due.getFullYear() - now.getFullYear()) * 12 + due.getMonth() - now.getMonth());
   };
 
+  const hasDebts = totalDebt > 0;
+  const hasGoals = goals.length > 0;
+
   return (
     <div className="space-y-3">
+      {/* Hero card: debt or goal */}
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
         className="card-glass-highlight p-6 text-center">
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <CreditCard size={18} className="text-expense" />
-          <p className="text-sm text-muted-foreground font-medium">{t("Задолженности", "Total Debt")}</p>
-        </div>
-        <p className="text-4xl font-extrabold text-expense tracking-tight">
-          {currency}{totalDebt.toLocaleString()}
-        </p>
+        {hasDebts ? (
+          <>
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <CreditCard size={18} className="text-expense" />
+              <p className="text-sm text-muted-foreground font-medium">{t("Задолженности", "Total Debt")}</p>
+            </div>
+            <p className="text-4xl font-extrabold text-expense tracking-tight">
+              {currency}{totalDebt.toLocaleString()}
+            </p>
+            {hasGoals && (
+              <div className="mt-3 pt-3 border-t border-border">
+                <div className="flex items-center justify-center gap-2 mb-1">
+                  <Star size={14} className="text-warning" />
+                  <p className="text-xs text-muted-foreground">{t("Цель", "Goal")}</p>
+                </div>
+                <p className="text-2xl font-bold text-warning">{currency}{totalGoalTarget.toLocaleString()}</p>
+              </div>
+            )}
+          </>
+        ) : hasGoals ? (
+          <>
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <Star size={18} className="text-warning" />
+              <p className="text-sm text-muted-foreground font-medium">{t("Цель", "Goal")}</p>
+            </div>
+            <p className="text-4xl font-extrabold text-warning tracking-tight">
+              {currency}{totalGoalTarget.toLocaleString()}
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <PiggyBank size={18} className="text-income" />
+              <p className="text-sm text-muted-foreground font-medium">{t("Нет долгов и целей", "No debts or goals")}</p>
+            </div>
+            <p className="text-lg font-semibold text-income">{t("Добавьте долг или цель", "Add a debt or goal")}</p>
+          </>
+        )}
       </motion.div>
 
-      {totalDebt > 0 && allocation.recommendedDebtPayment > 0 && (
+      {/* Daily debt recommendation */}
+      {totalDebt > 0 && allocation.dailyDebtPayment > 0 && (
         <div className="card-glass p-4">
           <p className="text-xs text-muted-foreground mb-2">
             {t(
-              `Внесли рекомендуемую сумму ${currency}${allocation.recommendedDebtPayment.toFixed(0)} на долги?`,
-              `Did you pay the recommended ${currency}${allocation.recommendedDebtPayment.toFixed(0)} towards debts?`
+              `Откладывайте ${currency}${allocation.dailyDebtPayment.toFixed(0)} в день на долги`,
+              `Set aside ${currency}${allocation.dailyDebtPayment.toFixed(0)}/day for debts`
             )}
           </p>
           <div className="flex gap-2">
             <button onClick={() => {
               if (debts.length > 0) {
                 const unpaid = debts.find(d => d.paidAmount < d.totalAmount);
-                if (unpaid) payDebt(unpaid.id, allocation.recommendedDebtPayment);
+                if (unpaid) payDebt(unpaid.id, allocation.dailyDebtPayment);
               }
             }}
               className="flex-1 py-2 rounded-xl text-xs font-semibold bg-income/10 text-income">
-              {t("Да", "Yes")}
+              {t("Отложил сегодня", "Saved today")}
             </button>
             <button className="flex-1 py-2 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
-              {t("Нет", "No")}
+              {t("Пропустить", "Skip")}
             </button>
           </div>
         </div>
       )}
 
+      {/* Debt list */}
       {debts.map((debt) => {
         const remaining = debt.totalAmount - debt.paidAmount;
         const progress = debt.totalAmount > 0 ? (debt.paidAmount / debt.totalAmount) * 100 : 0;
         const monthsLeft = debt.dueDate ? getMonthsLeft(debt.dueDate) : null;
-        const monthlyPayment = monthsLeft && remaining > 0 ? remaining / monthsLeft : 0;
+        const dailyPayment = monthsLeft && remaining > 0 ? remaining / (monthsLeft * 30) : 0;
         return (
           <motion.div key={debt.id} layout className="card-glass p-3">
             <div className="flex items-center justify-between mb-2">
@@ -89,7 +132,7 @@ const DebtManager = () => {
             {debt.dueDate && (
               <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
                 <span className="flex items-center gap-1"><CalendarDays size={10} /> {t("Срок", "Due")}: {formatDate(debt.dueDate)}</span>
-                <span>{currency}{monthlyPayment.toFixed(0)}/{t("мес", "mo")}</span>
+                <span>{currency}{dailyPayment.toFixed(0)}/{t("день", "day")}</span>
               </div>
             )}
             <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
@@ -99,6 +142,30 @@ const DebtManager = () => {
         );
       })}
 
+      {/* Goal list */}
+      {goals.map((goal) => {
+        const remaining = goal.targetAmount - goal.savedAmount;
+        const progress = goal.targetAmount > 0 ? (goal.savedAmount / goal.targetAmount) * 100 : 0;
+        return (
+          <motion.div key={goal.id} layout className="card-glass p-3">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Star size={12} className="text-warning" /> {goal.title}</p>
+              <button onClick={() => removeGoal(goal.id)} className="text-muted-foreground hover:text-expense">
+                <Trash2 size={14} />
+              </button>
+            </div>
+            <div className="flex justify-between text-xs text-muted-foreground mb-1">
+              <span>{t("Осталось", "Remaining")}: {currency}{remaining.toLocaleString()}</span>
+              <span>{progress.toFixed(0)}%</span>
+            </div>
+            <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+              <div className="h-full bg-warning rounded-full transition-all" style={{ width: `${progress}%` }} />
+            </div>
+          </motion.div>
+        );
+      })}
+
+      {/* Add debt */}
       <AnimatePresence>
         {showAdd ? (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
@@ -125,6 +192,32 @@ const DebtManager = () => {
             className="w-full card-glass p-3 flex items-center justify-center gap-2 text-primary font-semibold text-xs">
             <Plus size={16} />
             {t("Добавить долг", "Add Debt")}
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* Add goal */}
+      <AnimatePresence>
+        {showAddGoal ? (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+            className="card-glass p-4 space-y-3">
+            <div className="flex justify-between items-center">
+              <p className="text-sm font-semibold text-foreground">{t("Новая цель", "New Goal")}</p>
+              <button onClick={() => setShowAddGoal(false)} className="text-muted-foreground"><X size={16} /></button>
+            </div>
+            <input value={goalTitle} onChange={(e) => setGoalTitle(e.target.value)} placeholder={t("Название цели", "Goal name")}
+              className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+            <input value={goalAmount} onChange={(e) => setGoalAmount(e.target.value)} placeholder={t("Сумма", "Amount")} type="number"
+              className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+            <button onClick={handleAddGoal} className="w-full py-2.5 rounded-xl text-xs font-semibold bg-warning text-warning-foreground">
+              {t("Добавить", "Add")}
+            </button>
+          </motion.div>
+        ) : (
+          <motion.button whileTap={{ scale: 0.97 }} onClick={() => setShowAddGoal(true)}
+            className="w-full card-glass p-3 flex items-center justify-center gap-2 text-warning font-semibold text-xs">
+            <Star size={16} />
+            {t("Добавить цель", "Add Goal")}
           </motion.button>
         )}
       </AnimatePresence>

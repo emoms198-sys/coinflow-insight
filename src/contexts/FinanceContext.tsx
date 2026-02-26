@@ -30,6 +30,13 @@ export interface Debt {
   dueDate: string;
 }
 
+export interface SavingsGoal {
+  id: string;
+  title: string;
+  targetAmount: number;
+  savedAmount: number;
+}
+
 export interface MonthlyExpense {
   id: string;
   title: string;
@@ -122,11 +129,16 @@ interface FinanceContextType {
   addDebt: (title: string, amount: number, dueDate: string) => void;
   removeDebt: (id: string) => void;
   payDebt: (id: string, amount: number) => void;
+  goals: SavingsGoal[];
+  totalGoalTarget: number;
+  addGoal: (title: string, targetAmount: number) => void;
+  removeGoal: (id: string) => void;
+  addToGoal: (id: string, amount: number) => void;
   recurringExpenses: MonthlyExpense[];
   totalRecurring: number;
   addRecurringExpense: (title: string, amount: number, category: TransactionCategory) => void;
   removeRecurringExpense: (id: string) => void;
-  allocation: { forRecurring: number; forDebts: number; forPocket: number; recommendedDebtPayment: number };
+  allocation: { forRecurring: number; forDebts: number; forPocket: number; recommendedDebtPayment: number; dailyDebtPayment: number };
   habits: Habit[];
   habitCategories: HabitCategory[];
   addHabitCategory: (name: string) => void;
@@ -156,6 +168,7 @@ const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [transactions, setTransactions] = useState<Transaction[]>(() => loadJSON("fin_transactions", []));
   const [debts, setDebts] = useState<Debt[]>(() => loadJSON("fin_debts", []));
+  const [goals, setGoals] = useState<SavingsGoal[]>(() => loadJSON("fin_goals", []));
   const [recurringExpenses, setRecurringExpenses] = useState<MonthlyExpense[]>(() => loadJSON("fin_recurring", []));
   const [habits, setHabits] = useState<Habit[]>(() => loadJSON("fin_habits", []));
   const [habitCategories, setHabitCategories] = useState<HabitCategory[]>(() => loadJSON("fin_habit_cats", []));
@@ -166,6 +179,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   useEffect(() => { saveJSON("fin_transactions", transactions); }, [transactions]);
   useEffect(() => { saveJSON("fin_debts", debts); }, [debts]);
+  useEffect(() => { saveJSON("fin_goals", goals); }, [goals]);
   useEffect(() => { saveJSON("fin_recurring", recurringExpenses); }, [recurringExpenses]);
   useEffect(() => { saveJSON("fin_habits", habits); }, [habits]);
   useEffect(() => { saveJSON("fin_habit_cats", habitCategories); }, [habitCategories]);
@@ -200,6 +214,16 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         d.id === id ? { ...d, paidAmount: Math.min(d.totalAmount, d.paidAmount + amount) } : d
       )
     );
+  };
+
+  // Goals
+  const totalGoalTarget = useMemo(() => goals.reduce((s, g) => s + (g.targetAmount - g.savedAmount), 0), [goals]);
+  const addGoal = (title: string, targetAmount: number) => {
+    setGoals((prev) => [...prev, { id: Date.now().toString(), title, targetAmount, savedAmount: 0 }]);
+  };
+  const removeGoal = (id: string) => setGoals((prev) => prev.filter((g) => g.id !== id));
+  const addToGoal = (id: string, amount: number) => {
+    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, savedAmount: Math.min(g.targetAmount, g.savedAmount + amount) } : g));
   };
 
   const totalRecurring = useMemo(() => recurringExpenses.reduce((s, e) => s + e.amount, 0), [recurringExpenses]);
@@ -294,8 +318,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     });
     const forDebts = recommendedDebtPayment;
+    const dailyDebtPayment = recommendedDebtPayment / 30;
     const forPocket = Math.max(0, monthlyIncome - forRecurring - forDebts - monthlyExpenses);
-    return { forRecurring, forDebts, forPocket, recommendedDebtPayment };
+    return { forRecurring, forDebts, forPocket, recommendedDebtPayment, dailyDebtPayment };
   }, [totalRecurring, debts, monthlyIncome, monthlyExpenses]);
 
   const expensesByCategory = useMemo(() => {
@@ -334,12 +359,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (monthlyExpenses > monthlyIncome) list.push("⚠️ Расходы превышают доходы!");
       if (savingsPercentage < 10 && savingsPercentage >= 0) list.push("💡 Откладывайте минимум 20% дохода.");
       if (savingsPercentage >= 20) list.push("🎉 Вы откладываете более 20%!");
-      if (totalDebt > 0) list.push(`📋 Рекомендуется выделить ${currency}${allocation.recommendedDebtPayment.toFixed(0)} на долги.`);
+      if (totalDebt > 0) list.push(`📋 Откладывайте ${currency}${(allocation.dailyDebtPayment).toFixed(0)} в день на долги.`);
     } else {
       if (monthlyExpenses > monthlyIncome) list.push("⚠️ Expenses exceed income!");
       if (savingsPercentage < 10 && savingsPercentage >= 0) list.push("💡 Try to save at least 20% of income.");
       if (savingsPercentage >= 20) list.push("🎉 You're saving over 20%!");
-      if (totalDebt > 0) list.push(`📋 Recommend ${currency}${allocation.recommendedDebtPayment.toFixed(0)} for debt payments.`);
+      if (totalDebt > 0) list.push(`📋 Set aside ${currency}${(allocation.dailyDebtPayment).toFixed(0)}/day for debt payments.`);
     }
     return list;
   }, [monthlyExpenses, monthlyIncome, savingsPercentage, totalDebt, allocation, currency, language]);
@@ -351,6 +376,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       dailyAverage, remainingBudget, projectedSavings3m, expensesByCategory, monthlyBalanceData,
       healthScore, insights,
       debts, totalDebt, addDebt, removeDebt, payDebt,
+      goals, totalGoalTarget, addGoal, removeGoal, addToGoal,
       recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense,
       allocation,
       habits, habitCategories, addHabitCategory, removeHabitCategory, addHabit, removeHabit, toggleHabit,
