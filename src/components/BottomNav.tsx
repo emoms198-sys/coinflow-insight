@@ -1,8 +1,8 @@
-import { LayoutDashboard, ArrowLeftRight, BookA, BookOpen } from "lucide-react";
+import { LayoutDashboard, Zap, BookA, BookOpen } from "lucide-react";
 import { motion } from "framer-motion";
 import { useFinance } from "@/contexts/FinanceContext";
 
-type Screen = "dashboard" | "transactions" | "english" | "diary";
+type Screen = "dashboard" | "habits" | "english" | "diary";
 
 interface BottomNavProps {
   active: Screen;
@@ -11,7 +11,7 @@ interface BottomNavProps {
 
 const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementType }[] = [
   { id: "dashboard", labelRu: "Главная", labelEn: "Home", icon: LayoutDashboard },
-  { id: "transactions", labelRu: "История", labelEn: "History", icon: ArrowLeftRight },
+  { id: "habits", labelRu: "Привычки", labelEn: "Habits", icon: Zap },
   { id: "english", labelRu: "English", labelEn: "English", icon: BookA },
   { id: "diary", labelRu: "Дневник", labelEn: "Diary", icon: BookOpen },
 ];

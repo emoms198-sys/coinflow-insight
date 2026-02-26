@@ -28,11 +28,7 @@ const TransactionEditor = ({ type, onClose }: TransactionEditorProps) => {
 
   const saveEdit = (id: string) => {
     if (!editAmount || Number(editAmount) <= 0) return;
-    updateTransaction(id, {
-      amount: Number(editAmount),
-      date: editDate,
-      time: editTime,
-    });
+    updateTransaction(id, { amount: Number(editAmount), date: editDate, time: editTime });
     setEditingId(null);
   };
 
@@ -41,15 +37,15 @@ const TransactionEditor = ({ type, onClose }: TransactionEditorProps) => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        exit={{ y: "100%" }}
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="w-full max-w-md bg-card border-t border-border rounded-t-3xl p-5 max-h-[80vh] overflow-y-auto"
+        className="w-[90%] max-w-md bg-card border border-border rounded-3xl p-5 max-h-[80vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -75,11 +71,9 @@ const TransactionEditor = ({ type, onClose }: TransactionEditorProps) => {
                 {isEditing ? (
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-foreground">{emoji} {tx.title}</p>
-                    <div className="flex gap-2">
-                      <input value={editAmount} onChange={(e) => setEditAmount(e.target.value)} type="number"
-                        className="flex-1 bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
-                        placeholder={t("Сумма", "Amount")} />
-                    </div>
+                    <input value={editAmount} onChange={(e) => setEditAmount(e.target.value)} type="number"
+                      className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                      placeholder={t("Сумма", "Amount")} />
                     <div className="flex gap-2">
                       <input value={editDate} onChange={(e) => setEditDate(e.target.value)} type="date"
                         className="flex-1 bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary" />

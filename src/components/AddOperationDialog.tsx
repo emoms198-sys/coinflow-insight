@@ -22,18 +22,8 @@ const AddOperationDialog = () => {
 
   const handleAdd = () => {
     if (!title.trim() || !amount || isNaN(Number(amount)) || Number(amount) <= 0) return;
-    addTransaction({
-      title: title.trim(),
-      amount: Number(amount),
-      type,
-      category,
-      date,
-      time,
-    });
-    setTitle("");
-    setAmount("");
-    setDate(new Date().toISOString().split("T")[0]);
-    setOpen(false);
+    addTransaction({ title: title.trim(), amount: Number(amount), type, category, date, time });
+    setTitle(""); setAmount(""); setDate(new Date().toISOString().split("T")[0]); setOpen(false);
   };
 
   return (
@@ -53,15 +43,15 @@ const AddOperationDialog = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           >
             <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="w-full max-w-md bg-card border-t border-border rounded-t-3xl p-5 space-y-3"
+              className="w-[90%] max-w-md bg-card border border-border rounded-3xl p-5 space-y-3"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
@@ -71,15 +61,13 @@ const AddOperationDialog = () => {
 
               <div className="flex gap-2">
                 {(["income", "expense"] as const).map((tp) => (
-                  <button
-                    key={tp}
+                  <button key={tp}
                     onClick={() => { setType(tp); setCategory(tp === "income" ? "salary" : "food"); }}
                     className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-colors ${
                       type === tp
                         ? tp === "income" ? "bg-income/10 text-income" : "bg-expense/10 text-expense"
                         : "bg-secondary text-muted-foreground"
-                    }`}
-                  >
+                    }`}>
                     {tp === "income" ? t("Доход", "Income") : t("Расход", "Expense")}
                   </button>
                 ))}
@@ -115,7 +103,7 @@ const AddOperationDialog = () => {
                 ))}
               </div>
 
-              <div className="flex gap-2 pt-1">
+              <div className="flex gap-2 pt-2">
                 <button onClick={() => setOpen(false)} className="flex-1 py-3 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
                   {t("Отмена", "Cancel")}
                 </button>
