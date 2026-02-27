@@ -35,6 +35,7 @@ export interface SavingsGoal {
   title: string;
   targetAmount: number;
   savedAmount: number;
+  dueDate?: string;
 }
 
 export interface MonthlyExpense {
@@ -131,14 +132,14 @@ interface FinanceContextType {
   payDebt: (id: string, amount: number) => void;
   goals: SavingsGoal[];
   totalGoalTarget: number;
-  addGoal: (title: string, targetAmount: number) => void;
+  addGoal: (title: string, targetAmount: number, dueDate?: string) => void;
   removeGoal: (id: string) => void;
   addToGoal: (id: string, amount: number) => void;
   recurringExpenses: MonthlyExpense[];
   totalRecurring: number;
   addRecurringExpense: (title: string, amount: number, category: TransactionCategory) => void;
   removeRecurringExpense: (id: string) => void;
-  allocation: { forRecurring: number; forDebts: number; forPocket: number; recommendedDebtPayment: number; dailyDebtPayment: number };
+  allocation: { forRecurring: number; forDebts: number; forGoals: number; dailyTotal: number; recommendedDebtPayment: number; dailyDebtPayment: number; dailyGoalPayment: number };
   habits: Habit[];
   habitCategories: HabitCategory[];
   addHabitCategory: (name: string) => void;
@@ -218,8 +219,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Goals
   const totalGoalTarget = useMemo(() => goals.reduce((s, g) => s + (g.targetAmount - g.savedAmount), 0), [goals]);
-  const addGoal = (title: string, targetAmount: number) => {
-    setGoals((prev) => [...prev, { id: Date.now().toString(), title, targetAmount, savedAmount: 0 }]);
+  const addGoal = (title: string, targetAmount: number, dueDate?: string) => {
+    setGoals((prev) => [...prev, { id: Date.now().toString(), title, targetAmount, savedAmount: 0, dueDate }]);
   };
   const removeGoal = (id: string) => setGoals((prev) => prev.filter((g) => g.id !== id));
   const addToGoal = (id: string, amount: number) => {
@@ -309,19 +310,33 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (remaining <= 0) return;
       if (d.dueDate) {
         const due = new Date(d.dueDate);
-        const monthsLeft = Math.max(1,
-          (due.getFullYear() - now.getFullYear()) * 12 + due.getMonth() - now.getMonth()
-        );
-        recommendedDebtPayment += remaining / monthsLeft;
+        const daysLeft = Math.max(1, Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+        recommendedDebtPayment += remaining / daysLeft * 30;
       } else {
         recommendedDebtPayment += remaining * 0.1;
       }
     });
     const forDebts = recommendedDebtPayment;
     const dailyDebtPayment = recommendedDebtPayment / 30;
-    const forPocket = Math.max(0, monthlyIncome - forRecurring - forDebts - monthlyExpenses);
-    return { forRecurring, forDebts, forPocket, recommendedDebtPayment, dailyDebtPayment };
-  }, [totalRecurring, debts, monthlyIncome, monthlyExpenses]);
+
+    let recommendedGoalPayment = 0;
+    goals.forEach((g) => {
+      const remaining = g.targetAmount - g.savedAmount;
+      if (remaining <= 0) return;
+      if (g.dueDate) {
+        const due = new Date(g.dueDate);
+        const daysLeft = Math.max(1, Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+        recommendedGoalPayment += remaining / daysLeft * 30;
+      } else {
+        recommendedGoalPayment += remaining * 0.05;
+      }
+    });
+    const forGoals = recommendedGoalPayment;
+    const dailyGoalPayment = recommendedGoalPayment / 30;
+
+    const dailyTotal = (forRecurring + forDebts + forGoals) / 30;
+    return { forRecurring, forDebts, forGoals, dailyTotal, recommendedDebtPayment, dailyDebtPayment, dailyGoalPayment };
+  }, [totalRecurring, debts, goals, monthlyIncome, monthlyExpenses]);
 
   const expensesByCategory = useMemo(() => {
     const map: Record<string, number> = {};

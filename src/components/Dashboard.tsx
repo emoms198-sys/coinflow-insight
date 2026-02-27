@@ -62,16 +62,12 @@ const Dashboard = () => {
           <span className="font-semibold text-foreground">{currency}{allocation.forRecurring.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На долги/день", "For debts/day")}</span>
-          <span className="font-semibold text-expense">{currency}{allocation.dailyDebtPayment.toFixed(0)}</span>
-        </div>
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground flex items-center gap-1.5"><PiggyBank size={12} /> {t("Карманные", "Pocket money")}</span>
-          <span className="font-semibold text-income">{currency}{allocation.forPocket.toFixed(0)}</span>
+          <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На цели/день", "For goals/day")}</span>
+          <span className="font-semibold text-warning">{currency}{allocation.dailyGoalPayment.toFixed(0)}</span>
         </div>
         <div className="flex items-center justify-between text-xs pt-1 border-t border-border">
-          <span className="text-muted-foreground flex items-center gap-1.5"><CalendarDays size={12} /> {t("Среднее/день", "Avg/day")}</span>
-          <span className="font-semibold text-foreground">{currency}{dailyAverage.toFixed(0)}</span>
+          <span className="text-muted-foreground flex items-center gap-1.5"><CalendarDays size={12} /> {t("Итого/день", "Total/day")}</span>
+          <span className="font-semibold text-foreground">{currency}{allocation.dailyTotal.toFixed(0)}</span>
         </div>
       </div>
 
