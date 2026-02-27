@@ -62,7 +62,11 @@ const Dashboard = () => {
           <span className="font-semibold text-foreground">{currency}{allocation.forRecurring.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На цели/день", "For goals/day")}</span>
+          <span className="text-muted-foreground flex items-center gap-1.5"><PiggyBank size={12} /> {t("На долги/день", "Debts/day")}</span>
+          <span className="font-semibold text-expense">{currency}{allocation.dailyDebtPayment.toFixed(0)}</span>
+        </div>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На цели/день", "Goals/day")}</span>
           <span className="font-semibold text-warning">{currency}{allocation.dailyGoalPayment.toFixed(0)}</span>
         </div>
         <div className="flex items-center justify-between text-xs pt-1 border-t border-border">
