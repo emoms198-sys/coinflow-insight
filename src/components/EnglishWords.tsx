@@ -22,6 +22,11 @@ const WORD_BANK: Word[] = [
   { en: "work", transcription: "/wɜːrk/", ru: "работа", level: 1 },
   { en: "help", transcription: "/hɛlp/", ru: "помощь", level: 1 },
   { en: "need", transcription: "/niːd/", ru: "нужно", level: 1 },
+  { en: "day", transcription: "/deɪ/", ru: "день", level: 1 },
+  { en: "name", transcription: "/neɪm/", ru: "имя", level: 1 },
+  { en: "water", transcription: "/ˈwɔːtər/", ru: "вода", level: 1 },
+  { en: "food", transcription: "/fuːd/", ru: "еда", level: 1 },
+  { en: "home", transcription: "/hoʊm/", ru: "дом", level: 1 },
   // Level 2
   { en: "budget", transcription: "/ˈbʌdʒɪt/", ru: "бюджет", level: 2 },
   { en: "balance", transcription: "/ˈbæləns/", ru: "баланс", level: 2 },
@@ -33,6 +38,11 @@ const WORD_BANK: Word[] = [
   { en: "success", transcription: "/səkˈsɛs/", ru: "успех", level: 2 },
   { en: "improve", transcription: "/ɪmˈpruːv/", ru: "улучшать", level: 2 },
   { en: "achieve", transcription: "/əˈtʃiːv/", ru: "достигать", level: 2 },
+  { en: "market", transcription: "/ˈmɑːrkɪt/", ru: "рынок", level: 2 },
+  { en: "price", transcription: "/praɪs/", ru: "цена", level: 2 },
+  { en: "value", transcription: "/ˈvæljuː/", ru: "ценность", level: 2 },
+  { en: "trade", transcription: "/treɪd/", ru: "торговля", level: 2 },
+  { en: "manage", transcription: "/ˈmænɪdʒ/", ru: "управлять", level: 2 },
   // Level 3
   { en: "capital", transcription: "/ˈkæpɪtl/", ru: "капитал", level: 3 },
   { en: "currency", transcription: "/ˈkʌrənsi/", ru: "валюта", level: 3 },
@@ -44,6 +54,11 @@ const WORD_BANK: Word[] = [
   { en: "valuable", transcription: "/ˈvæljʊəbl/", ru: "ценный", level: 3 },
   { en: "patience", transcription: "/ˈpeɪʃəns/", ru: "терпение", level: 3 },
   { en: "knowledge", transcription: "/ˈnɒlɪdʒ/", ru: "знание", level: 3 },
+  { en: "interest", transcription: "/ˈɪntrəst/", ru: "процент", level: 3 },
+  { en: "account", transcription: "/əˈkaʊnt/", ru: "счёт", level: 3 },
+  { en: "payment", transcription: "/ˈpeɪmənt/", ru: "платёж", level: 3 },
+  { en: "receipt", transcription: "/rɪˈsiːt/", ru: "квитанция", level: 3 },
+  { en: "contract", transcription: "/ˈkɒntrækt/", ru: "контракт", level: 3 },
   // Level 4
   { en: "mortgage", transcription: "/ˈmɔːɡɪdʒ/", ru: "ипотека", level: 4 },
   { en: "negotiate", transcription: "/nɪˈɡoʊʃieɪt/", ru: "вести переговоры", level: 4 },
@@ -55,6 +70,11 @@ const WORD_BANK: Word[] = [
   { en: "obstacle", transcription: "/ˈɒbstəkl/", ru: "препятствие", level: 4 },
   { en: "venture", transcription: "/ˈvɛntʃər/", ru: "предприятие", level: 4 },
   { en: "ambition", transcription: "/æmˈbɪʃən/", ru: "амбиция", level: 4 },
+  { en: "portfolio", transcription: "/pɔːrtˈfoʊlioʊ/", ru: "портфель", level: 4 },
+  { en: "guarantee", transcription: "/ˌɡærənˈtiː/", ru: "гарантия", level: 4 },
+  { en: "inventory", transcription: "/ˈɪnvəntɔːri/", ru: "инвентарь", level: 4 },
+  { en: "liability", transcription: "/ˌlaɪəˈbɪləti/", ru: "обязательство", level: 4 },
+  { en: "insurance", transcription: "/ɪnˈʃʊərəns/", ru: "страховка", level: 4 },
   // Level 5
   { en: "abundance", transcription: "/əˈbʌndəns/", ru: "изобилие", level: 5 },
   { en: "endeavor", transcription: "/ɪnˈdɛvər/", ru: "стремление", level: 5 },
@@ -66,21 +86,23 @@ const WORD_BANK: Word[] = [
   { en: "deadline", transcription: "/ˈdɛdlaɪn/", ru: "крайний срок", level: 5 },
   { en: "economy", transcription: "/ɪˈkɒnəmi/", ru: "экономика", level: 5 },
   { en: "purpose", transcription: "/ˈpɜːpəs/", ru: "цель", level: 5 },
+  { en: "prosperity", transcription: "/prɒˈspɛrɪti/", ru: "процветание", level: 5 },
+  { en: "resilience", transcription: "/rɪˈzɪliəns/", ru: "устойчивость", level: 5 },
+  { en: "autonomous", transcription: "/ɔːˈtɒnəməs/", ru: "автономный", level: 5 },
+  { en: "entrepreneur", transcription: "/ˌɒntrəprəˈnɜːr/", ru: "предприниматель", level: 5 },
+  { en: "sustainable", transcription: "/səˈsteɪnəbl/", ru: "устойчивый", level: 5 },
 ];
 
 const EnglishWords = () => {
   const { t, learnedWords, markWordLearned, unmarkWordLearned } = useFinance();
   const [todayKey, setTodayKey] = useState(() => new Date().toISOString().split("T")[0]);
 
-  // Check for midnight reset
   useEffect(() => {
     const checkMidnight = () => {
       const now = new Date().toISOString().split("T")[0];
-      if (now !== todayKey) {
-        setTodayKey(now);
-      }
+      if (now !== todayKey) setTodayKey(now);
     };
-    const interval = setInterval(checkMidnight, 30000); // check every 30s
+    const interval = setInterval(checkMidnight, 30000);
     return () => clearInterval(interval);
   }, [todayKey]);
 
@@ -88,7 +110,6 @@ const EnglishWords = () => {
     const sorted = [...WORD_BANK].sort((a, b) => a.level - b.level);
     const unlearned = sorted.filter((w) => !learnedWords.includes(w.en));
     return unlearned.slice(0, 5);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [learnedWords, todayKey]);
 
   const learnedCount = learnedWords.length;
@@ -103,9 +124,7 @@ const EnglishWords = () => {
             {t(`Изучено ${learnedCount} из ${totalCount}`, `Learned ${learnedCount} of ${totalCount}`)}
           </p>
         </div>
-        <div className="p-2 rounded-xl bg-secondary text-muted-foreground">
-          <BookOpen size={20} />
-        </div>
+        <div className="p-2 rounded-xl bg-secondary text-muted-foreground"><BookOpen size={20} /></div>
       </div>
 
       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">

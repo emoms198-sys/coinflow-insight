@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell } from "lucide-react";
+import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
+import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
 const WEEKDAY_LABELS_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 const WEEKDAY_LABELS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -21,100 +22,161 @@ const HabitTracker = () => {
   const [repeatCount, setRepeatCount] = useState("1");
   const [newCategoryName, setNewCategoryName] = useState("");
   const [filterCat, setFilterCat] = useState<string>("all");
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
 
-  const today = new Date().toISOString().split("T")[0];
   const weekdayLabels = language === "ru" ? WEEKDAY_LABELS_RU : WEEKDAY_LABELS_EN;
 
-  // Schedule notifications for habits
+  // Navigate date
+  const changeDate = (delta: number) => {
+    const d = new Date(selectedDate);
+    d.setDate(d.getDate() + delta);
+    setSelectedDate(d.toISOString().split("T")[0]);
+  };
+
+  const formatDisplayDate = (iso: string) => {
+    const d = new Date(iso);
+    const today = new Date().toISOString().split("T")[0];
+    if (iso === today) return t("Сегодня", "Today");
+    return d.toLocaleDateString(language === "ru" ? "ru-RU" : "en-US", { day: "numeric", month: "short" });
+  };
+
+  // Schedule notifications
   useEffect(() => {
     if (!("Notification" in window)) return;
-
     const requestAndSchedule = async () => {
-      if (Notification.permission === "default") {
-        await Notification.requestPermission();
-      }
+      if (Notification.permission === "default") await Notification.requestPermission();
       if (Notification.permission !== "granted") return;
-
       const now = new Date();
       const todayStr = now.toISOString().split("T")[0];
-
       habits.forEach((habit) => {
-        if (habit.completedDates.includes(todayStr)) return;
-        if (!habit.time) return;
-
+        if (habit.completedDates.includes(todayStr) || !habit.time) return;
         const [hours, minutes] = habit.time.split(":").map(Number);
         const notifTime = new Date();
         notifTime.setHours(hours, minutes, 0, 0);
-
         const delay = notifTime.getTime() - now.getTime();
         if (delay > 0 && delay < 24 * 60 * 60 * 1000) {
-          const timer = setTimeout(() => {
+          setTimeout(() => {
             new Notification(language === "ru" ? `⏰ Время для: ${habit.title}` : `⏰ Time for: ${habit.title}`, {
               body: language === "ru" ? `${habit.durationMinutes} мин` : `${habit.durationMinutes} min`,
             });
           }, delay);
-          return () => clearTimeout(timer);
         }
       });
     };
-
     requestAndSchedule();
   }, [habits, language]);
 
   const handleAdd = () => {
     if (!title.trim()) return;
-    addHabit({
-      title: title.trim(),
-      time,
-      durationMinutes: Number(duration) || 30,
-      categoryId: selectedCategoryId,
-      weekdays,
-      repeatCount: Number(repeatCount) || 1,
-      scheduleType,
-      monthDays: monthDays ? monthDays.split(",").map(Number).filter(Boolean) : [],
-    });
-    setTitle("");
-    setTime("08:00");
-    setDuration("30");
-    setRepeatCount("1");
-    setShowAdd(false);
+    addHabit({ title: title.trim(), time, durationMinutes: Number(duration) || 30, categoryId: selectedCategoryId, weekdays, repeatCount: Number(repeatCount) || 1, scheduleType, monthDays: monthDays ? monthDays.split(",").map(Number).filter(Boolean) : [] });
+    setTitle(""); setTime("08:00"); setDuration("30"); setRepeatCount("1"); setShowAdd(false);
   };
 
   const handleAddCategory = () => {
     if (!newCategoryName.trim()) return;
     addHabitCategory(newCategoryName.trim());
-    setNewCategoryName("");
-    setShowAddCategory(false);
+    setNewCategoryName(""); setShowAddCategory(false);
   };
 
-  const toggleWeekday = (d: number) => {
-    setWeekdays((prev) => prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]);
-  };
+  const toggleWeekday = (d: number) => setWeekdays((prev) => prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]);
 
   const handleToggle = (id: string) => {
     const message = toggleHabit(id);
     if (message) toast.success(message);
   };
 
-  const completedToday = habits.filter((h) => h.completedDates.includes(today)).length;
+  const completedOnDate = habits.filter((h) => h.completedDates.includes(selectedDate)).length;
+  const totalHabits = habits.length;
   const filteredHabits = filterCat === "all" ? habits : habits.filter((h) => h.categoryId === filterCat);
 
+  // Chart data for completion stats
+  const chartData = useMemo(() => {
+    if (totalHabits === 0) return [];
+    const done = completedOnDate;
+    const notDone = totalHabits - done;
+    return [
+      { name: t("Выполнено", "Done"), value: done, fill: "hsl(160, 84%, 39%)" },
+      { name: t("Осталось", "Remaining"), value: notDone, fill: "hsl(220, 12%, 20%)" },
+    ];
+  }, [completedOnDate, totalHabits, t]);
+
+  // Weekly stats
+  const weeklyStats = useMemo(() => {
+    const days: { date: string; done: number; total: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split("T")[0];
+      const done = habits.filter((h) => h.completedDates.includes(dateStr)).length;
+      days.push({ date: dateStr, done, total: totalHabits });
+    }
+    return days;
+  }, [habits, totalHabits]);
+
   return (
-    <div className="space-y-3">
+    <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-5">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Zap size={14} className="text-warning" />
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {t("Трекер привычек", "Habit Tracker")}
+        <div>
+          <h1 className="text-xl font-bold text-foreground">{t("Трекер привычек", "Habit Tracker")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {completedOnDate}/{totalHabits} {t("выполнено", "completed")}
           </p>
         </div>
-        {habits.length > 0 && (
-          <p className="text-[10px] text-muted-foreground">
-            {completedToday}/{habits.length} {t("сегодня", "today")}
-          </p>
-        )}
+        <div className="p-2 rounded-xl bg-secondary text-muted-foreground">
+          <Zap size={20} />
+        </div>
       </div>
 
+      {/* Date picker */}
+      <div className="flex items-center justify-between card-glass p-3">
+        <button onClick={() => changeDate(-1)} className="p-1.5 rounded-lg bg-secondary text-muted-foreground"><ChevronLeft size={16} /></button>
+        <p className="text-sm font-semibold text-foreground">{formatDisplayDate(selectedDate)}</p>
+        <button onClick={() => changeDate(1)} className="p-1.5 rounded-lg bg-secondary text-muted-foreground"><ChevronRight size={16} /></button>
+      </div>
+
+      {/* Completion chart */}
+      {totalHabits > 0 && (
+        <div className="card-glass p-4">
+          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-3">{t("Прогресс", "Progress")}</p>
+          <div className="flex items-center gap-4">
+            <div className="w-24 h-24">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={chartData} cx="50%" cy="50%" innerRadius={28} outerRadius={40} dataKey="value" stroke="none">
+                    {chartData.map((e, i) => <Cell key={i} fill={e.fill} />)}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex-1 space-y-1.5">
+              <p className="text-2xl font-bold text-foreground">{totalHabits > 0 ? Math.round((completedOnDate / totalHabits) * 100) : 0}%</p>
+              {chartData.map((e) => (
+                <div key={e.name} className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: e.fill }} />
+                  <span className="text-[10px] text-muted-foreground">{e.name}: {e.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          {/* Weekly bar chart */}
+          <div className="flex items-end gap-1 mt-4 h-12">
+            {weeklyStats.map((day) => {
+              const pct = day.total > 0 ? (day.done / day.total) * 100 : 0;
+              const isSelected = day.date === selectedDate;
+              return (
+                <button key={day.date} onClick={() => setSelectedDate(day.date)} className="flex-1 flex flex-col items-center gap-0.5">
+                  <div className="w-full rounded-t" style={{ height: `${Math.max(4, pct * 0.4)}px`, backgroundColor: isSelected ? "hsl(160, 84%, 39%)" : "hsl(220, 12%, 25%)" }} />
+                  <span className={`text-[8px] ${isSelected ? "text-foreground font-bold" : "text-muted-foreground"}`}>
+                    {new Date(day.date).toLocaleDateString(language === "ru" ? "ru-RU" : "en-US", { weekday: "short" }).slice(0, 2)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Category filter */}
       {habitCategories.length > 0 && (
         <div className="flex gap-1.5 flex-wrap">
           <button onClick={() => setFilterCat("all")}
@@ -130,16 +192,14 @@ const HabitTracker = () => {
         </div>
       )}
 
+      {/* Habit list */}
       {filteredHabits.map((habit) => {
-        const isDone = habit.completedDates.includes(today);
+        const isDone = habit.completedDates.includes(selectedDate);
         const cat = habitCategories.find((c) => c.id === habit.categoryId);
         return (
           <motion.div key={habit.id} layout className={`card-glass p-3 flex items-center gap-3 ${isDone ? "opacity-70" : ""}`}>
             <button onClick={() => handleToggle(habit.id)} className="shrink-0">
-              {isDone
-                ? <CheckCircle2 size={22} className="text-income" />
-                : <Circle size={22} className="text-muted-foreground" />
-              }
+              {isDone ? <CheckCircle2 size={22} className="text-income" /> : <Circle size={22} className="text-muted-foreground" />}
             </button>
             <div className="flex-1 min-w-0">
               <p className={`text-sm font-semibold ${isDone ? "line-through text-muted-foreground" : "text-foreground"}`}>{habit.title}</p>
@@ -150,13 +210,12 @@ const HabitTracker = () => {
                 <Bell size={8} className="text-primary" />
               </div>
             </div>
-            <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0">
-              <Trash2 size={14} />
-            </button>
+            <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0"><Trash2 size={14} /></button>
           </motion.div>
         );
       })}
 
+      {/* Add habit form */}
       <AnimatePresence>
         {showAdd ? (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
@@ -184,7 +243,6 @@ const HabitTracker = () => {
                   className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary" />
               </div>
             </div>
-
             <div>
               <label className="text-[10px] text-muted-foreground mb-1 block">{t("График", "Schedule")}</label>
               <div className="flex gap-1.5">
@@ -196,7 +254,6 @@ const HabitTracker = () => {
                 ))}
               </div>
             </div>
-
             {scheduleType === "weekly" && (
               <div className="flex gap-1">
                 {weekdayLabels.map((label, i) => (
@@ -207,12 +264,10 @@ const HabitTracker = () => {
                 ))}
               </div>
             )}
-
             {scheduleType === "monthly" && (
               <input value={monthDays} onChange={(e) => setMonthDays(e.target.value)} placeholder={t("Дни месяца (1,15,28)", "Month days (1,15,28)")}
                 className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
             )}
-
             <div>
               <label className="text-[10px] text-muted-foreground mb-1 block">{t("Категория", "Category")}</label>
               <div className="flex gap-1.5 flex-wrap">
@@ -231,27 +286,19 @@ const HabitTracker = () => {
                 </button>
               </div>
             </div>
-
             {showAddCategory && (
               <div className="flex gap-2">
-                <input value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder={t("Название категории", "Category name")}
+                <input value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder={t("Название категории", "Category name")}
                   className="flex-1 bg-secondary text-foreground text-sm rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
-                <button onClick={handleAddCategory} className="px-3 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">
-                  {t("Ок", "Ok")}
-                </button>
+                <button onClick={handleAddCategory} className="px-3 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">{t("Ок", "Ok")}</button>
               </div>
             )}
-
-            <button onClick={handleAdd} className="w-full py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">
-              {t("Добавить", "Add")}
-            </button>
+            <button onClick={handleAdd} className="w-full py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">{t("Добавить", "Add")}</button>
           </motion.div>
         ) : (
           <motion.button whileTap={{ scale: 0.97 }} onClick={() => setShowAdd(true)}
             className="w-full card-glass p-3 flex items-center justify-center gap-2 text-primary font-semibold text-xs">
-            <Plus size={16} />
-            {t("Добавить привычку", "Add Habit")}
+            <Plus size={16} /> {t("Добавить привычку", "Add Habit")}
           </motion.button>
         )}
       </AnimatePresence>
