@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, CreditCard, X, CalendarDays, Star, PiggyBank } from "lucide-react";
+import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 
 const DebtManager = () => {
@@ -74,7 +74,7 @@ const DebtManager = () => {
         ) : (
           <>
             <div className="flex items-center justify-center gap-2 mb-2">
-              <PiggyBank size={18} className="text-income" />
+              <Coins size={18} className="text-income" />
               <p className="text-sm text-muted-foreground font-medium">{t("Нет долгов и целей", "No debts or goals")}</p>
             </div>
             <p className="text-lg font-semibold text-income">{t("Добавьте долг или цель", "Add a debt or goal")}</p>
