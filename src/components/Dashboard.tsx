@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, PiggyBank } from "lucide-react";
+import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import StatCard from "./StatCard";
@@ -62,7 +62,7 @@ const Dashboard = () => {
           <span className="font-semibold text-foreground">{currency}{allocation.forRecurring.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground flex items-center gap-1.5"><PiggyBank size={12} /> {t("На долги/день", "Debts/day")}</span>
+          <span className="text-muted-foreground flex items-center gap-1.5"><Coins size={12} /> {t("На долги/день", "Debts/day")}</span>
           <span className="font-semibold text-expense">{currency}{allocation.dailyDebtPayment.toFixed(0)}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
