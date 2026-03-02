@@ -1,8 +1,6 @@
 import { LayoutDashboard, Zap, BookA, BookOpen } from "lucide-react";
 import { motion } from "framer-motion";
-import { useFinance } from "@/contexts/FinanceContext";
-
-type Screen = "dashboard" | "habits" | "english" | "diary";
+import { useFinance, Screen } from "@/contexts/FinanceContext";
 
 interface BottomNavProps {
   active: Screen;
@@ -17,11 +15,13 @@ const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementT
 ];
 
 const BottomNav = ({ active, onChange }: BottomNavProps) => {
-  const { t } = useFinance();
+  const { t, hiddenScreens } = useFinance();
+  const visibleTabs = tabs.filter((tab) => !hiddenScreens.includes(tab.id));
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border">
       <div className="max-w-md mx-auto flex items-center justify-around py-2 px-2">
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = active === tab.id;
           return (
             <button key={tab.id} onClick={() => onChange(tab.id)}

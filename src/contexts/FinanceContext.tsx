@@ -109,6 +109,8 @@ function saveJSON(key: string, value: unknown) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
+export type Screen = "dashboard" | "habits" | "english" | "diary";
+
 interface FinanceContextType {
   transactions: Transaction[];
   addTransaction: (tx: Omit<Transaction, "id">) => void;
@@ -162,6 +164,8 @@ interface FinanceContextType {
   categoryEmojis: Record<TransactionCategory, string>;
   categoryColors: Record<TransactionCategory, string>;
   t: (ru: string, en: string) => string;
+  hiddenScreens: Screen[];
+  toggleScreenVisibility: (screen: Screen) => void;
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
@@ -177,6 +181,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [learnedWords, setLearnedWords] = useState<string[]>(() => loadJSON("fin_learned_words", []));
   const [currency, setCurrencyState] = useState<Currency>(() => loadJSON("fin_currency", "$"));
   const [language, setLanguageState] = useState<Language>(() => loadJSON("fin_language", "ru"));
+  const [hiddenScreens, setHiddenScreens] = useState<Screen[]>(() => loadJSON("fin_hidden_screens", []));
 
   useEffect(() => { saveJSON("fin_transactions", transactions); }, [transactions]);
   useEffect(() => { saveJSON("fin_debts", debts); }, [debts]);
@@ -188,6 +193,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => { saveJSON("fin_learned_words", learnedWords); }, [learnedWords]);
   useEffect(() => { saveJSON("fin_currency", currency); }, [currency]);
   useEffect(() => { saveJSON("fin_language", language); }, [language]);
+  useEffect(() => { saveJSON("fin_hidden_screens", hiddenScreens); }, [hiddenScreens]);
+
+  const toggleScreenVisibility = (screen: Screen) => {
+    setHiddenScreens((prev) => prev.includes(screen) ? prev.filter((s) => s !== screen) : [...prev, screen]);
+  };
 
   const setCurrency = (c: Currency) => setCurrencyState(c);
   const setLanguage = (l: Language) => setLanguageState(l);
@@ -399,6 +409,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       learnedWords, markWordLearned, unmarkWordLearned,
       currency, setCurrency, language, setLanguage,
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
+      hiddenScreens, toggleScreenVisibility,
     }}>
       {children}
     </FinanceContext.Provider>

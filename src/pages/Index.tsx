@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FinanceProvider } from "@/contexts/FinanceContext";
+import { FinanceProvider, Screen } from "@/contexts/FinanceContext";
 import BottomNav from "@/components/BottomNav";
 import Dashboard from "@/components/Dashboard";
 import HabitTracker from "@/components/HabitTracker";
@@ -9,8 +9,6 @@ import Diary from "@/components/Diary";
 import AuthPage from "@/components/AuthPage";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
-
-type Screen = "dashboard" | "habits" | "english" | "diary";
 
 const screens: Record<Screen, React.FC> = {
   dashboard: Dashboard,
