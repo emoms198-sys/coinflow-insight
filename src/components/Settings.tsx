@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, Globe, DollarSign } from "lucide-react";
-import { useFinance, Currency, Language } from "@/contexts/FinanceContext";
+import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut } from "lucide-react";
+import { useFinance, Currency, Language, Screen } from "@/contexts/FinanceContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface SettingsProps {
   onClose: () => void;
@@ -19,8 +20,18 @@ const languages: { value: Language; label: string }[] = [
   { value: "en", label: "English" },
 ];
 
+const screenOptions: { id: Screen; labelRu: string; labelEn: string }[] = [
+  { id: "habits", labelRu: "Привычки", labelEn: "Habits" },
+  { id: "english", labelRu: "English", labelEn: "English" },
+  { id: "diary", labelRu: "Дневник", labelEn: "Diary" },
+];
+
 const Settings = ({ onClose }: SettingsProps) => {
-  const { currency, setCurrency, language, setLanguage, t } = useFinance();
+  const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility } = useFinance();
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
 
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-6">
@@ -66,6 +77,45 @@ const Settings = ({ onClose }: SettingsProps) => {
           ))}
         </div>
       </div>
+
+      {/* Screen Visibility */}
+      <div className="card-glass p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <EyeOff size={16} className="text-primary" />
+          <p className="text-sm font-semibold text-foreground">{t("Видимость разделов", "Section Visibility")}</p>
+        </div>
+        <p className="text-xs text-muted-foreground">{t("Скройте ненужные вкладки", "Hide tabs you don't need")}</p>
+        <div className="space-y-2">
+          {screenOptions.map((screen) => {
+            const isHidden = hiddenScreens.includes(screen.id);
+            return (
+              <button
+                key={screen.id}
+                onClick={() => toggleScreenVisibility(screen.id)}
+                className={`w-full flex items-center justify-between p-3 rounded-xl transition-colors ${
+                  isHidden ? "bg-secondary/50 opacity-50" : "bg-secondary"
+                }`}
+              >
+                <span className="text-sm font-medium text-foreground">
+                  {t(screen.labelRu, screen.labelEn)}
+                </span>
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded-lg ${
+                  isHidden ? "bg-expense/10 text-expense" : "bg-primary/10 text-primary"
+                }`}>
+                  {isHidden ? t("Скрыто", "Hidden") : t("Видно", "Visible")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Logout */}
+      <button onClick={handleLogout}
+        className="w-full flex items-center justify-center gap-2 p-3 bg-expense/10 text-expense rounded-2xl text-sm font-semibold hover:bg-expense/20 transition-colors">
+        <LogOut size={16} />
+        {t("Выйти из аккаунта", "Log out")}
+      </button>
     </div>
   );
 };
