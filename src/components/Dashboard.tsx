@@ -57,9 +57,9 @@ const Dashboard = () => {
       <AnimatePresence>
         {showSavingsDetail && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={() => setShowSavingsDetail(false)}>
-            <motion.div initial={{ y: 300 }} animate={{ y: 0 }} exit={{ y: 300 }}
-              className="w-full max-w-md bg-card rounded-t-2xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowSavingsDetail(false)}>
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md bg-card rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-foreground">{t("Детали накоплений", "Savings Details")}</h3>
                 <button onClick={() => setShowSavingsDetail(false)} className="text-muted-foreground text-xl">✕</button>
