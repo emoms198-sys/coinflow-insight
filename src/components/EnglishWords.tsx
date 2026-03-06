@@ -1,7 +1,8 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
+import { Button } from "@/components/ui/button";
 
 interface Word {
   en: string;
@@ -593,54 +594,126 @@ const WORD_BANK: Word[] = [
   { en: "loquacious", transcription: "/loʊˈkweɪʃəs/", ru: "болтливый", level: 6 },
 ];
 
+const BATCH_SIZE = 10;
+
 const TO_BE_LESSON = {
   title: "Глагол TO BE",
   titleEn: "Verb TO BE",
   sections: [
     {
-      heading: "Настоящее время (Present)",
-      headingEn: "Present Tense",
+      heading: "🟢 Настоящее время (Present Simple)",
+      headingEn: "🟢 Present Simple",
+      explanation: "Глагол TO BE в настоящем времени означает «быть, являться, находиться». Он меняется в зависимости от того, о ком мы говорим. Запомните всего 3 формы: AM, IS, ARE.",
+      explanationEn: "The verb TO BE in Present Simple means 'to be, to exist, to be located'. It changes depending on the subject. Just remember 3 forms: AM, IS, ARE.",
+      rule: "I → am | He/She/It → is | You/We/They → are",
+      ruleEn: "I → am | He/She/It → is | You/We/They → are",
       rows: [
-        { pronoun: "I", form: "am", example: "I am happy.", exampleRu: "Я счастлив." },
-        { pronoun: "You", form: "are", example: "You are smart.", exampleRu: "Ты умный." },
-        { pronoun: "He/She/It", form: "is", example: "She is a teacher.", exampleRu: "Она учитель." },
-        { pronoun: "We", form: "are", example: "We are friends.", exampleRu: "Мы друзья." },
-        { pronoun: "They", form: "are", example: "They are here.", exampleRu: "Они здесь." },
+        { pronoun: "I", form: "am", example: "I am happy.", exampleRu: "Я счастлив(а).", tip: "I — всегда с AM", tipEn: "I — always with AM" },
+        { pronoun: "You", form: "are", example: "You are smart.", exampleRu: "Ты умный.", tip: "You — всегда с ARE (даже если один человек)", tipEn: "You — always with ARE (even for one person)" },
+        { pronoun: "He", form: "is", example: "He is a student.", exampleRu: "Он студент.", tip: "He/She/It — всегда с IS", tipEn: "He/She/It — always with IS" },
+        { pronoun: "She", form: "is", example: "She is a teacher.", exampleRu: "Она учительница.", tip: "", tipEn: "" },
+        { pronoun: "It", form: "is", example: "It is cold today.", exampleRu: "Сегодня холодно.", tip: "It — для погоды, времени, животных", tipEn: "It — for weather, time, animals" },
+        { pronoun: "We", form: "are", example: "We are friends.", exampleRu: "Мы друзья.", tip: "We/They — всегда с ARE", tipEn: "We/They — always with ARE" },
+        { pronoun: "They", form: "are", example: "They are here.", exampleRu: "Они здесь.", tip: "", tipEn: "" },
       ],
     },
     {
-      heading: "Прошедшее время (Past)",
-      headingEn: "Past Tense",
+      heading: "🔵 Прошедшее время (Past Simple)",
+      headingEn: "🔵 Past Simple",
+      explanation: "В прошедшем времени глагол TO BE имеет только 2 формы: WAS и WERE. WAS — для единственного числа (я, он, она, оно), WERE — для множественного (вы, мы, они).",
+      explanationEn: "In Past Simple, TO BE has only 2 forms: WAS and WERE. WAS — for singular (I, he, she, it), WERE — for plural (you, we, they).",
+      rule: "I/He/She/It → was | You/We/They → were",
+      ruleEn: "I/He/She/It → was | You/We/They → were",
       rows: [
-        { pronoun: "I/He/She/It", form: "was", example: "I was tired.", exampleRu: "Я был уставшим." },
-        { pronoun: "You/We/They", form: "were", example: "They were late.", exampleRu: "Они опоздали." },
+        { pronoun: "I", form: "was", example: "I was tired yesterday.", exampleRu: "Я устал(а) вчера.", tip: "I — единственное исключение: WAS, не WERE", tipEn: "I — the only exception: WAS, not WERE" },
+        { pronoun: "He/She/It", form: "was", example: "She was at home.", exampleRu: "Она была дома.", tip: "Один человек/предмет → WAS", tipEn: "One person/thing → WAS" },
+        { pronoun: "You", form: "were", example: "You were right.", exampleRu: "Ты был(а) прав(а).", tip: "You — всегда WERE (даже один человек)", tipEn: "You — always WERE (even one person)" },
+        { pronoun: "We", form: "were", example: "We were happy.", exampleRu: "Мы были счастливы.", tip: "Много людей → WERE", tipEn: "Multiple people → WERE" },
+        { pronoun: "They", form: "were", example: "They were late.", exampleRu: "Они опоздали.", tip: "", tipEn: "" },
       ],
     },
     {
-      heading: "Отрицание (Negative)",
-      headingEn: "Negative",
+      heading: "🔴 Отрицание (Negative)",
+      headingEn: "🔴 Negative",
+      explanation: "Чтобы сделать отрицание, просто добавьте NOT после глагола TO BE. Это самое простое правило! В разговорной речи часто используют сокращения: isn't, aren't, wasn't, weren't.",
+      explanationEn: "To make a negative sentence, simply add NOT after the verb TO BE. This is the simplest rule! In spoken English, contractions are common: isn't, aren't, wasn't, weren't.",
+      rule: "am/is/are/was/were + NOT",
+      ruleEn: "am/is/are/was/were + NOT",
       rows: [
-        { pronoun: "I", form: "am not", example: "I am not sad.", exampleRu: "Я не грустный." },
-        { pronoun: "He/She/It", form: "is not (isn't)", example: "He isn't here.", exampleRu: "Его нет здесь." },
-        { pronoun: "You/We/They", form: "are not (aren't)", example: "We aren't ready.", exampleRu: "Мы не готовы." },
+        { pronoun: "I", form: "am not", example: "I am not sad. (I'm not sad.)", exampleRu: "Я не грустный.", tip: "⚠️ Нет сокращения amn't! Только I'm not", tipEn: "⚠️ No contraction amn't! Only I'm not" },
+        { pronoun: "He/She/It", form: "is not (isn't)", example: "He isn't here.", exampleRu: "Его нет здесь.", tip: "is not = isn't — одно и то же", tipEn: "is not = isn't — same meaning" },
+        { pronoun: "You/We/They", form: "are not (aren't)", example: "We aren't ready.", exampleRu: "Мы не готовы.", tip: "are not = aren't", tipEn: "are not = aren't" },
+        { pronoun: "I/He/She/It", form: "was not (wasn't)", example: "It wasn't easy.", exampleRu: "Это было нелегко.", tip: "Прошедшее: was not = wasn't", tipEn: "Past: was not = wasn't" },
+        { pronoun: "You/We/They", form: "were not (weren't)", example: "They weren't happy.", exampleRu: "Они не были счастливы.", tip: "Прошедшее: were not = weren't", tipEn: "Past: were not = weren't" },
       ],
     },
     {
-      heading: "Вопрос (Questions)",
-      headingEn: "Questions",
+      heading: "❓ Вопросы (Questions)",
+      headingEn: "❓ Questions",
+      explanation: "Чтобы задать вопрос, просто поставьте глагол TO BE ПЕРЕД подлежащим. Не нужны вспомогательные слова — просто переставьте слова местами!",
+      explanationEn: "To ask a question, simply put the verb TO BE BEFORE the subject. No auxiliary words needed — just swap the word order!",
+      rule: "Am/Is/Are/Was/Were + подлежащее + ...?",
+      ruleEn: "Am/Is/Are/Was/Were + subject + ...?",
       rows: [
-        { pronoun: "Am I...?", form: "", example: "Am I late?", exampleRu: "Я опоздал?" },
-        { pronoun: "Is he/she/it...?", form: "", example: "Is she a doctor?", exampleRu: "Она доктор?" },
-        { pronoun: "Are you/we/they...?", form: "", example: "Are you ready?", exampleRu: "Ты готов?" },
+        { pronoun: "Am I...?", form: "", example: "Am I late?", exampleRu: "Я опоздал?", tip: "Утверждение: I am → Вопрос: Am I?", tipEn: "Statement: I am → Question: Am I?" },
+        { pronoun: "Is he/she/it...?", form: "", example: "Is she a doctor?", exampleRu: "Она доктор?", tip: "She is → Is she?", tipEn: "She is → Is she?" },
+        { pronoun: "Are you/we/they...?", form: "", example: "Are you ready?", exampleRu: "Ты готов?", tip: "You are → Are you?", tipEn: "You are → Are you?" },
+        { pronoun: "Was I/he/she/it...?", form: "", example: "Was it good?", exampleRu: "Было хорошо?", tip: "It was → Was it?", tipEn: "It was → Was it?" },
+        { pronoun: "Were you/we/they...?", form: "", example: "Were they at school?", exampleRu: "Они были в школе?", tip: "They were → Were they?", tipEn: "They were → Were they?" },
+      ],
+    },
+    {
+      heading: "🟡 Будущее время (Future Simple)",
+      headingEn: "🟡 Future Simple",
+      explanation: "В будущем времени TO BE используется с помощью WILL. Форма одна для всех: will be. Отрицание: will not be (won't be). Вопрос: Will + подлежащее + be?",
+      explanationEn: "In Future Simple, TO BE uses WILL. One form for everyone: will be. Negative: will not be (won't be). Question: Will + subject + be?",
+      rule: "I/You/He/She/It/We/They + will be",
+      ruleEn: "I/You/He/She/It/We/They + will be",
+      rows: [
+        { pronoun: "I/You/He/She/We/They", form: "will be", example: "I will be there tomorrow.", exampleRu: "Я буду там завтра.", tip: "Одна форма для ВСЕХ! Просто will be", tipEn: "One form for ALL! Just will be" },
+        { pronoun: "Отрицание", form: "will not be (won't be)", example: "She won't be late.", exampleRu: "Она не опоздает.", tip: "will not = won't", tipEn: "will not = won't" },
+        { pronoun: "Вопрос", form: "Will ... be?", example: "Will you be home?", exampleRu: "Ты будешь дома?", tip: "Will + подлежащее + be", tipEn: "Will + subject + be" },
       ],
     },
   ],
 };
 
+interface ExamQuestion {
+  word: Word;
+  options: string[];
+  correctIndex: number;
+}
+
+function generateExamQuestions(batchWords: Word[], allWords: Word[]): ExamQuestion[] {
+  const shuffled = [...batchWords].sort(() => Math.random() - 0.5).slice(0, 5);
+  return shuffled.map(word => {
+    const wrongOptions = allWords
+      .filter(w => w.ru !== word.ru)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3)
+      .map(w => w.ru);
+    const options = [...wrongOptions, word.ru].sort(() => Math.random() - 0.5);
+    return {
+      word,
+      options,
+      correctIndex: options.indexOf(word.ru),
+    };
+  });
+}
+
 const EnglishWords = () => {
-  const { t, learnedWords, markWordLearned, unmarkWordLearned } = useFinance();
+  const { t, learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed } = useFinance();
   const [expandedLevel, setExpandedLevel] = useState<number | null>(null);
   const [showLesson, setShowLesson] = useState(false);
+  const [examState, setExamState] = useState<{
+    level: number;
+    batchIndex: number;
+    questions: ExamQuestion[];
+    currentQ: number;
+    score: number;
+    answered: number | null;
+    finished: boolean;
+  } | null>(null);
 
   const levels = [1, 2, 3, 4, 5, 6];
   const levelNames: Record<number, { ru: string; en: string }> = {
@@ -661,11 +734,149 @@ const EnglishWords = () => {
   const learnedCount = learnedWords.length;
   const totalCount = WORD_BANK.length;
 
+  const getUnlockedCount = useCallback((level: number) => {
+    const words = wordsByLevel[level] || [];
+    const totalBatches = Math.ceil(words.length / BATCH_SIZE);
+    let unlocked = BATCH_SIZE; // first batch always unlocked
+    for (let i = 0; i < totalBatches - 1; i++) {
+      const examKey = `${level}-${i}`;
+      if (passedExams.includes(examKey)) {
+        unlocked += BATCH_SIZE;
+      } else {
+        break;
+      }
+    }
+    return Math.min(unlocked, words.length);
+  }, [wordsByLevel, passedExams]);
+
+  const getBatchLearnedCount = useCallback((level: number, batchIndex: number) => {
+    const words = wordsByLevel[level] || [];
+    const start = batchIndex * BATCH_SIZE;
+    const end = Math.min(start + BATCH_SIZE, words.length);
+    const batch = words.slice(start, end);
+    return batch.filter(w => learnedWords.includes(w.en)).length;
+  }, [wordsByLevel, learnedWords]);
+
   const getLevelProgress = (level: number) => {
     const words = wordsByLevel[level] || [];
     const learned = words.filter(w => learnedWords.includes(w.en)).length;
     return { learned, total: words.length, pct: words.length > 0 ? (learned / words.length) * 100 : 0 };
   };
+
+  const startExam = (level: number, batchIndex: number) => {
+    const words = wordsByLevel[level] || [];
+    const start = batchIndex * BATCH_SIZE;
+    const end = Math.min(start + BATCH_SIZE, words.length);
+    const batchWords = words.slice(start, end);
+    const questions = generateExamQuestions(batchWords, WORD_BANK);
+    setExamState({
+      level,
+      batchIndex,
+      questions,
+      currentQ: 0,
+      score: 0,
+      answered: null,
+      finished: false,
+    });
+  };
+
+  const handleExamAnswer = (optionIndex: number) => {
+    if (!examState || examState.answered !== null) return;
+    const isCorrect = optionIndex === examState.questions[examState.currentQ].correctIndex;
+    setExamState(prev => prev ? { ...prev, answered: optionIndex, score: isCorrect ? prev.score + 1 : prev.score } : null);
+  };
+
+  const handleExamNext = () => {
+    if (!examState) return;
+    if (examState.currentQ + 1 >= examState.questions.length) {
+      const passed = examState.score + (examState.answered === examState.questions[examState.currentQ].correctIndex ? 0 : 0) >= 3;
+      // score already updated in handleExamAnswer
+      if (examState.score >= 3) {
+        markExamPassed(`${examState.level}-${examState.batchIndex}`);
+      }
+      setExamState(prev => prev ? { ...prev, finished: true } : null);
+    } else {
+      setExamState(prev => prev ? { ...prev, currentQ: prev.currentQ + 1, answered: null } : null);
+    }
+  };
+
+  // Exam modal
+  if (examState) {
+    const { questions, currentQ, score, answered, finished, level, batchIndex } = examState;
+    const passed = score >= 3;
+
+    if (finished) {
+      return (
+        <div className="px-5 pt-12 pb-24 max-w-md mx-auto">
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="card-glass p-6 text-center space-y-4">
+            {passed ? (
+              <>
+                <Trophy size={48} className="text-primary mx-auto" />
+                <h2 className="text-xl font-bold text-foreground">{t("🎉 Экзамен сдан!", "🎉 Exam Passed!")}</h2>
+                <p className="text-muted-foreground">{t(`Правильных ответов: ${score} из ${questions.length}`, `Correct answers: ${score} of ${questions.length}`)}</p>
+                <p className="text-sm text-primary font-semibold">{t("Следующие 10 слов разблокированы!", "Next 10 words unlocked!")}</p>
+              </>
+            ) : (
+              <>
+                <X size={48} className="text-destructive mx-auto" />
+                <h2 className="text-xl font-bold text-foreground">{t("Попробуйте ещё раз", "Try Again")}</h2>
+                <p className="text-muted-foreground">{t(`Правильных ответов: ${score} из ${questions.length}. Нужно минимум 3.`, `Correct answers: ${score} of ${questions.length}. Need at least 3.`)}</p>
+              </>
+            )}
+            <div className="flex gap-2 justify-center">
+              {!passed && (
+                <Button onClick={() => startExam(level, batchIndex)} variant="default" size="sm">
+                  {t("Повторить", "Retry")}
+                </Button>
+              )}
+              <Button onClick={() => setExamState(null)} variant="outline" size="sm">
+                {t("Назад", "Back")}
+              </Button>
+            </div>
+          </motion.div>
+        </div>
+      );
+    }
+
+    const q = questions[currentQ];
+    return (
+      <div className="px-5 pt-12 pb-24 max-w-md mx-auto">
+        <motion.div initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} key={currentQ} className="card-glass p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-muted-foreground font-bold">{t("Экзамен", "Exam")} — {currentQ + 1}/{questions.length}</span>
+            <button onClick={() => setExamState(null)} className="text-muted-foreground"><X size={18} /></button>
+          </div>
+          <div className="text-center py-4">
+            <p className="text-xs text-muted-foreground mb-1">{t("Переведите слово:", "Translate the word:")}</p>
+            <p className="text-2xl font-bold text-foreground">{q.word.en}</p>
+            <p className="text-xs text-primary font-mono mt-1">{q.word.transcription}</p>
+          </div>
+          <div className="space-y-2">
+            {q.options.map((opt, i) => {
+              let bg = "bg-secondary/50 hover:bg-secondary";
+              if (answered !== null) {
+                if (i === q.correctIndex) bg = "bg-primary/20 border-primary";
+                else if (i === answered && i !== q.correctIndex) bg = "bg-destructive/20 border-destructive";
+              }
+              return (
+                <button key={i} onClick={() => handleExamAnswer(i)} disabled={answered !== null}
+                  className={`w-full p-3 rounded-xl text-left text-sm font-medium text-foreground border border-transparent transition-all ${bg}`}>
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+          {answered !== null && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <Button onClick={handleExamNext} className="w-full" size="sm">
+                {currentQ + 1 >= questions.length ? t("Результат", "Result") : t("Далее", "Next")}
+              </Button>
+            </motion.div>
+          )}
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-4">
@@ -691,7 +902,7 @@ const EnglishWords = () => {
             <span className="text-lg">📖</span>
             <div>
               <p className="text-sm font-bold text-foreground">{t(TO_BE_LESSON.title, TO_BE_LESSON.titleEn)}</p>
-              <p className="text-[10px] text-muted-foreground">{t("Урок грамматики", "Grammar Lesson")}</p>
+              <p className="text-[10px] text-muted-foreground">{t("Подробный урок грамматики", "Detailed Grammar Lesson")}</p>
             </div>
           </div>
           {showLesson ? <ChevronUp size={18} className="text-muted-foreground" /> : <ChevronDown size={18} className="text-muted-foreground" />}
@@ -700,11 +911,27 @@ const EnglishWords = () => {
           {showLesson && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-              <div className="px-4 pb-4 space-y-4">
+              <div className="px-4 pb-4 space-y-5">
                 {TO_BE_LESSON.sections.map((section, si) => (
-                  <div key={si}>
-                    <p className="text-xs font-bold text-primary mb-2">{t(section.heading, section.headingEn)}</p>
-                    <div className="space-y-2">
+                  <div key={si} className="space-y-2">
+                    <p className="text-sm font-bold text-primary">{t(section.heading, section.headingEn)}</p>
+                    
+                    {/* Explanation */}
+                    <div className="bg-primary/5 rounded-xl p-3 border border-primary/10">
+                      <p className="text-xs text-foreground leading-relaxed">
+                        {t(section.explanation, section.explanationEn)}
+                      </p>
+                    </div>
+
+                    {/* Rule formula */}
+                    <div className="bg-accent rounded-xl p-2 text-center">
+                      <p className="text-xs font-mono font-bold text-accent-foreground">
+                        {t(section.rule, section.ruleEn)}
+                      </p>
+                    </div>
+
+                    {/* Examples */}
+                    <div className="space-y-1.5">
                       {section.rows.map((row, ri) => (
                         <div key={ri} className="bg-secondary/50 rounded-xl p-3">
                           <div className="flex items-center gap-2 mb-1">
@@ -713,17 +940,20 @@ const EnglishWords = () => {
                           </div>
                           <p className="text-xs text-foreground">{row.example}</p>
                           <p className="text-[10px] text-muted-foreground">{row.exampleRu}</p>
+                          {(row as any).tip && t((row as any).tip, (row as any).tipEn) && (
+                            <p className="text-[10px] text-primary/80 mt-1 italic">💡 {t((row as any).tip, (row as any).tipEn)}</p>
+                          )}
                         </div>
                       ))}
                     </div>
                   </div>
                 ))}
                 <div className="bg-primary/10 rounded-xl p-3">
-                  <p className="text-xs font-bold text-primary mb-1">{t("💡 Совет", "💡 Tip")}</p>
+                  <p className="text-xs font-bold text-primary mb-1">{t("✨ Сокращения для разговорной речи", "✨ Contractions for spoken English")}</p>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
                     {t(
-                      "Сокращения: I'm = I am, He's = He is, You're = You are, We're = We are, They're = They are. Используйте их в разговорной речи!",
-                      "Contractions: I'm = I am, He's = He is, You're = You are, We're = We are, They're = They are. Use them in spoken English!"
+                      "I'm = I am • He's = He is • She's = She is • It's = It is • You're = You are • We're = We are • They're = They are\n\nИспользуйте их в разговорной речи — так звучит естественнее! В формальных текстах лучше писать полную форму.",
+                      "I'm = I am • He's = He is • She's = She is • It's = It is • You're = You are • We're = We are • They're = They are\n\nUse these in spoken English — it sounds more natural! In formal writing, use the full form."
                     )}
                   </p>
                 </div>
@@ -739,6 +969,8 @@ const EnglishWords = () => {
           const { learned, total, pct } = getLevelProgress(level);
           const isExpanded = expandedLevel === level;
           const words = wordsByLevel[level] || [];
+          const unlockedCount = getUnlockedCount(level);
+          const totalBatches = Math.ceil(words.length / BATCH_SIZE);
 
           return (
             <motion.div key={level} layout className="card-glass overflow-hidden">
@@ -763,21 +995,65 @@ const EnglishWords = () => {
                 {isExpanded && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                    <div className="px-3 pb-3 space-y-1.5">
-                      {words.map((w) => {
-                        const isLearned = learnedWords.includes(w.en);
+                    <div className="px-3 pb-3 space-y-3">
+                      {Array.from({ length: totalBatches }, (_, batchIndex) => {
+                        const start = batchIndex * BATCH_SIZE;
+                        const end = Math.min(start + BATCH_SIZE, words.length);
+                        const batchWords = words.slice(start, end);
+                        const isUnlocked = start < unlockedCount;
+                        const examKey = `${level}-${batchIndex}`;
+                        const examPassed = passedExams.includes(examKey);
+                        const batchLearned = getBatchLearnedCount(level, batchIndex);
+                        const allBatchLearned = batchLearned >= batchWords.length;
+                        const showExamButton = isUnlocked && allBatchLearned && !examPassed && batchIndex < totalBatches - 1;
+
                         return (
-                          <div key={w.en} className={`flex items-center justify-between p-2.5 rounded-xl bg-secondary/50 ${isLearned ? "opacity-50" : ""}`}>
-                            <div className="flex-1">
-                              <div className="flex items-baseline gap-2">
-                                <span className="text-sm font-bold text-foreground">{w.en}</span>
-                                <span className="text-[10px] text-primary font-mono">{w.transcription}</span>
+                          <div key={batchIndex} className="space-y-1.5">
+                            {/* Batch header */}
+                            <div className="flex items-center justify-between px-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-muted-foreground">
+                                  {t(`Слова ${start + 1}-${end}`, `Words ${start + 1}-${end}`)}
+                                </span>
+                                {examPassed && <CheckCircle2 size={12} className="text-primary" />}
                               </div>
-                              <p className="text-xs text-muted-foreground">{w.ru}</p>
+                              <span className="text-[10px] text-muted-foreground">{batchLearned}/{batchWords.length}</span>
                             </div>
-                            <button onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)} className="shrink-0 ml-2">
-                              {isLearned ? <CheckCircle2 size={20} className="text-income" /> : <Circle size={20} className="text-muted-foreground" />}
-                            </button>
+
+                            {isUnlocked ? (
+                              <>
+                                {batchWords.map((w) => {
+                                  const isLearned = learnedWords.includes(w.en);
+                                  return (
+                                    <div key={w.en} className={`flex items-center justify-between p-2.5 rounded-xl bg-secondary/50 ${isLearned ? "opacity-50" : ""}`}>
+                                      <div className="flex-1">
+                                        <div className="flex items-baseline gap-2">
+                                          <span className="text-sm font-bold text-foreground">{w.en}</span>
+                                          <span className="text-[10px] text-primary font-mono">{w.transcription}</span>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground">{w.ru}</p>
+                                      </div>
+                                      <button onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)} className="shrink-0 ml-2">
+                                        {isLearned ? <CheckCircle2 size={20} className="text-primary" /> : <Circle size={20} className="text-muted-foreground" />}
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                                {showExamButton && (
+                                  <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}>
+                                    <Button onClick={() => startExam(level, batchIndex)} className="w-full gap-2" size="sm" variant="default">
+                                      <GraduationCap size={16} />
+                                      {t("Пройти экзамен для разблокировки", "Pass exam to unlock next words")}
+                                    </Button>
+                                  </motion.div>
+                                )}
+                              </>
+                            ) : (
+                              <div className="flex items-center gap-2 p-3 rounded-xl bg-secondary/30 text-muted-foreground">
+                                <Lock size={16} />
+                                <span className="text-xs">{t("Сдайте экзамен по предыдущим словам", "Pass the exam on previous words")}</span>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
