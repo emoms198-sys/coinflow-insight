@@ -156,6 +156,8 @@ interface FinanceContextType {
   learnedWords: string[];
   markWordLearned: (word: string) => void;
   unmarkWordLearned: (word: string) => void;
+  passedExams: string[];
+  markExamPassed: (examKey: string) => void;
   currency: Currency;
   setCurrency: (c: Currency) => void;
   language: Language;
@@ -179,6 +181,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [habitCategories, setHabitCategories] = useState<HabitCategory[]>(() => loadJSON("fin_habit_cats", []));
   const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => loadJSON("fin_diary", []));
   const [learnedWords, setLearnedWords] = useState<string[]>(() => loadJSON("fin_learned_words", []));
+  const [passedExams, setPassedExams] = useState<string[]>(() => loadJSON("fin_passed_exams", []));
   const [currency, setCurrencyState] = useState<Currency>(() => loadJSON("fin_currency", "$"));
   const [language, setLanguageState] = useState<Language>(() => loadJSON("fin_language", "ru"));
   const [hiddenScreens, setHiddenScreens] = useState<Screen[]>(() => loadJSON("fin_hidden_screens", []));
@@ -191,6 +194,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => { saveJSON("fin_habit_cats", habitCategories); }, [habitCategories]);
   useEffect(() => { saveJSON("fin_diary", diaryEntries); }, [diaryEntries]);
   useEffect(() => { saveJSON("fin_learned_words", learnedWords); }, [learnedWords]);
+  useEffect(() => { saveJSON("fin_passed_exams", passedExams); }, [passedExams]);
   useEffect(() => { saveJSON("fin_currency", currency); }, [currency]);
   useEffect(() => { saveJSON("fin_language", language); }, [language]);
   useEffect(() => { saveJSON("fin_hidden_screens", hiddenScreens); }, [hiddenScreens]);
@@ -287,6 +291,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
   const unmarkWordLearned = (word: string) => {
     setLearnedWords((prev) => prev.filter((w) => w !== word));
+  };
+  const markExamPassed = (examKey: string) => {
+    setPassedExams((prev) => prev.includes(examKey) ? prev : [...prev, examKey]);
   };
 
   const now = new Date();
@@ -406,7 +413,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       allocation,
       habits, habitCategories, addHabitCategory, removeHabitCategory, addHabit, removeHabit, toggleHabit,
       diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry,
-      learnedWords, markWordLearned, unmarkWordLearned,
+      learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed,
       currency, setCurrency, language, setLanguage,
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
       hiddenScreens, toggleScreenVisibility,
