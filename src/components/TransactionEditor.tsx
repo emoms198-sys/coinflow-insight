@@ -107,7 +107,7 @@ const TransactionEditor = ({ type, onClose }: TransactionEditorProps) => {
                     </div>
                     <div className="flex items-center gap-2">
                       <p className={`text-sm font-semibold tabular-nums ${type === "income" ? "text-income" : "text-expense"}`}>
-                        {currency}{tx.amount.toLocaleString()}
+                        {currency}{Math.round(tx.amount)}
                       </p>
                       <button onClick={(e) => { e.stopPropagation(); removeTransaction(tx.id); }}
                         className="text-muted-foreground hover:text-expense">

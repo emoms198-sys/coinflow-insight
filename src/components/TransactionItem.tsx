@@ -9,7 +9,7 @@ interface TransactionItemProps {
 
 const TransactionItem = ({ transaction, index }: TransactionItemProps) => {
   const isIncome = transaction.type === "income";
-  const { currency } = useFinance();
+  const { currency, fmt } = useFinance();
   const emoji = CATEGORY_EMOJIS[transaction.category] || "📦";
 
   return (
@@ -32,7 +32,7 @@ const TransactionItem = ({ transaction, index }: TransactionItemProps) => {
         </p>
       </div>
       <p className={`text-sm font-semibold tabular-nums ${isIncome ? "text-income" : "text-expense"}`}>
-        {isIncome ? "+" : "-"}{currency}{transaction.amount.toLocaleString()}
+        {isIncome ? "+" : "-"}{currency}{fmt(transaction.amount)}
       </p>
     </motion.div>
   );
