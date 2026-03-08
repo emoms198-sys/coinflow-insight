@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut } from "lucide-react";
-import { useFinance, Currency, Language, Screen } from "@/contexts/FinanceContext";
+import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette } from "lucide-react";
+import { useFinance, Currency, Language, Screen, AppTheme } from "@/contexts/FinanceContext";
 import { supabase } from "@/integrations/supabase/client";
 
 interface SettingsProps {
@@ -26,8 +26,16 @@ const screenOptions: { id: Screen; labelRu: string; labelEn: string }[] = [
   { id: "diary", labelRu: "Дневник", labelEn: "Diary" },
 ];
 
+const themeOptions: { value: AppTheme; labelRu: string; labelEn: string; color: string }[] = [
+  { value: "dark", labelRu: "Тёмный", labelEn: "Dark", color: "hsl(220, 15%, 10%)" },
+  { value: "light", labelRu: "Светлый", labelEn: "Light", color: "hsl(0, 0%, 95%)" },
+  { value: "purple", labelRu: "Фиолетовый", labelEn: "Purple", color: "hsl(270, 70%, 60%)" },
+  { value: "blue", labelRu: "Синий", labelEn: "Blue", color: "hsl(220, 80%, 55%)" },
+  { value: "cyan", labelRu: "Голубой", labelEn: "Cyan", color: "hsl(195, 85%, 50%)" },
+];
+
 const Settings = ({ onClose }: SettingsProps) => {
-  const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility } = useFinance();
+  const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility, theme, setTheme } = useFinance();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -73,6 +81,25 @@ const Settings = ({ onClose }: SettingsProps) => {
                 language === l.value ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
               }`}>
               {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Theme */}
+      <div className="card-glass p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Palette size={16} className="text-primary" />
+          <p className="text-sm font-semibold text-foreground">{t("Тема оформления", "App Theme")}</p>
+        </div>
+        <div className="grid grid-cols-5 gap-2">
+          {themeOptions.map((th) => (
+            <button key={th.value} onClick={() => setTheme(th.value)}
+              className={`flex flex-col items-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                theme === th.value ? "bg-primary/20 ring-2 ring-primary" : "bg-secondary"
+              }`}>
+              <div className="w-6 h-6 rounded-full border-2 border-border" style={{ backgroundColor: th.color }} />
+              <span className="text-muted-foreground text-[10px]">{t(th.labelRu, th.labelEn)}</span>
             </button>
           ))}
         </div>
