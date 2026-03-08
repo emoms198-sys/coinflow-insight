@@ -1628,18 +1628,50 @@ const EnglishWords = () => {
                               <>
                                 {batchWords.map((w) => {
                                   const isLearned = learnedWords.includes(w.en);
+                                  const exampleData = WORD_EXAMPLES[w.en];
+                                  const isExampleOpen = expandedExample === w.en;
                                   return (
-                                    <div key={w.en} className={`flex items-center justify-between p-2.5 rounded-xl bg-secondary/50 ${isLearned ? "opacity-50" : ""}`}>
-                                      <div className="flex-1">
-                                        <div className="flex items-baseline gap-2">
-                                          <span className="text-sm font-bold text-foreground">{w.en}</span>
-                                          <span className="text-[10px] text-primary font-mono">{w.transcription}</span>
+                                    <div key={w.en} className={`rounded-xl bg-secondary/50 ${isLearned ? "opacity-50" : ""}`}>
+                                      <div className="flex items-center justify-between p-2.5">
+                                        <div className="flex-1">
+                                          <div className="flex items-baseline gap-2">
+                                            <span className="text-sm font-bold text-foreground">{w.en}</span>
+                                            <span className="text-[10px] text-primary font-mono">{w.transcription}</span>
+                                          </div>
+                                          <p className="text-xs text-muted-foreground">{w.ru}</p>
                                         </div>
-                                        <p className="text-xs text-muted-foreground">{w.ru}</p>
+                                        <div className="flex items-center gap-2 shrink-0 ml-2">
+                                          {exampleData && (
+                                            <button
+                                              onClick={() => setExpandedExample(isExampleOpen ? null : w.en)}
+                                              className={`text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors ${isExampleOpen ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
+                                            >
+                                              {t("Пример", "Example")}
+                                            </button>
+                                          )}
+                                          <button onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)}>
+                                            {isLearned ? <CheckCircle2 size={20} className="text-primary" /> : <Circle size={20} className="text-muted-foreground" />}
+                                          </button>
+                                        </div>
                                       </div>
-                                      <button onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)} className="shrink-0 ml-2">
-                                        {isLearned ? <CheckCircle2 size={20} className="text-primary" /> : <Circle size={20} className="text-muted-foreground" />}
-                                      </button>
+                                      <AnimatePresence>
+                                        {isExampleOpen && exampleData && (
+                                          <motion.div
+                                            initial={{ height: 0, opacity: 0 }}
+                                            animate={{ height: "auto", opacity: 1 }}
+                                            exit={{ height: 0, opacity: 0 }}
+                                            transition={{ duration: 0.2 }}
+                                            className="overflow-hidden"
+                                          >
+                                            <div className="px-2.5 pb-2.5">
+                                              <div className="bg-primary/5 border border-primary/10 rounded-lg p-2.5">
+                                                <p className="text-xs font-medium text-foreground italic">"{exampleData.en}"</p>
+                                                <p className="text-[11px] text-muted-foreground mt-1">"{exampleData.ru}"</p>
+                                              </div>
+                                            </div>
+                                          </motion.div>
+                                        )}
+                                      </AnimatePresence>
                                     </div>
                                   );
                                 })}
