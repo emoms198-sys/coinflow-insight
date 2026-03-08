@@ -41,8 +41,34 @@ const HabitTracker = () => {
   };
 
   // Schedule notifications
+  const getMotivationalMessage = (title: string): string => {
+    const messagesRu = [
+      `💪 "${title}" — маленький шаг к большой цели! Ты справишься!`,
+      `🔥 Время для "${title}"! Каждый день ты становишься лучше!`,
+      `⭐ "${title}" ждёт тебя! Дисциплина — ключ к успеху!`,
+      `🚀 Пора заняться "${title}"! Не откладывай — действуй!`,
+      `🏆 "${title}" — твоя привычка, твоя сила! Начни прямо сейчас!`,
+      `💎 Каждое выполнение "${title}" приближает тебя к мечте!`,
+      `🌟 "${title}" — инвестиция в лучшую версию себя!`,
+      `🎯 Фокус на "${title}"! Результат не заставит себя ждать!`,
+    ];
+    const messagesEn = [
+      `💪 "${title}" — a small step toward a big goal! You got this!`,
+      `🔥 Time for "${title}"! Every day you're getting better!`,
+      `⭐ "${title}" awaits! Discipline is the key to success!`,
+      `🚀 Time to do "${title}"! Don't delay — take action!`,
+      `🏆 "${title}" — your habit, your strength! Start now!`,
+      `💎 Every "${title}" brings you closer to your dream!`,
+      `🌟 "${title}" — an investment in a better you!`,
+      `🎯 Focus on "${title}"! Results will follow!`,
+    ];
+    const msgs = language === "ru" ? messagesRu : messagesEn;
+    return msgs[Math.floor(Math.random() * msgs.length)];
+  };
+
   useEffect(() => {
     if (!("Notification" in window)) return;
+    const timeoutIds: ReturnType<typeof setTimeout>[] = [];
     const requestAndSchedule = async () => {
       if (Notification.permission === "default") await Notification.requestPermission();
       if (Notification.permission !== "granted") return;
@@ -55,15 +81,18 @@ const HabitTracker = () => {
         notifTime.setHours(hours, minutes, 0, 0);
         const delay = notifTime.getTime() - now.getTime();
         if (delay > 0 && delay < 24 * 60 * 60 * 1000) {
-          setTimeout(() => {
-            new Notification(language === "ru" ? `⏰ Время для: ${habit.title}` : `⏰ Time for: ${habit.title}`, {
-              body: language === "ru" ? `${habit.durationMinutes} мин` : `${habit.durationMinutes} min`,
-            });
+          const id = setTimeout(() => {
+            new Notification(
+              language === "ru" ? `⏰ Время для: ${habit.title}` : `⏰ Time for: ${habit.title}`,
+              { body: getMotivationalMessage(habit.title) }
+            );
           }, delay);
+          timeoutIds.push(id);
         }
       });
     };
     requestAndSchedule();
+    return () => timeoutIds.forEach(clearTimeout);
   }, [habits, language]);
 
   const handleAdd = () => {
