@@ -110,19 +110,19 @@ const Dashboard = () => {
         </p>
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground flex items-center gap-1.5"><Wallet size={12} /> {t("На ежемесячные", "Monthly bills")}</span>
-          <span className="font-semibold text-foreground">{currency}{allocation.forRecurring.toLocaleString()}</span>
+          <span className="font-semibold text-foreground">{currency}{fmt(allocation.forRecurring)}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground flex items-center gap-1.5"><Coins size={12} /> {t("На долги/день", "Debts/day")}</span>
-          <span className="font-semibold text-expense">{currency}{allocation.dailyDebtPayment.toFixed(0)}</span>
+          <span className="font-semibold text-expense">{currency}{fmt(allocation.dailyDebtPayment)}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На цели/день", "Goals/day")}</span>
-          <span className="font-semibold text-warning">{currency}{allocation.dailyGoalPayment.toFixed(0)}</span>
+          <span className="font-semibold text-warning">{currency}{fmt(allocation.dailyGoalPayment)}</span>
         </div>
         <div className="flex items-center justify-between text-xs pt-1 border-t border-border">
           <span className="text-muted-foreground flex items-center gap-1.5"><CalendarDays size={12} /> {t("Итого/день", "Total/day")}</span>
-          <span className="font-semibold text-foreground">{currency}{allocation.dailyTotal.toFixed(0)}</span>
+          <span className="font-semibold text-foreground">{currency}{fmt(allocation.dailyTotal)}</span>
         </div>
       </div>
 
