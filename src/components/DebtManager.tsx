@@ -52,14 +52,14 @@ const DebtManager = () => {
               <CreditCard size={18} className="text-expense" />
               <p className="text-sm text-muted-foreground font-medium">{t("Задолженности", "Total Debt")}</p>
             </div>
-            <p className="text-4xl font-extrabold text-expense tracking-tight">{currency}{totalDebt.toLocaleString()}</p>
+            <p className="text-4xl font-extrabold text-expense tracking-tight">{currency}{fmt(totalDebt)}</p>
             {hasGoals && (
               <div className="mt-3 pt-3 border-t border-border">
                 <div className="flex items-center justify-center gap-2 mb-1">
                   <Star size={14} className="text-warning" />
                   <p className="text-xs text-muted-foreground">{t("Цель", "Goal")}</p>
                 </div>
-                <p className="text-2xl font-bold text-warning">{currency}{totalGoalTarget.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-warning">{currency}{fmt(totalGoalTarget)}</p>
               </div>
             )}
           </>
@@ -69,7 +69,7 @@ const DebtManager = () => {
               <Star size={18} className="text-warning" />
               <p className="text-sm text-muted-foreground font-medium">{t("Цель", "Goal")}</p>
             </div>
-            <p className="text-4xl font-extrabold text-warning tracking-tight">{currency}{totalGoalTarget.toLocaleString()}</p>
+            <p className="text-4xl font-extrabold text-warning tracking-tight">{currency}{fmt(totalGoalTarget)}</p>
           </>
         ) : (
           <>
@@ -115,7 +115,7 @@ const DebtManager = () => {
               <button onClick={() => removeDebt(debt.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
             </div>
             <div className="flex justify-between text-xs text-muted-foreground mb-1">
-              <span>{t("Осталось", "Remaining")}: {currency}{remaining.toLocaleString()}</span>
+              <span>{t("Осталось", "Remaining")}: {currency}{fmt(remaining)}</span>
               <span>{progress.toFixed(0)}%</span>
             </div>
             {debt.dueDate && (
@@ -144,7 +144,7 @@ const DebtManager = () => {
               <button onClick={() => removeGoal(goal.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
             </div>
             <div className="flex justify-between text-xs text-muted-foreground mb-1">
-              <span>{t("Осталось", "Remaining")}: {currency}{remaining.toLocaleString()}</span>
+              <span>{t("Осталось", "Remaining")}: {currency}{fmt(remaining)}</span>
               <span>{progress.toFixed(0)}%</span>
             </div>
             {goal.dueDate && (
