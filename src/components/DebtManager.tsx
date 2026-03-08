@@ -88,17 +88,12 @@ const DebtManager = () => {
           <p className="text-xs text-muted-foreground mb-2">
             {t(`Откладывайте ${currency}${allocation.dailyDebtPayment.toFixed(0)} в день на долги`, `Set aside ${currency}${allocation.dailyDebtPayment.toFixed(0)}/day for debts`)}
           </p>
-          <div className="flex gap-2">
-            <button onClick={() => {
+          <button onClick={() => {
               const unpaid = debts.find(d => d.paidAmount < d.totalAmount);
               if (unpaid) payDebt(unpaid.id, allocation.dailyDebtPayment);
-            }} className="flex-1 py-2 rounded-xl text-xs font-semibold bg-income/10 text-income">
+            }} className="w-full py-2 rounded-xl text-xs font-semibold bg-income/10 text-income">
               {t("Отложил сегодня", "Saved today")}
             </button>
-            <button className="flex-1 py-2 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
-              {t("Пропустить", "Skip")}
-            </button>
-          </div>
         </div>
       )}
 
@@ -137,17 +132,12 @@ const DebtManager = () => {
           <p className="text-xs text-muted-foreground mb-2">
             {t(`Откладывайте ${currency}${Math.round(allocation.dailyGoalPayment)} в день на цели`, `Set aside ${currency}${Math.round(allocation.dailyGoalPayment)}/day for goals`)}
           </p>
-          <div className="flex gap-2">
-            <button onClick={() => {
+          <button onClick={() => {
               const active = goals.find(g => g.savedAmount < g.targetAmount);
               if (active) addToGoal(active.id, allocation.dailyGoalPayment);
-            }} className="flex-1 py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning">
+            }} className="w-full py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning">
               {t("Отложил сегодня", "Saved today")}
             </button>
-            <button className="flex-1 py-2 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
-              {t("Пропустить", "Skip")}
-            </button>
-          </div>
         </div>
       )}
 
