@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins } from "lucide-react";
+import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins, Trophy } from "lucide-react";
+import Achievements from "./Achievements";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import StatCard from "./StatCard";
@@ -18,9 +19,11 @@ const Dashboard = () => {
   } = useFinance();
   const [showSettings, setShowSettings] = useState(false);
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
+  const [showAchievements, setShowAchievements] = useState(false);
   const [showSavingsDetail, setShowSavingsDetail] = useState(false);
 
   if (showSettings) return <SettingsComponent onClose={() => setShowSettings(false)} />;
+  if (showAchievements) return <Achievements onClose={() => setShowAchievements(false)} />;
 
   const scoreColor = healthScore >= 70 ? "text-income" : healthScore >= 40 ? "text-warning" : "text-expense";
 
@@ -32,9 +35,14 @@ const Dashboard = () => {
           <p className="text-sm text-muted-foreground font-medium">{t("Добрый день", "Good day")}</p>
           <h1 className="text-xl font-bold text-foreground mt-0.5">{t("Обзор финансов", "Finance Overview")}</h1>
         </div>
-        <button onClick={() => setShowSettings(true)} className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground">
-          <SettingsIcon size={20} />
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setShowAchievements(true)} className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground">
+            <Trophy size={20} />
+          </button>
+          <button onClick={() => setShowSettings(true)} className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground">
+            <SettingsIcon size={20} />
+          </button>
+        </div>
       </div>
 
       {/* Debts & Goals Section */}
