@@ -71,6 +71,7 @@ export interface DiaryEntry {
 
 export type Currency = "$" | "₽" | "€" | "£" | "¥";
 export type Language = "ru" | "en";
+export type AppTheme = "dark" | "light" | "purple" | "blue" | "cyan";
 
 const CATEGORY_LABELS: Record<Language, Record<TransactionCategory, string>> = {
   ru: {
@@ -169,6 +170,8 @@ interface FinanceContextType {
   fmt: (n: number) => string;
   hiddenScreens: Screen[];
   toggleScreenVisibility: (screen: Screen) => void;
+  theme: AppTheme;
+  setTheme: (t: AppTheme) => void;
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
@@ -186,6 +189,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [currency, setCurrencyState] = useState<Currency>(() => loadJSON("fin_currency", "$"));
   const [language, setLanguageState] = useState<Language>(() => loadJSON("fin_language", "ru"));
   const [hiddenScreens, setHiddenScreens] = useState<Screen[]>(() => loadJSON("fin_hidden_screens", []));
+  const [theme, setThemeState] = useState<AppTheme>(() => loadJSON("fin_theme", "dark"));
 
   useEffect(() => { saveJSON("fin_transactions", transactions); }, [transactions]);
   useEffect(() => { saveJSON("fin_debts", debts); }, [debts]);
@@ -199,6 +203,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => { saveJSON("fin_currency", currency); }, [currency]);
   useEffect(() => { saveJSON("fin_language", language); }, [language]);
   useEffect(() => { saveJSON("fin_hidden_screens", hiddenScreens); }, [hiddenScreens]);
+  useEffect(() => { saveJSON("fin_theme", theme); document.documentElement.setAttribute("data-theme", theme); }, [theme]);
+  useEffect(() => { document.documentElement.setAttribute("data-theme", theme); }, []);
+
+  const setTheme = (t: AppTheme) => setThemeState(t);
 
   const toggleScreenVisibility = (screen: Screen) => {
     setHiddenScreens((prev) => prev.includes(screen) ? prev.filter((s) => s !== screen) : [...prev, screen]);
@@ -419,6 +427,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
       fmt: (n: number) => Math.round(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }),
       hiddenScreens, toggleScreenVisibility,
+      theme, setTheme,
     }}>
       {children}
     </FinanceContext.Provider>
