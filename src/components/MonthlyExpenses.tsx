@@ -4,7 +4,7 @@ import { Plus, Trash2, X, Repeat } from "lucide-react";
 import { useFinance, TransactionCategory, CATEGORY_EMOJIS } from "@/contexts/FinanceContext";
 
 const MonthlyExpenses = () => {
-  const { recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense, categoryLabels, currency, t } = useFinance();
+  const { recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense, categoryLabels, currency, t, fmt } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");

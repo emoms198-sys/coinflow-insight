@@ -4,7 +4,7 @@ import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins } from "lucide-r
 import { useFinance } from "@/contexts/FinanceContext";
 
 const DebtManager = () => {
-  const { debts, totalDebt, addDebt, removeDebt, payDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, allocation } = useFinance();
+  const { debts, totalDebt, addDebt, removeDebt, payDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, fmt, allocation } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [title, setTitle] = useState("");
