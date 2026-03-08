@@ -53,6 +53,9 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {/* Add Operation */}
+      <AddOperationDialog />
+
       {/* Savings Detail Modal */}
       <AnimatePresence>
         {showSavingsDetail && (
