@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3 } from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import { useMemo, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
@@ -704,6 +705,7 @@ function generateExamQuestions(batchWords: Word[], allWords: Word[]): ExamQuesti
 const EnglishWords = () => {
   const { t, learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed } = useFinance();
   const [expandedLevel, setExpandedLevel] = useState<number | null>(null);
+  const [showChart, setShowChart] = useState(false);
   const [showLesson, setShowLesson] = useState(false);
   const [examState, setExamState] = useState<{
     level: number;
@@ -894,7 +896,84 @@ const EnglishWords = () => {
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />
       </div>
 
-      {/* To Be Lesson */}
+      {/* Stats Chart */}
+      <motion.div className="card-glass overflow-hidden">
+        <button onClick={() => setShowChart(!showChart)}
+          className="w-full p-4 flex items-center justify-between text-left">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">📊</span>
+            <div>
+              <p className="text-sm font-bold text-foreground">{t("Диаграмма прогресса", "Progress Chart")}</p>
+              <p className="text-[10px] text-muted-foreground">{t("Статистика по уровням", "Stats by level")}</p>
+            </div>
+          </div>
+          {showChart ? <ChevronUp size={18} className="text-muted-foreground" /> : <ChevronDown size={18} className="text-muted-foreground" />}
+        </button>
+        <AnimatePresence>
+          {showChart && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+              <div className="px-4 pb-4 space-y-4">
+                {/* Pie Chart */}
+                <div className="flex items-center gap-4">
+                  <div className="w-28 h-28">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={[
+                            { name: t("Изучено", "Learned"), value: learnedCount },
+                            { name: t("Осталось", "Remaining"), value: totalCount - learnedCount },
+                          ]}
+                          cx="50%" cy="50%"
+                          innerRadius={30} outerRadius={50}
+                          dataKey="value" strokeWidth={0}
+                        >
+                          <Cell fill="hsl(var(--primary))" />
+                          <Cell fill="hsl(var(--secondary))" />
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full bg-primary" />
+                      <span className="text-xs text-foreground">{t("Изучено", "Learned")}: <b>{learnedCount}</b></span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full bg-secondary" />
+                      <span className="text-xs text-foreground">{t("Осталось", "Remaining")}: <b>{totalCount - learnedCount}</b></span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">{Math.round((learnedCount / totalCount) * 100)}%</p>
+                  </div>
+                </div>
+
+                {/* Bar Chart by Level */}
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">{t("По уровням", "By Level")}</p>
+                  <div className="h-40">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={levels.map(l => {
+                        const p = getLevelProgress(l);
+                        return { name: `L${l}`, learned: p.learned, total: p.total };
+                      })}>
+                        <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
+                        <YAxis hide />
+                        <Tooltip
+                          contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', fontSize: '12px' }}
+                          formatter={(value: number, name: string) => [value, name === 'learned' ? t('Изучено', 'Learned') : t('Всего', 'Total')]}
+                        />
+                        <Bar dataKey="total" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="learned" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+
       <motion.div className="card-glass overflow-hidden">
         <button onClick={() => setShowLesson(!showLesson)}
           className="w-full p-4 flex items-center justify-between text-left">
