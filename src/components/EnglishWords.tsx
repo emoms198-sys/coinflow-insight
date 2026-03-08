@@ -1301,6 +1301,7 @@ const EnglishWords = () => {
     window.speechSynthesis.speak(utterance);
   }, []);
 
+  const levels = [1, 2, 3, 4, 5, 6];
 
   const levelNames: Record<number, { ru: string; en: string }> = {
     1: { ru: "Базовый", en: "Basic" },
