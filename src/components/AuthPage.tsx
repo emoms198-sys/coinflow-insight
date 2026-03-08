@@ -12,26 +12,11 @@ const countryCodes = [
 const AuthPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [authMode, setAuthMode] = useState<"main" | "phone" | "otp">("main");
+  const [authMode, setAuthMode] = useState<"phone" | "otp">("phone");
   const [countryCode, setCountryCode] = useState(countryCodes[0].code);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otp, setOtp] = useState("");
   const [fullPhone, setFullPhone] = useState("");
-
-  const handleGoogleLogin = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await lovable.auth.signInWithOAuth("google");
-      if (result.error) {
-        setError("Ошибка входа. Попробуйте ещё раз.");
-      }
-    } catch {
-      setError("Ошибка входа. Попробуйте ещё раз.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSendOtp = async () => {
     if (!phoneNumber.trim()) {
@@ -100,7 +85,6 @@ const AuthPage = () => {
           <p className="text-sm text-expense bg-expense/10 p-3 rounded-xl">{error}</p>
         )}
 
-
         {authMode === "phone" && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -134,13 +118,6 @@ const AuthPage = () => {
               className="w-full p-4 bg-primary text-primary-foreground rounded-2xl text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {loading ? "Отправка..." : "Получить код"}
-            </button>
-
-            <button
-              onClick={() => { setAuthMode("main"); setError(null); }}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              ← Назад
             </button>
           </motion.div>
         )}
