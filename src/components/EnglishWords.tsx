@@ -1650,6 +1650,13 @@ const EnglishWords = () => {
                                           <p className="text-xs text-muted-foreground">{w.ru}</p>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0 ml-2">
+                                          <button
+                                            onClick={() => speakWord(w.en)}
+                                            className="p-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                                            title={t("Прослушать", "Listen")}
+                                          >
+                                            <Volume2 size={14} />
+                                          </button>
                                           {exampleData && (
                                             <button
                                               onClick={() => setExpandedExample(isExampleOpen ? null : w.en)}
