@@ -247,7 +247,7 @@ const WORD_BANK: Word[] = [
   { en: "development", transcription: "[диˈвэлэпмэнт]", ru: "развитие", level: 3 },
   { en: "operation", transcription: "[опэˈрэйшн]", ru: "операция", level: 3 },
   { en: "production", transcription: "[прэˈдакшн]", ru: "производство", level: 3 },
-  { en: "agreement", subscript: "[эˈгримэнт]", transcription: "[эˈгримэнт]", ru: "соглашение", level: 3 },
+  { en: "agreement", transcription: "[эˈгримэнт]", ru: "соглашение", level: 3 },
   { en: "condition", transcription: "[кэнˈдишн]", ru: "условие", level: 3 },
   { en: "attention", transcription: "[эˈтэншн]", ru: "внимание", level: 3 },
   { en: "direction", transcription: "[дайˈрэкшн]", ru: "направление", level: 3 },
