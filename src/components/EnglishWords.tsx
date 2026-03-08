@@ -1293,7 +1293,15 @@ const EnglishWords = () => {
     finished: boolean;
   } | null>(null);
 
-  const levels = [1, 2, 3, 4, 5, 6];
+  const speakWord = useCallback((word: string) => {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = "en-US";
+    utterance.rate = 0.85;
+    window.speechSynthesis.speak(utterance);
+  }, []);
+
+
   const levelNames: Record<number, { ru: string; en: string }> = {
     1: { ru: "Базовый", en: "Basic" },
     2: { ru: "Элементарный", en: "Elementary" },
