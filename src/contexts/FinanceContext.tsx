@@ -417,6 +417,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed,
       currency, setCurrency, language, setLanguage,
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
+      fmt: (n: number) => Math.round(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }),
       hiddenScreens, toggleScreenVisibility,
     }}>
       {children}
