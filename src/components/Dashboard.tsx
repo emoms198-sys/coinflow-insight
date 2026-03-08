@@ -132,8 +132,6 @@ const Dashboard = () => {
       {/* Monthly Expenses */}
       <MonthlyExpenses />
 
-      {/* Add Operation */}
-      <AddOperationDialog />
 
       {/* Insights */}
       {insights.length > 0 && (
