@@ -5,16 +5,16 @@ import { useFinance } from "@/contexts/FinanceContext";
 const SmartCalculator = () => {
   const {
     monthlyIncome, monthlyExpenses, savings, savingsPercentage,
-    dailyAverage, remainingBudget, projectedSavings3m, currency, t,
+    dailyAverage, remainingBudget, projectedSavings3m, currency, t, fmt,
   } = useFinance();
 
   const stats = [
-    { label: t("Доход за месяц", "Monthly Income"), value: `${currency}${monthlyIncome.toLocaleString()}`, icon: ArrowUpRight, variant: "income" as const },
-    { label: t("Расходы за месяц", "Monthly Expenses"), value: `${currency}${monthlyExpenses.toLocaleString()}`, icon: ArrowDownRight, variant: "expense" as const },
-    { label: t("Накопления", "Savings"), value: `${currency}${savings.toLocaleString()}`, icon: Target, variant: "default" as const },
+    { label: t("Доход за месяц", "Monthly Income"), value: `${currency}${fmt(monthlyIncome)}`, icon: ArrowUpRight, variant: "income" as const },
+    { label: t("Расходы за месяц", "Monthly Expenses"), value: `${currency}${fmt(monthlyExpenses)}`, icon: ArrowDownRight, variant: "expense" as const },
+    { label: t("Накопления", "Savings"), value: `${currency}${fmt(savings)}`, icon: Target, variant: "default" as const },
     { label: t("Процент накоплений", "Savings %"), value: `${savingsPercentage.toFixed(1)}%`, icon: TrendingUp, variant: "default" as const },
-    { label: t("Среднее в день", "Daily Average"), value: `${currency}${dailyAverage.toFixed(0)}`, icon: CalendarDays, variant: "expense" as const },
-    { label: t("Остаток бюджета", "Remaining Budget"), value: `${currency}${Math.max(0, remainingBudget).toFixed(0)}`, icon: DollarSign, variant: (remainingBudget >= 0 ? "income" : "expense") as "income" | "expense" },
+    { label: t("Среднее в день", "Daily Average"), value: `${currency}${fmt(dailyAverage)}`, icon: CalendarDays, variant: "expense" as const },
+    { label: t("Остаток бюджета", "Remaining Budget"), value: `${currency}${fmt(Math.max(0, remainingBudget))}`, icon: DollarSign, variant: (remainingBudget >= 0 ? "income" : "expense") as "income" | "expense" },
   ];
 
   return (
@@ -47,7 +47,7 @@ const SmartCalculator = () => {
           {t("Прогноз на 3 месяца", "3-Month Projection")}
         </p>
         <p className={`text-2xl font-bold ${projectedSavings3m >= 0 ? "text-income" : "text-expense"}`}>
-          {projectedSavings3m >= 0 ? "+" : ""}{currency}{projectedSavings3m.toLocaleString()}
+          {projectedSavings3m >= 0 ? "+" : ""}{currency}{fmt(projectedSavings3m)}
         </p>
         <p className="text-[11px] text-muted-foreground mt-1">
           {projectedSavings3m >= 0 ? t("Вы на верном пути", "You're on track") : t("Расходы превышают доходы", "Expenses exceed income")}

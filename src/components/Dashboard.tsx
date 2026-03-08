@@ -13,7 +13,7 @@ import TransactionEditor from "./TransactionEditor";
 const Dashboard = () => {
   const {
     monthlyIncome, monthlyExpenses, savings, savingsPercentage, insights,
-    dailyAverage, allocation, currency, t,
+    dailyAverage, allocation, currency, t, fmt,
     expensesByCategory, monthlyBalanceData, healthScore,
   } = useFinance();
   const [showSettings, setShowSettings] = useState(false);
@@ -43,13 +43,13 @@ const Dashboard = () => {
       {/* Stats Grid - clickable */}
       <div className="flex gap-3">
         <div className="flex-1 cursor-pointer" onClick={() => setEditType("income")}>
-          <StatCard label={t("Доходы", "Income")} value={`${currency}${monthlyIncome.toLocaleString()}`} change={0} variant="income" />
+          <StatCard label={t("Доходы", "Income")} value={`${currency}${fmt(monthlyIncome)}`} change={0} variant="income" />
         </div>
         <div className="flex-1 cursor-pointer" onClick={() => setEditType("expense")}>
-          <StatCard label={t("Расходы", "Expenses")} value={`${currency}${monthlyExpenses.toLocaleString()}`} change={0} variant="expense" />
+          <StatCard label={t("Расходы", "Expenses")} value={`${currency}${fmt(monthlyExpenses)}`} change={0} variant="expense" />
         </div>
         <div className="flex-1 cursor-pointer" onClick={() => setShowSavingsDetail(true)}>
-          <StatCard label={t("Накопления", "Savings")} value={`${currency}${savings.toLocaleString()}`} change={savingsPercentage} />
+          <StatCard label={t("Накопления", "Savings")} value={`${currency}${fmt(savings)}`} change={savingsPercentage} />
         </div>
       </div>
 
@@ -67,15 +67,15 @@ const Dashboard = () => {
               <div className="space-y-3">
                 <div className="flex justify-between items-center p-3 bg-secondary rounded-xl">
                   <span className="text-sm text-muted-foreground">{t("Доход за месяц", "Monthly Income")}</span>
-                  <span className="text-sm font-bold text-income">{currency}{monthlyIncome.toLocaleString()}</span>
+                  <span className="text-sm font-bold text-income">{currency}{fmt(monthlyIncome)}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-secondary rounded-xl">
                   <span className="text-sm text-muted-foreground">{t("Расход за месяц", "Monthly Expenses")}</span>
-                  <span className="text-sm font-bold text-expense">{currency}{monthlyExpenses.toLocaleString()}</span>
+                  <span className="text-sm font-bold text-expense">{currency}{fmt(monthlyExpenses)}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-secondary rounded-xl">
                   <span className="text-sm text-muted-foreground">{t("Накопления", "Savings")}</span>
-                  <span className={`text-sm font-bold ${savings >= 0 ? "text-income" : "text-expense"}`}>{currency}{savings.toLocaleString()}</span>
+                  <span className={`text-sm font-bold ${savings >= 0 ? "text-income" : "text-expense"}`}>{currency}{fmt(savings)}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-secondary rounded-xl">
                   <span className="text-sm text-muted-foreground">{t("% от дохода", "% of Income")}</span>
@@ -83,19 +83,19 @@ const Dashboard = () => {
                 </div>
                 <div className="flex justify-between items-center p-3 bg-primary/10 rounded-xl">
                   <span className="text-sm text-muted-foreground">{t("Среднее/день", "Avg/day")}</span>
-                  <span className="text-sm font-bold text-primary">{currency}{dailyAverage.toFixed(0)}</span>
+                  <span className="text-sm font-bold text-primary">{currency}{fmt(dailyAverage)}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-primary/10 rounded-xl">
                   <span className="text-sm text-muted-foreground">{t("На долги/день", "Debts/day")}</span>
-                  <span className="text-sm font-bold text-expense">{currency}{allocation.dailyDebtPayment.toFixed(0)}</span>
+                  <span className="text-sm font-bold text-expense">{currency}{fmt(allocation.dailyDebtPayment)}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-primary/10 rounded-xl">
                   <span className="text-sm text-muted-foreground">{t("На цели/день", "Goals/day")}</span>
-                  <span className="text-sm font-bold text-warning">{currency}{allocation.dailyGoalPayment.toFixed(0)}</span>
+                  <span className="text-sm font-bold text-warning">{currency}{fmt(allocation.dailyGoalPayment)}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-primary/10 rounded-xl border border-primary/20">
                   <span className="text-sm font-semibold text-foreground">{t("Итого откладывать/день", "Total save/day")}</span>
-                  <span className="text-sm font-bold text-primary">{currency}{allocation.dailyTotal.toFixed(0)}</span>
+                  <span className="text-sm font-bold text-primary">{currency}{fmt(allocation.dailyTotal)}</span>
                 </div>
               </div>
             </motion.div>
@@ -110,19 +110,19 @@ const Dashboard = () => {
         </p>
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground flex items-center gap-1.5"><Wallet size={12} /> {t("На ежемесячные", "Monthly bills")}</span>
-          <span className="font-semibold text-foreground">{currency}{allocation.forRecurring.toLocaleString()}</span>
+          <span className="font-semibold text-foreground">{currency}{fmt(allocation.forRecurring)}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground flex items-center gap-1.5"><Coins size={12} /> {t("На долги/день", "Debts/day")}</span>
-          <span className="font-semibold text-expense">{currency}{allocation.dailyDebtPayment.toFixed(0)}</span>
+          <span className="font-semibold text-expense">{currency}{fmt(allocation.dailyDebtPayment)}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground flex items-center gap-1.5"><Target size={12} /> {t("На цели/день", "Goals/day")}</span>
-          <span className="font-semibold text-warning">{currency}{allocation.dailyGoalPayment.toFixed(0)}</span>
+          <span className="font-semibold text-warning">{currency}{fmt(allocation.dailyGoalPayment)}</span>
         </div>
         <div className="flex items-center justify-between text-xs pt-1 border-t border-border">
           <span className="text-muted-foreground flex items-center gap-1.5"><CalendarDays size={12} /> {t("Итого/день", "Total/day")}</span>
-          <span className="font-semibold text-foreground">{currency}{allocation.dailyTotal.toFixed(0)}</span>
+          <span className="font-semibold text-foreground">{currency}{fmt(allocation.dailyTotal)}</span>
         </div>
       </div>
 

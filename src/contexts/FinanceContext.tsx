@@ -166,6 +166,7 @@ interface FinanceContextType {
   categoryEmojis: Record<TransactionCategory, string>;
   categoryColors: Record<TransactionCategory, string>;
   t: (ru: string, en: string) => string;
+  fmt: (n: number) => string;
   hiddenScreens: Screen[];
   toggleScreenVisibility: (screen: Screen) => void;
 }
@@ -391,12 +392,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (monthlyExpenses > monthlyIncome) list.push("⚠️ Расходы превышают доходы!");
       if (savingsPercentage < 10 && savingsPercentage >= 0) list.push("💡 Откладывайте минимум 20% дохода.");
       if (savingsPercentage >= 20) list.push("🎉 Вы откладываете более 20%!");
-      if (totalDebt > 0) list.push(`📋 Откладывайте ${currency}${(allocation.dailyDebtPayment).toFixed(0)} в день на долги.`);
+      if (totalDebt > 0) list.push(`📋 Откладывайте ${currency}${Math.round(allocation.dailyDebtPayment)} в день на долги.`);
     } else {
       if (monthlyExpenses > monthlyIncome) list.push("⚠️ Expenses exceed income!");
       if (savingsPercentage < 10 && savingsPercentage >= 0) list.push("💡 Try to save at least 20% of income.");
       if (savingsPercentage >= 20) list.push("🎉 You're saving over 20%!");
-      if (totalDebt > 0) list.push(`📋 Set aside ${currency}${(allocation.dailyDebtPayment).toFixed(0)}/day for debt payments.`);
+      if (totalDebt > 0) list.push(`📋 Set aside ${currency}${Math.round(allocation.dailyDebtPayment)}/day for debt payments.`);
     }
     return list;
   }, [monthlyExpenses, monthlyIncome, savingsPercentage, totalDebt, allocation, currency, language]);
@@ -416,6 +417,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed,
       currency, setCurrency, language, setLanguage,
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
+      fmt: (n: number) => Math.round(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }),
       hiddenScreens, toggleScreenVisibility,
     }}>
       {children}

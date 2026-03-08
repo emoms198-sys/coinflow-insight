@@ -4,7 +4,7 @@ import { Plus, Trash2, X, Repeat } from "lucide-react";
 import { useFinance, TransactionCategory, CATEGORY_EMOJIS } from "@/contexts/FinanceContext";
 
 const MonthlyExpenses = () => {
-  const { recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense, categoryLabels, currency, t } = useFinance();
+  const { recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense, categoryLabels, currency, t, fmt } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
@@ -29,7 +29,7 @@ const MonthlyExpenses = () => {
             {t("Ежемесячные расходы", "Monthly Expenses")}
           </p>
         </div>
-        <p className="text-sm font-bold text-foreground">{currency}{totalRecurring.toLocaleString()}</p>
+        <p className="text-sm font-bold text-foreground">{currency}{fmt(totalRecurring)}</p>
       </div>
 
       {recurringExpenses.map((exp) => (
@@ -42,7 +42,7 @@ const MonthlyExpenses = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <p className="text-sm font-bold text-expense">{currency}{exp.amount.toLocaleString()}</p>
+            <p className="text-sm font-bold text-expense">{currency}{fmt(exp.amount)}</p>
             <button onClick={() => removeRecurringExpense(exp.id)} className="text-muted-foreground hover:text-expense">
               <Trash2 size={14} />
             </button>
