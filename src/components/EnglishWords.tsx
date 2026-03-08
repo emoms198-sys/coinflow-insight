@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3 } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3, Volume2 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import { useMemo, useState, useCallback } from "react";
