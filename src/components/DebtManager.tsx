@@ -131,6 +131,26 @@ const DebtManager = () => {
         );
       })}
 
+      {/* Daily goal recommendation */}
+      {goals.length > 0 && allocation.dailyGoalPayment > 0 && (
+        <div className="card-glass p-4">
+          <p className="text-xs text-muted-foreground mb-2">
+            {t(`Откладывайте ${currency}${Math.round(allocation.dailyGoalPayment)} в день на цели`, `Set aside ${currency}${Math.round(allocation.dailyGoalPayment)}/day for goals`)}
+          </p>
+          <div className="flex gap-2">
+            <button onClick={() => {
+              const active = goals.find(g => g.savedAmount < g.targetAmount);
+              if (active) addToGoal(active.id, allocation.dailyGoalPayment);
+            }} className="flex-1 py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning">
+              {t("Отложил сегодня", "Saved today")}
+            </button>
+            <button className="flex-1 py-2 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground">
+              {t("Пропустить", "Skip")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Goal list */}
       {goals.map((goal) => {
         const remaining = goal.targetAmount - goal.savedAmount;
