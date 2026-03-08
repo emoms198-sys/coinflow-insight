@@ -34,7 +34,7 @@ const AddOperationDialog = () => {
         className="w-full card-glass p-3 flex items-center justify-center gap-2 text-primary font-semibold text-xs"
       >
         <Plus size={16} />
-        {t("Добавить операцию", "Add Operation")}
+        {t("Дневной доход/расход", "Daily Income/Expense")}
       </motion.button>
 
       <AnimatePresence>
