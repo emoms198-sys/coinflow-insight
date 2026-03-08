@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3 } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3, Volume2 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import { useMemo, useState, useCallback } from "react";
@@ -1293,7 +1293,16 @@ const EnglishWords = () => {
     finished: boolean;
   } | null>(null);
 
+  const speakWord = useCallback((word: string) => {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = "en-US";
+    utterance.rate = 0.85;
+    window.speechSynthesis.speak(utterance);
+  }, []);
+
   const levels = [1, 2, 3, 4, 5, 6];
+
   const levelNames: Record<number, { ru: string; en: string }> = {
     1: { ru: "Базовый", en: "Basic" },
     2: { ru: "Элементарный", en: "Elementary" },
@@ -1641,6 +1650,13 @@ const EnglishWords = () => {
                                           <p className="text-xs text-muted-foreground">{w.ru}</p>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0 ml-2">
+                                          <button
+                                            onClick={() => speakWord(w.en)}
+                                            className="p-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                                            title={t("Прослушать", "Listen")}
+                                          >
+                                            <Volume2 size={14} />
+                                          </button>
                                           {exampleData && (
                                             <button
                                               onClick={() => setExpandedExample(isExampleOpen ? null : w.en)}
