@@ -166,6 +166,7 @@ interface FinanceContextType {
   categoryEmojis: Record<TransactionCategory, string>;
   categoryColors: Record<TransactionCategory, string>;
   t: (ru: string, en: string) => string;
+  fmt: (n: number) => string;
   hiddenScreens: Screen[];
   toggleScreenVisibility: (screen: Screen) => void;
 }
