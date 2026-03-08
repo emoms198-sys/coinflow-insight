@@ -53,6 +53,9 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {/* Add Operation */}
+      <AddOperationDialog />
+
       {/* Savings Detail Modal */}
       <AnimatePresence>
         {showSavingsDetail && (
@@ -129,8 +132,6 @@ const Dashboard = () => {
       {/* Monthly Expenses */}
       <MonthlyExpenses />
 
-      {/* Add Operation */}
-      <AddOperationDialog />
 
       {/* Insights */}
       {insights.length > 0 && (
