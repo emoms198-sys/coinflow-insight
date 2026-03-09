@@ -702,7 +702,7 @@ function generateExamQuestions(batchWords: Word[], allWords: Word[]): ExamQuesti
   });
 }
 
-const WORD_EXAMPLES: Record<string, { en: string; ru: string }> = {
+const WORD_EXAMPLES: Record<string, { en: string; ru: string; transcription: string }> = {
   // Level 1
   yes: { en: "Yes, I agree with you.", ru: "Да, я согласен с тобой." },
   no: { en: "No, thank you.", ru: "Нет, спасибо." },
@@ -1682,6 +1682,7 @@ const EnglishWords = () => {
                                             <div className="px-2.5 pb-2.5">
                                               <div className="bg-primary/5 border border-primary/10 rounded-lg p-2.5">
                                                 <p className="text-xs font-medium text-foreground italic">"{exampleData.en}"</p>
+                                                <p className="text-[10px] text-primary/70 font-mono mt-0.5">[{exampleData.transcription}]</p>
                                                 <p className="text-[11px] text-muted-foreground mt-1">"{exampleData.ru}"</p>
                                               </div>
                                             </div>
