@@ -23,6 +23,8 @@ export type Database = {
           id: string
           interest_rate: number | null
           name: string
+          paid_amount: number
+          total_amount: number
           user_id: string
         }
         Insert: {
@@ -33,6 +35,8 @@ export type Database = {
           id?: string
           interest_rate?: number | null
           name: string
+          paid_amount?: number
+          total_amount?: number
           user_id: string
         }
         Update: {
@@ -43,6 +47,8 @@ export type Database = {
           id?: string
           interest_rate?: number | null
           name?: string
+          paid_amount?: number
+          total_amount?: number
           user_id?: string
         }
         Relationships: []
@@ -74,33 +80,51 @@ export type Database = {
       habits: {
         Row: {
           category: string | null
+          category_id: string | null
           completed: boolean
+          completed_dates: Json
           created_at: string
           duration: number | null
           id: string
+          month_days: Json
           name: string
+          repeat_count: number
+          schedule_type: string
           time: string | null
           user_id: string
+          weekdays: Json
         }
         Insert: {
           category?: string | null
+          category_id?: string | null
           completed?: boolean
+          completed_dates?: Json
           created_at?: string
           duration?: number | null
           id?: string
+          month_days?: Json
           name: string
+          repeat_count?: number
+          schedule_type?: string
           time?: string | null
           user_id: string
+          weekdays?: Json
         }
         Update: {
           category?: string | null
+          category_id?: string | null
           completed?: boolean
+          completed_dates?: Json
           created_at?: string
           duration?: number | null
           id?: string
+          month_days?: Json
           name?: string
+          repeat_count?: number
+          schedule_type?: string
           time?: string | null
           user_id?: string
+          weekdays?: Json
         }
         Relationships: []
       }
