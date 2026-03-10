@@ -3,62 +3,36 @@ import { Coins } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-const countryCodes = [
-  { code: "+7", label: "🇷🇺 +7" },
-  { code: "+992", label: "🇹🇯 +992" },
-  { code: "+44", label: "🇬🇧 +44" },
-];
-
 const AuthPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [authMode, setAuthMode] = useState<"phone" | "otp">("phone");
-  const [countryCode, setCountryCode] = useState(countryCodes[0].code);
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [otp, setOtp] = useState("");
-  const [fullPhone, setFullPhone] = useState("");
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-  const handleSendOtp = async () => {
-    if (!phoneNumber.trim()) {
-      setError("Введите номер телефона");
+  const handleSubmit = async () => {
+    if (!email.trim() || !password.trim()) {
+      setError("Введите email и пароль");
       return;
     }
     setLoading(true);
     setError(null);
-    const phone = `${countryCode}${phoneNumber.replace(/\D/g, "")}`;
-    setFullPhone(phone);
     try {
-      const { error } = await supabase.auth.signInWithOtp({ phone });
-      if (error) {
-        setError(error.message || "Ошибка отправки кода");
+      if (mode === "signup") {
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+        });
+        if (error) setError(error.message);
       } else {
-        setAuthMode("otp");
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) setError(error.message);
       }
     } catch {
-      setError("Ошибка отправки кода. Попробуйте ещё раз.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    if (otp.length < 6) {
-      setError("Введите 6-значный код");
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const { error } = await supabase.auth.verifyOtp({
-        phone: fullPhone,
-        token: otp,
-        type: "sms",
-      });
-      if (error) {
-        setError(error.message || "Неверный код");
-      }
-    } catch {
-      setError("Ошибка проверки кода. Попробуйте ещё раз.");
+      setError("Произошла ошибка. Попробуйте ещё раз.");
     } finally {
       setLoading(false);
     }
@@ -82,81 +56,41 @@ const AuthPage = () => {
         </div>
 
         {error && (
-          <p className="text-sm text-expense bg-expense/10 p-3 rounded-xl">{error}</p>
+          <p className="text-sm text-destructive bg-destructive/10 p-3 rounded-xl">{error}</p>
         )}
 
-        {authMode === "phone" && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-4"
+        <div className="space-y-4">
+          <input
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full px-4 py-3 bg-card border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+          <input
+            type="password"
+            placeholder="Пароль"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+            className="w-full px-4 py-3 bg-card border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="w-full p-4 bg-primary text-primary-foreground rounded-2xl text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
-            <div className="flex gap-2">
-              <select
-                value={countryCode}
-                onChange={(e) => setCountryCode(e.target.value)}
-                className="px-3 py-3 bg-card border border-border rounded-xl text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                {countryCodes.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="tel"
-                placeholder="Номер телефона"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                className="flex-1 px-4 py-3 bg-card border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
+            {loading ? "Загрузка..." : mode === "login" ? "Войти" : "Зарегистрироваться"}
+          </button>
 
-            <button
-              onClick={handleSendOtp}
-              disabled={loading}
-              className="w-full p-4 bg-primary text-primary-foreground rounded-2xl text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-            >
-              {loading ? "Отправка..." : "Получить код"}
-            </button>
-          </motion.div>
-        )}
-
-        {authMode === "otp" && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-4"
+          <button
+            onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); }}
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
-            <p className="text-sm text-muted-foreground">
-              Код отправлен на {fullPhone}
-            </p>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="Введите 6-значный код"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="w-full px-4 py-3 bg-card border border-border rounded-xl text-center text-lg tracking-widest text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-
-            <button
-              onClick={handleVerifyOtp}
-              disabled={loading}
-              className="w-full p-4 bg-primary text-primary-foreground rounded-2xl text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-            >
-              {loading ? "Проверка..." : "Подтвердить"}
-            </button>
-
-            <button
-              onClick={() => { setAuthMode("phone"); setOtp(""); setError(null); }}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              ← Изменить номер
-            </button>
-          </motion.div>
-        )}
+            {mode === "login" ? "Нет аккаунта? Зарегистрироваться" : "Уже есть аккаунт? Войти"}
+          </button>
+        </div>
       </motion.div>
     </div>
   );

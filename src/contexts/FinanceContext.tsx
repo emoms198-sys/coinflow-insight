@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type TransactionCategory =
   | "salary"
@@ -176,71 +177,219 @@ interface FinanceContextType {
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
+async function getUserId(): Promise<string> {
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id ?? "";
+}
+
 export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [transactions, setTransactions] = useState<Transaction[]>(() => loadJSON("fin_transactions", []));
-  const [debts, setDebts] = useState<Debt[]>(() => loadJSON("fin_debts", []));
+  // === Supabase-backed state ===
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [debts, setDebts] = useState<Debt[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([]);
+  const [learnedWords, setLearnedWords] = useState<string[]>([]);
+  const [passedExams, setPassedExams] = useState<string[]>([]);
+
+  // === localStorage-backed state (no DB tables) ===
   const [goals, setGoals] = useState<SavingsGoal[]>(() => loadJSON("fin_goals", []));
   const [recurringExpenses, setRecurringExpenses] = useState<MonthlyExpense[]>(() => loadJSON("fin_recurring", []));
-  const [habits, setHabits] = useState<Habit[]>(() => loadJSON("fin_habits", []));
   const [habitCategories, setHabitCategories] = useState<HabitCategory[]>(() => loadJSON("fin_habit_cats", []));
-  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => loadJSON("fin_diary", []));
-  const [learnedWords, setLearnedWords] = useState<string[]>(() => loadJSON("fin_learned_words", []));
-  const [passedExams, setPassedExams] = useState<string[]>(() => loadJSON("fin_passed_exams", []));
   const [currency, setCurrencyState] = useState<Currency>(() => loadJSON("fin_currency", "$"));
   const [language, setLanguageState] = useState<Language>(() => loadJSON("fin_language", "ru"));
   const [hiddenScreens, setHiddenScreens] = useState<Screen[]>(() => loadJSON("fin_hidden_screens", []));
   const [theme, setThemeState] = useState<AppTheme>(() => loadJSON("fin_theme", "dark"));
 
-  useEffect(() => { saveJSON("fin_transactions", transactions); }, [transactions]);
-  useEffect(() => { saveJSON("fin_debts", debts); }, [debts]);
+  // Persist localStorage items
   useEffect(() => { saveJSON("fin_goals", goals); }, [goals]);
   useEffect(() => { saveJSON("fin_recurring", recurringExpenses); }, [recurringExpenses]);
-  useEffect(() => { saveJSON("fin_habits", habits); }, [habits]);
   useEffect(() => { saveJSON("fin_habit_cats", habitCategories); }, [habitCategories]);
-  useEffect(() => { saveJSON("fin_diary", diaryEntries); }, [diaryEntries]);
-  useEffect(() => { saveJSON("fin_learned_words", learnedWords); }, [learnedWords]);
-  useEffect(() => { saveJSON("fin_passed_exams", passedExams); }, [passedExams]);
   useEffect(() => { saveJSON("fin_currency", currency); }, [currency]);
   useEffect(() => { saveJSON("fin_language", language); }, [language]);
   useEffect(() => { saveJSON("fin_hidden_screens", hiddenScreens); }, [hiddenScreens]);
   useEffect(() => { saveJSON("fin_theme", theme); document.documentElement.setAttribute("data-theme", theme); }, [theme]);
   useEffect(() => { document.documentElement.setAttribute("data-theme", theme); }, []);
 
-  const setTheme = (t: AppTheme) => setThemeState(t);
+  // === Load from Supabase on mount ===
+  useEffect(() => {
+    const load = async () => {
+      const uid = await getUserId();
+      if (!uid) return;
 
+      // Transactions
+      const { data: txData } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", uid)
+        .order("created_at", { ascending: false });
+      if (txData) {
+        setTransactions(txData.map((r) => ({
+          id: r.id,
+          title: r.description || "",
+          amount: Number(r.amount),
+          type: r.type as "income" | "expense",
+          category: (r.category || "other") as TransactionCategory,
+          date: r.created_at.split("T")[0],
+          time: r.created_at.split("T")[1]?.substring(0, 5),
+        })));
+      }
+
+      // Debts
+      const { data: debtData } = await supabase
+        .from("debts")
+        .select("*")
+        .eq("user_id", uid);
+      if (debtData) {
+        setDebts(debtData.map((r) => ({
+          id: r.id,
+          title: r.name,
+          totalAmount: Number(r.total_amount ?? r.amount),
+          paidAmount: Number(r.paid_amount ?? 0),
+          dueDate: r.deadline || "",
+        })));
+      }
+
+      // Habits
+      const { data: habitData } = await supabase
+        .from("habits")
+        .select("*")
+        .eq("user_id", uid);
+      if (habitData) {
+        setHabits(habitData.map((r: any) => ({
+          id: r.id,
+          title: r.name,
+          time: r.time || "08:00",
+          durationMinutes: r.duration || 0,
+          completedDates: Array.isArray(r.completed_dates) ? r.completed_dates : [],
+          categoryId: r.category_id || r.category || "",
+          weekdays: Array.isArray(r.weekdays) ? r.weekdays : [],
+          repeatCount: r.repeat_count || 1,
+          scheduleType: (r.schedule_type || "daily") as "daily" | "weekly" | "monthly",
+          monthDays: Array.isArray(r.month_days) ? r.month_days : [],
+        })));
+      }
+
+      // Diary
+      const { data: diaryData } = await supabase
+        .from("diary_entries")
+        .select("*")
+        .eq("user_id", uid)
+        .order("created_at", { ascending: false });
+      if (diaryData) {
+        setDiaryEntries(diaryData.map((r) => ({
+          id: r.id,
+          text: r.content,
+          date: r.created_at,
+        })));
+      }
+
+      // Words (learned + exams)
+      const { data: wordData } = await supabase
+        .from("words")
+        .select("*")
+        .eq("user_id", uid);
+      if (wordData) {
+        const learned = wordData.filter((w) => w.mastered).map((w) => w.word);
+        const exams = wordData.filter((w) => w.word.startsWith("exam:")).map((w) => w.word.replace("exam:", ""));
+        setLearnedWords(learned);
+        setPassedExams(exams);
+      }
+    };
+    load();
+  }, []);
+
+  const setTheme = (t: AppTheme) => setThemeState(t);
   const toggleScreenVisibility = (screen: Screen) => {
     setHiddenScreens((prev) => prev.includes(screen) ? prev.filter((s) => s !== screen) : [...prev, screen]);
   };
-
   const setCurrency = (c: Currency) => setCurrencyState(c);
   const setLanguage = (l: Language) => setLanguageState(l);
   const t = useCallback((ru: string, en: string) => language === "ru" ? ru : en, [language]);
   const categoryLabels = CATEGORY_LABELS[language];
 
-  const addTransaction = (tx: Omit<Transaction, "id">) => {
-    setTransactions((prev) => [{ ...tx, id: Date.now().toString() }, ...prev]);
+  // === TRANSACTIONS ===
+  const addTransaction = async (tx: Omit<Transaction, "id">) => {
+    const uid = await getUserId();
+    const dateTime = tx.time ? `${tx.date}T${tx.time}:00` : `${tx.date}T00:00:00`;
+    const { data, error } = await supabase.from("transactions").insert({
+      user_id: uid,
+      type: tx.type,
+      category: tx.category,
+      amount: tx.amount,
+      description: tx.title,
+      created_at: dateTime,
+    }).select().single();
+    if (data && !error) {
+      setTransactions((prev) => [{
+        id: data.id,
+        title: data.description || "",
+        amount: Number(data.amount),
+        type: data.type as "income" | "expense",
+        category: (data.category || "other") as TransactionCategory,
+        date: data.created_at.split("T")[0],
+        time: data.created_at.split("T")[1]?.substring(0, 5),
+      }, ...prev]);
+    }
   };
-  const updateTransaction = (id: string, updates: Partial<Omit<Transaction, "id">>) => {
+
+  const updateTransaction = async (id: string, updates: Partial<Omit<Transaction, "id">>) => {
+    const dbUpdates: any = {};
+    if (updates.title !== undefined) dbUpdates.description = updates.title;
+    if (updates.amount !== undefined) dbUpdates.amount = updates.amount;
+    if (updates.type !== undefined) dbUpdates.type = updates.type;
+    if (updates.category !== undefined) dbUpdates.category = updates.category;
+    if (updates.date !== undefined || updates.time !== undefined) {
+      const existing = transactions.find((t) => t.id === id);
+      const date = updates.date ?? existing?.date ?? new Date().toISOString().split("T")[0];
+      const time = updates.time ?? existing?.time ?? "00:00";
+      dbUpdates.created_at = `${date}T${time}:00`;
+    }
+    await supabase.from("transactions").update(dbUpdates).eq("id", id);
     setTransactions((prev) => prev.map((tx) => tx.id === id ? { ...tx, ...updates } : tx));
   };
-  const removeTransaction = (id: string) => {
+
+  const removeTransaction = async (id: string) => {
+    await supabase.from("transactions").delete().eq("id", id);
     setTransactions((prev) => prev.filter((tx) => tx.id !== id));
   };
 
+  // === DEBTS ===
   const totalDebt = useMemo(() => debts.reduce((s, d) => s + (d.totalAmount - d.paidAmount), 0), [debts]);
-  const addDebt = (title: string, amount: number, dueDate: string) => {
-    setDebts((prev) => [...prev, { id: Date.now().toString(), title, totalAmount: amount, paidAmount: 0, dueDate }]);
+  const addDebt = async (title: string, amount: number, dueDate: string) => {
+    const uid = await getUserId();
+    const { data, error } = await supabase.from("debts").insert({
+      user_id: uid,
+      name: title,
+      amount: amount,
+      total_amount: amount,
+      paid_amount: 0,
+      deadline: dueDate || null,
+    }).select().single();
+    if (data && !error) {
+      setDebts((prev) => [...prev, {
+        id: data.id,
+        title: data.name,
+        totalAmount: Number(data.total_amount ?? data.amount),
+        paidAmount: Number(data.paid_amount ?? 0),
+        dueDate: data.deadline || "",
+      }]);
+    }
   };
-  const removeDebt = (id: string) => setDebts((prev) => prev.filter((d) => d.id !== id));
-  const payDebt = (id: string, amount: number) => {
+  const removeDebt = async (id: string) => {
+    await supabase.from("debts").delete().eq("id", id);
+    setDebts((prev) => prev.filter((d) => d.id !== id));
+  };
+  const payDebt = async (id: string, amount: number) => {
+    const debt = debts.find((d) => d.id === id);
+    if (!debt) return;
+    const newPaid = Math.min(debt.totalAmount, debt.paidAmount + amount);
+    await supabase.from("debts").update({ paid_amount: newPaid }).eq("id", id);
     setDebts((prev) =>
-      prev.map((d) =>
-        d.id === id ? { ...d, paidAmount: Math.min(d.totalAmount, d.paidAmount + amount) } : d
-      )
+      prev.map((d) => d.id === id ? { ...d, paidAmount: newPaid } : d)
     );
   };
 
-  // Goals
+  // === GOALS (localStorage) ===
   const totalGoalTarget = useMemo(() => goals.reduce((s, g) => s + (g.targetAmount - g.savedAmount), 0), [goals]);
   const addGoal = (title: string, targetAmount: number, dueDate?: string) => {
     setGoals((prev) => [...prev, { id: Date.now().toString(), title, targetAmount, savedAmount: 0, dueDate }]);
@@ -250,21 +399,57 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setGoals((prev) => prev.map((g) => g.id === id ? { ...g, savedAmount: Math.min(g.targetAmount, g.savedAmount + amount) } : g));
   };
 
+  // === RECURRING EXPENSES (localStorage) ===
   const totalRecurring = useMemo(() => recurringExpenses.reduce((s, e) => s + e.amount, 0), [recurringExpenses]);
   const addRecurringExpense = (title: string, amount: number, category: TransactionCategory) => {
     setRecurringExpenses((prev) => [...prev, { id: Date.now().toString(), title, amount, category }]);
   };
   const removeRecurringExpense = (id: string) => setRecurringExpenses((prev) => prev.filter((e) => e.id !== id));
 
+  // === HABIT CATEGORIES (localStorage) ===
   const addHabitCategory = (name: string) => {
     setHabitCategories((prev) => [...prev, { id: Date.now().toString(), name }]);
   };
   const removeHabitCategory = (id: string) => setHabitCategories((prev) => prev.filter((c) => c.id !== id));
 
-  const addHabit = (h: Omit<Habit, "id" | "completedDates">) => {
-    setHabits((prev) => [...prev, { ...h, id: Date.now().toString(), completedDates: [] }]);
+  // === HABITS ===
+  const addHabit = async (h: Omit<Habit, "id" | "completedDates">) => {
+    const uid = await getUserId();
+    const { data, error } = await supabase.from("habits").insert({
+      user_id: uid,
+      name: h.title,
+      category: h.categoryId,
+      category_id: h.categoryId,
+      time: h.time || null,
+      duration: h.durationMinutes,
+      completed: false,
+      weekdays: h.weekdays as any,
+      month_days: h.monthDays as any,
+      schedule_type: h.scheduleType,
+      repeat_count: h.repeatCount,
+      completed_dates: [] as any,
+    }).select().single();
+    if (data && !error) {
+      setHabits((prev) => [...prev, {
+        id: data.id,
+        title: (data as any).name,
+        time: (data as any).time || "08:00",
+        durationMinutes: (data as any).duration || 0,
+        completedDates: [],
+        categoryId: (data as any).category_id || (data as any).category || "",
+        weekdays: Array.isArray((data as any).weekdays) ? (data as any).weekdays : [],
+        repeatCount: (data as any).repeat_count || 1,
+        scheduleType: ((data as any).schedule_type || "daily") as "daily" | "weekly" | "monthly",
+        monthDays: Array.isArray((data as any).month_days) ? (data as any).month_days : [],
+      }]);
+    }
   };
-  const removeHabit = (id: string) => setHabits((prev) => prev.filter((h) => h.id !== id));
+
+  const removeHabit = async (id: string) => {
+    await supabase.from("habits").delete().eq("id", id);
+    setHabits((prev) => prev.filter((h) => h.id !== id));
+  };
+
   const toggleHabit = (id: string): string | null => {
     const today = new Date().toISOString().split("T")[0];
     let message: string | null = null;
@@ -272,39 +457,83 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       prev.map((h) => {
         if (h.id !== id) return h;
         const alreadyDone = h.completedDates.includes(today);
+        let newDates: string[];
         if (!alreadyDone) {
           message = language === "ru"
             ? `🎉 Отлично! Вы выполнили "${h.title}"!`
             : `🎉 Great! You completed "${h.title}"!`;
-          return { ...h, completedDates: [...h.completedDates, today] };
+          newDates = [...h.completedDates, today];
+        } else {
+          newDates = h.completedDates.filter((d) => d !== today);
         }
-        return { ...h, completedDates: h.completedDates.filter((d) => d !== today) };
+        // Update in Supabase (fire and forget)
+        supabase.from("habits").update({
+          completed_dates: newDates as any,
+          completed: newDates.includes(today),
+        }).eq("id", id).then();
+        return { ...h, completedDates: newDates };
       })
     );
     return message;
   };
 
-  const addDiaryEntry = (text: string) => {
-    setDiaryEntries((prev) => [
-      { id: Date.now().toString(), text, date: new Date().toISOString() },
-      ...prev,
-    ]);
+  // === DIARY ===
+  const addDiaryEntry = async (text: string) => {
+    const uid = await getUserId();
+    const { data, error } = await supabase.from("diary_entries").insert({
+      user_id: uid,
+      content: text,
+    }).select().single();
+    if (data && !error) {
+      setDiaryEntries((prev) => [
+        { id: data.id, text: data.content, date: data.created_at },
+        ...prev,
+      ]);
+    }
   };
-  const removeDiaryEntry = (id: string) => setDiaryEntries((prev) => prev.filter((e) => e.id !== id));
-  const updateDiaryEntry = (id: string, text: string) => {
+
+  const removeDiaryEntry = async (id: string) => {
+    await supabase.from("diary_entries").delete().eq("id", id);
+    setDiaryEntries((prev) => prev.filter((e) => e.id !== id));
+  };
+
+  const updateDiaryEntry = async (id: string, text: string) => {
+    await supabase.from("diary_entries").update({ content: text }).eq("id", id);
     setDiaryEntries((prev) => prev.map((e) => e.id === id ? { ...e, text } : e));
   };
 
-  const markWordLearned = (word: string) => {
-    setLearnedWords((prev) => prev.includes(word) ? prev : [...prev, word]);
-  };
-  const unmarkWordLearned = (word: string) => {
-    setLearnedWords((prev) => prev.filter((w) => w !== word));
-  };
-  const markExamPassed = (examKey: string) => {
-    setPassedExams((prev) => prev.includes(examKey) ? prev : [...prev, examKey]);
+  // === WORDS ===
+  const markWordLearned = async (word: string) => {
+    if (learnedWords.includes(word)) return;
+    const uid = await getUserId();
+    await supabase.from("words").upsert({
+      user_id: uid,
+      word,
+      mastered: true,
+      level: 1,
+    }, { onConflict: "user_id,word" }).then();
+    setLearnedWords((prev) => [...prev, word]);
   };
 
+  const unmarkWordLearned = async (word: string) => {
+    const uid = await getUserId();
+    await supabase.from("words").delete().eq("user_id", uid).eq("word", word);
+    setLearnedWords((prev) => prev.filter((w) => w !== word));
+  };
+
+  const markExamPassed = async (examKey: string) => {
+    if (passedExams.includes(examKey)) return;
+    const uid = await getUserId();
+    await supabase.from("words").upsert({
+      user_id: uid,
+      word: `exam:${examKey}`,
+      mastered: true,
+      level: 1,
+    }, { onConflict: "user_id,word" }).then();
+    setPassedExams((prev) => [...prev, examKey]);
+  };
+
+  // === COMPUTED ===
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
