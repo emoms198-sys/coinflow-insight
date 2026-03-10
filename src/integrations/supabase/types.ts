@@ -14,7 +14,159 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      debts: {
+        Row: {
+          amount: number
+          created_at: string
+          daily_payment: number | null
+          deadline: string | null
+          id: string
+          interest_rate: number | null
+          name: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          daily_payment?: number | null
+          deadline?: string | null
+          id?: string
+          interest_rate?: number | null
+          name: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          daily_payment?: number | null
+          deadline?: string | null
+          id?: string
+          interest_rate?: number | null
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      diary_entries: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          mood: string | null
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          mood?: string | null
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          mood?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      habits: {
+        Row: {
+          category: string | null
+          completed: boolean
+          created_at: string
+          duration: number | null
+          id: string
+          name: string
+          time: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          completed?: boolean
+          created_at?: string
+          duration?: number | null
+          id?: string
+          name: string
+          time?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          completed?: boolean
+          created_at?: string
+          duration?: number | null
+          id?: string
+          name?: string
+          time?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      words: {
+        Row: {
+          created_at: string
+          id: string
+          level: number
+          mastered: boolean
+          transcription: string | null
+          translation: string | null
+          user_id: string
+          word: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          level?: number
+          mastered?: boolean
+          transcription?: string | null
+          translation?: string | null
+          user_id: string
+          word: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          level?: number
+          mastered?: boolean
+          transcription?: string | null
+          translation?: string | null
+          user_id?: string
+          word?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
