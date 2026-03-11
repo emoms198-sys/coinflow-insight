@@ -1294,11 +1294,25 @@ const EnglishWords = () => {
   } | null>(null);
 
   const speakWord = useCallback((word: string) => {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(word);
-    utterance.lang = "en-US";
-    utterance.rate = 0.85;
-    window.speechSynthesis.speak(utterance);
+    // Use Google Translate TTS as fallback for APK compatibility
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(word);
+      utterance.lang = "en-US";
+      utterance.rate = 0.85;
+      // If speechSynthesis has no voices (common in APKs), fallback to audio
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length === 0 && !window.speechSynthesis.onvoiceschanged) {
+        const audio = new Audio(`https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(word)}&tl=en&client=tw-ob`);
+        audio.play().catch(() => {});
+        return;
+      }
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // Final fallback
+      const audio = new Audio(`https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(word)}&tl=en&client=tw-ob`);
+      audio.play().catch(() => {});
+    }
   }, []);
 
   const levels = [1, 2, 3, 4, 5, 6];
