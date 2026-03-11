@@ -293,6 +293,22 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setLearnedWords(learned);
         setPassedExams(exams);
       }
+
+      // Goals
+      const { data: goalData } = await supabase
+        .from("goals")
+        .select("*")
+        .eq("user_id", uid);
+      if (goalData) {
+        setGoals(goalData.map((r: any) => ({
+          id: r.id,
+          title: r.name,
+          targetAmount: Number(r.target_amount),
+          savedAmount: Number(r.current_amount),
+          dueDate: r.deadline || undefined,
+          category: r.category || "",
+        })));
+      }
     };
     load();
   }, []);
