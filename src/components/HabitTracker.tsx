@@ -237,7 +237,8 @@ const HabitTracker = () => {
                 <span className="flex items-center gap-0.5"><Clock size={10} /> {habit.time} · {habit.durationMinutes} {t("мин", "min")}</span>
                 {habit.repeatCount > 1 && <span>×{habit.repeatCount}</span>}
                 {cat && <span className="bg-secondary px-1.5 py-0.5 rounded">{cat.name}</span>}
-                <Bell size={8} className="text-primary" />
+                {habit.notificationEnabled && <Bell size={8} className="text-primary" />}
+                {!habit.notificationEnabled && <Bell size={8} className="text-muted-foreground/40" />}
               </div>
             </div>
             <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0"><Trash2 size={14} /></button>
