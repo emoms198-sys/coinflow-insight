@@ -468,6 +468,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       schedule_type: h.scheduleType,
       repeat_count: h.repeatCount,
       completed_dates: [] as any,
+      notification_enabled: h.notificationEnabled,
     }).select().single();
     if (data && !error) {
       setHabits((prev) => [...prev, {
