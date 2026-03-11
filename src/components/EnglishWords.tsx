@@ -1293,23 +1293,43 @@ const EnglishWords = () => {
     finished: boolean;
   } | null>(null);
 
-  const speakWord = useCallback((word: string) => {
-    // Use Google Translate TTS as fallback for APK compatibility
+  const speakWord = useCallback(async (word: string) => {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const fileName = `${word.toLowerCase().replace(/[^a-z0-9]/g, "_")}.mp3`;
+    const storageUrl = `${supabaseUrl}/storage/v1/object/public/audio/${fileName}`;
+
+    // Try playing from Storage cache first
     try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(word);
-      utterance.lang = "en-US";
-      utterance.rate = 0.85;
-      // If speechSynthesis has no voices (common in APKs), fallback to audio
-      const voices = window.speechSynthesis.getVoices();
-      if (voices.length === 0 && !window.speechSynthesis.onvoiceschanged) {
-        const audio = new Audio(`https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(word)}&tl=en&client=tw-ob`);
+      const audio = new Audio(storageUrl);
+      await audio.play();
+      return;
+    } catch {
+      // Not cached yet, call edge function to generate & cache
+    }
+
+    try {
+      const res = await fetch(`${supabaseUrl}/functions/v1/tts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ word }),
+      });
+      const data = await res.json();
+      if (data?.url) {
+        const audio = new Audio(data.url);
         audio.play().catch(() => {});
         return;
       }
+    } catch {
+      // Edge function failed, use direct TTS fallback
+    }
+
+    // Final fallback: Web Speech API or Google TTS direct
+    try {
+      const utterance = new SpeechSynthesisUtterance(word);
+      utterance.lang = "en-US";
+      utterance.rate = 0.85;
       window.speechSynthesis.speak(utterance);
     } catch {
-      // Final fallback
       const audio = new Audio(`https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(word)}&tl=en&client=tw-ob`);
       audio.play().catch(() => {});
     }
