@@ -62,6 +62,7 @@ export interface Habit {
   repeatCount: number;
   scheduleType: "daily" | "weekly" | "monthly";
   monthDays: number[];
+  notificationEnabled: boolean;
 }
 
 export interface DiaryEntry {
