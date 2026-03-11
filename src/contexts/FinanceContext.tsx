@@ -192,7 +192,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [passedExams, setPassedExams] = useState<string[]>([]);
 
   // === localStorage-backed state (no DB tables) ===
-  const [goals, setGoals] = useState<SavingsGoal[]>(() => loadJSON("fin_goals", []));
+  const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [recurringExpenses, setRecurringExpenses] = useState<MonthlyExpense[]>(() => loadJSON("fin_recurring", []));
   const [habitCategories, setHabitCategories] = useState<HabitCategory[]>(() => loadJSON("fin_habit_cats", []));
   const [currency, setCurrencyState] = useState<Currency>(() => loadJSON("fin_currency", "$"));
@@ -201,7 +201,6 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [theme, setThemeState] = useState<AppTheme>(() => loadJSON("fin_theme", "dark"));
 
   // Persist localStorage items
-  useEffect(() => { saveJSON("fin_goals", goals); }, [goals]);
   useEffect(() => { saveJSON("fin_recurring", recurringExpenses); }, [recurringExpenses]);
   useEffect(() => { saveJSON("fin_habit_cats", habitCategories); }, [habitCategories]);
   useEffect(() => { saveJSON("fin_currency", currency); }, [currency]);
