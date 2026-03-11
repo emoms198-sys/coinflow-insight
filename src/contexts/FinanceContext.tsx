@@ -404,14 +404,37 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   };
 
-  // === GOALS (localStorage) ===
+  // === GOALS (Supabase) ===
   const totalGoalTarget = useMemo(() => goals.reduce((s, g) => s + (g.targetAmount - g.savedAmount), 0), [goals]);
-  const addGoal = (title: string, targetAmount: number, dueDate?: string) => {
-    setGoals((prev) => [...prev, { id: Date.now().toString(), title, targetAmount, savedAmount: 0, dueDate }]);
+  const addGoal = async (title: string, targetAmount: number, dueDate?: string) => {
+    const uid = await getUserId();
+    const { data, error } = await supabase.from("goals").insert({
+      user_id: uid,
+      name: title,
+      target_amount: targetAmount,
+      current_amount: 0,
+      deadline: dueDate || null,
+    }).select().single();
+    if (data && !error) {
+      setGoals((prev) => [...prev, {
+        id: data.id,
+        title: (data as any).name,
+        targetAmount: Number((data as any).target_amount),
+        savedAmount: Number((data as any).current_amount),
+        dueDate: (data as any).deadline || undefined,
+      }]);
+    }
   };
-  const removeGoal = (id: string) => setGoals((prev) => prev.filter((g) => g.id !== id));
-  const addToGoal = (id: string, amount: number) => {
-    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, savedAmount: Math.min(g.targetAmount, g.savedAmount + amount) } : g));
+  const removeGoal = async (id: string) => {
+    await supabase.from("goals").delete().eq("id", id);
+    setGoals((prev) => prev.filter((g) => g.id !== id));
+  };
+  const addToGoal = async (id: string, amount: number) => {
+    const goal = goals.find((g) => g.id === id);
+    if (!goal) return;
+    const newAmount = Math.min(goal.targetAmount, goal.savedAmount + amount);
+    await supabase.from("goals").update({ current_amount: newAmount }).eq("id", id);
+    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, savedAmount: newAmount } : g));
   };
 
   // === RECURRING EXPENSES (localStorage) ===
