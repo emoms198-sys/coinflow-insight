@@ -23,6 +23,7 @@ const HabitTracker = () => {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [filterCat, setFilterCat] = useState<string>("all");
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [notificationEnabled, setNotificationEnabled] = useState(true);
 
   const weekdayLabels = language === "ru" ? WEEKDAY_LABELS_RU : WEEKDAY_LABELS_EN;
 
