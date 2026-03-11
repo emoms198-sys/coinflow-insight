@@ -23,6 +23,7 @@ const HabitTracker = () => {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [filterCat, setFilterCat] = useState<string>("all");
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [notificationEnabled, setNotificationEnabled] = useState(true);
 
   const weekdayLabels = language === "ru" ? WEEKDAY_LABELS_RU : WEEKDAY_LABELS_EN;
 
@@ -75,7 +76,7 @@ const HabitTracker = () => {
       const now = new Date();
       const todayStr = now.toISOString().split("T")[0];
       habits.forEach((habit) => {
-        if (habit.completedDates.includes(todayStr) || !habit.time) return;
+        if (habit.completedDates.includes(todayStr) || !habit.time || !habit.notificationEnabled) return;
         const [hours, minutes] = habit.time.split(":").map(Number);
         const notifTime = new Date();
         notifTime.setHours(hours, minutes, 0, 0);
@@ -97,8 +98,8 @@ const HabitTracker = () => {
 
   const handleAdd = () => {
     if (!title.trim()) return;
-    addHabit({ title: title.trim(), time, durationMinutes: Number(duration) || 30, categoryId: selectedCategoryId, weekdays, repeatCount: Number(repeatCount) || 1, scheduleType, monthDays: monthDays ? monthDays.split(",").map(Number).filter(Boolean) : [] });
-    setTitle(""); setTime("08:00"); setDuration("30"); setRepeatCount("1"); setShowAdd(false);
+    addHabit({ title: title.trim(), time, durationMinutes: Number(duration) || 30, categoryId: selectedCategoryId, weekdays, repeatCount: Number(repeatCount) || 1, scheduleType, monthDays: monthDays ? monthDays.split(",").map(Number).filter(Boolean) : [], notificationEnabled });
+    setTitle(""); setTime("08:00"); setDuration("30"); setRepeatCount("1"); setNotificationEnabled(true); setShowAdd(false);
   };
 
   const handleAddCategory = () => {
@@ -236,7 +237,8 @@ const HabitTracker = () => {
                 <span className="flex items-center gap-0.5"><Clock size={10} /> {habit.time} · {habit.durationMinutes} {t("мин", "min")}</span>
                 {habit.repeatCount > 1 && <span>×{habit.repeatCount}</span>}
                 {cat && <span className="bg-secondary px-1.5 py-0.5 rounded">{cat.name}</span>}
-                <Bell size={8} className="text-primary" />
+                {habit.notificationEnabled && <Bell size={8} className="text-primary" />}
+                {!habit.notificationEnabled && <Bell size={8} className="text-muted-foreground/40" />}
               </div>
             </div>
             <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0"><Trash2 size={14} /></button>
@@ -314,6 +316,13 @@ const HabitTracker = () => {
                   + {t("Новая", "New")}
                 </button>
               </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] text-muted-foreground flex items-center gap-1.5"><Bell size={10} /> {t("Напоминать", "Remind me")}</label>
+              <button onClick={() => setNotificationEnabled(!notificationEnabled)}
+                className={`w-10 h-5 rounded-full transition-colors relative ${notificationEnabled ? "bg-primary" : "bg-secondary"}`}>
+                <div className={`w-4 h-4 rounded-full bg-white absolute top-0.5 transition-transform ${notificationEnabled ? "translate-x-5" : "translate-x-0.5"}`} />
+              </button>
             </div>
             {showAddCategory && (
               <div className="flex gap-2">

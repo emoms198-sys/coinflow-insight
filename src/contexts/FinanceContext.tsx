@@ -62,6 +62,7 @@ export interface Habit {
   repeatCount: number;
   scheduleType: "daily" | "weekly" | "monthly";
   monthDays: number[];
+  notificationEnabled: boolean;
 }
 
 export interface DiaryEntry {
@@ -192,7 +193,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [passedExams, setPassedExams] = useState<string[]>([]);
 
   // === localStorage-backed state (no DB tables) ===
-  const [goals, setGoals] = useState<SavingsGoal[]>(() => loadJSON("fin_goals", []));
+  const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [recurringExpenses, setRecurringExpenses] = useState<MonthlyExpense[]>(() => loadJSON("fin_recurring", []));
   const [habitCategories, setHabitCategories] = useState<HabitCategory[]>(() => loadJSON("fin_habit_cats", []));
   const [currency, setCurrencyState] = useState<Currency>(() => loadJSON("fin_currency", "$"));
@@ -201,7 +202,6 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [theme, setThemeState] = useState<AppTheme>(() => loadJSON("fin_theme", "dark"));
 
   // Persist localStorage items
-  useEffect(() => { saveJSON("fin_goals", goals); }, [goals]);
   useEffect(() => { saveJSON("fin_recurring", recurringExpenses); }, [recurringExpenses]);
   useEffect(() => { saveJSON("fin_habit_cats", habitCategories); }, [habitCategories]);
   useEffect(() => { saveJSON("fin_currency", currency); }, [currency]);
@@ -266,6 +266,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           repeatCount: r.repeat_count || 1,
           scheduleType: (r.schedule_type || "daily") as "daily" | "weekly" | "monthly",
           monthDays: Array.isArray(r.month_days) ? r.month_days : [],
+          notificationEnabled: r.notification_enabled !== false,
         })));
       }
 
@@ -293,6 +294,22 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const exams = wordData.filter((w) => w.word.startsWith("exam:")).map((w) => w.word.replace("exam:", ""));
         setLearnedWords(learned);
         setPassedExams(exams);
+      }
+
+      // Goals
+      const { data: goalData } = await supabase
+        .from("goals")
+        .select("*")
+        .eq("user_id", uid);
+      if (goalData) {
+        setGoals(goalData.map((r: any) => ({
+          id: r.id,
+          title: r.name,
+          targetAmount: Number(r.target_amount),
+          savedAmount: Number(r.current_amount),
+          dueDate: r.deadline || undefined,
+          category: r.category || "",
+        })));
       }
     };
     load();
@@ -389,14 +406,37 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   };
 
-  // === GOALS (localStorage) ===
+  // === GOALS (Supabase) ===
   const totalGoalTarget = useMemo(() => goals.reduce((s, g) => s + (g.targetAmount - g.savedAmount), 0), [goals]);
-  const addGoal = (title: string, targetAmount: number, dueDate?: string) => {
-    setGoals((prev) => [...prev, { id: Date.now().toString(), title, targetAmount, savedAmount: 0, dueDate }]);
+  const addGoal = async (title: string, targetAmount: number, dueDate?: string) => {
+    const uid = await getUserId();
+    const { data, error } = await supabase.from("goals").insert({
+      user_id: uid,
+      name: title,
+      target_amount: targetAmount,
+      current_amount: 0,
+      deadline: dueDate || null,
+    }).select().single();
+    if (data && !error) {
+      setGoals((prev) => [...prev, {
+        id: data.id,
+        title: (data as any).name,
+        targetAmount: Number((data as any).target_amount),
+        savedAmount: Number((data as any).current_amount),
+        dueDate: (data as any).deadline || undefined,
+      }]);
+    }
   };
-  const removeGoal = (id: string) => setGoals((prev) => prev.filter((g) => g.id !== id));
-  const addToGoal = (id: string, amount: number) => {
-    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, savedAmount: Math.min(g.targetAmount, g.savedAmount + amount) } : g));
+  const removeGoal = async (id: string) => {
+    await supabase.from("goals").delete().eq("id", id);
+    setGoals((prev) => prev.filter((g) => g.id !== id));
+  };
+  const addToGoal = async (id: string, amount: number) => {
+    const goal = goals.find((g) => g.id === id);
+    if (!goal) return;
+    const newAmount = Math.min(goal.targetAmount, goal.savedAmount + amount);
+    await supabase.from("goals").update({ current_amount: newAmount }).eq("id", id);
+    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, savedAmount: newAmount } : g));
   };
 
   // === RECURRING EXPENSES (localStorage) ===
@@ -428,6 +468,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       schedule_type: h.scheduleType,
       repeat_count: h.repeatCount,
       completed_dates: [] as any,
+      notification_enabled: h.notificationEnabled,
     }).select().single();
     if (data && !error) {
       setHabits((prev) => [...prev, {
@@ -441,6 +482,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         repeatCount: (data as any).repeat_count || 1,
         scheduleType: ((data as any).schedule_type || "daily") as "daily" | "weekly" | "monthly",
         monthDays: Array.isArray((data as any).month_days) ? (data as any).month_days : [],
+        notificationEnabled: (data as any).notification_enabled !== false,
       }]);
     }
   };

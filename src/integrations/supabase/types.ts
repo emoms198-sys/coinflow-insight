@@ -77,6 +77,45 @@ export type Database = {
         }
         Relationships: []
       }
+      goals: {
+        Row: {
+          category: string | null
+          created_at: string
+          current_amount: number
+          daily_contribution: number | null
+          deadline: string | null
+          id: string
+          is_completed: boolean
+          name: string
+          target_amount: number
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          current_amount?: number
+          daily_contribution?: number | null
+          deadline?: string | null
+          id?: string
+          is_completed?: boolean
+          name: string
+          target_amount?: number
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          current_amount?: number
+          daily_contribution?: number | null
+          deadline?: string | null
+          id?: string
+          is_completed?: boolean
+          name?: string
+          target_amount?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       habits: {
         Row: {
           category: string | null
@@ -86,8 +125,10 @@ export type Database = {
           created_at: string
           duration: number | null
           id: string
+          last_notification_sent: string | null
           month_days: Json
           name: string
+          notification_enabled: boolean
           repeat_count: number
           schedule_type: string
           time: string | null
@@ -102,8 +143,10 @@ export type Database = {
           created_at?: string
           duration?: number | null
           id?: string
+          last_notification_sent?: string | null
           month_days?: Json
           name: string
+          notification_enabled?: boolean
           repeat_count?: number
           schedule_type?: string
           time?: string | null
@@ -118,8 +161,10 @@ export type Database = {
           created_at?: string
           duration?: number | null
           id?: string
+          last_notification_sent?: string | null
           month_days?: Json
           name?: string
+          notification_enabled?: boolean
           repeat_count?: number
           schedule_type?: string
           time?: string | null
