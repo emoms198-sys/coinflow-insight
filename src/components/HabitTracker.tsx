@@ -76,7 +76,7 @@ const HabitTracker = () => {
       const now = new Date();
       const todayStr = now.toISOString().split("T")[0];
       habits.forEach((habit) => {
-        if (habit.completedDates.includes(todayStr) || !habit.time) return;
+        if (habit.completedDates.includes(todayStr) || !habit.time || !habit.notificationEnabled) return;
         const [hours, minutes] = habit.time.split(":").map(Number);
         const notifTime = new Date();
         notifTime.setHours(hours, minutes, 0, 0);
