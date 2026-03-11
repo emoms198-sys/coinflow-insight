@@ -98,8 +98,8 @@ const HabitTracker = () => {
 
   const handleAdd = () => {
     if (!title.trim()) return;
-    addHabit({ title: title.trim(), time, durationMinutes: Number(duration) || 30, categoryId: selectedCategoryId, weekdays, repeatCount: Number(repeatCount) || 1, scheduleType, monthDays: monthDays ? monthDays.split(",").map(Number).filter(Boolean) : [] });
-    setTitle(""); setTime("08:00"); setDuration("30"); setRepeatCount("1"); setShowAdd(false);
+    addHabit({ title: title.trim(), time, durationMinutes: Number(duration) || 30, categoryId: selectedCategoryId, weekdays, repeatCount: Number(repeatCount) || 1, scheduleType, monthDays: monthDays ? monthDays.split(",").map(Number).filter(Boolean) : [], notificationEnabled });
+    setTitle(""); setTime("08:00"); setDuration("30"); setRepeatCount("1"); setNotificationEnabled(true); setShowAdd(false);
   };
 
   const handleAddCategory = () => {
