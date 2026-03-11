@@ -266,6 +266,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           repeatCount: r.repeat_count || 1,
           scheduleType: (r.schedule_type || "daily") as "daily" | "weekly" | "monthly",
           monthDays: Array.isArray(r.month_days) ? r.month_days : [],
+          notificationEnabled: r.notification_enabled !== false,
         })));
       }
 
