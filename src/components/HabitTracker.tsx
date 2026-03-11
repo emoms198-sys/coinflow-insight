@@ -317,6 +317,13 @@ const HabitTracker = () => {
                 </button>
               </div>
             </div>
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] text-muted-foreground flex items-center gap-1.5"><Bell size={10} /> {t("Напоминать", "Remind me")}</label>
+              <button onClick={() => setNotificationEnabled(!notificationEnabled)}
+                className={`w-10 h-5 rounded-full transition-colors relative ${notificationEnabled ? "bg-primary" : "bg-secondary"}`}>
+                <div className={`w-4 h-4 rounded-full bg-white absolute top-0.5 transition-transform ${notificationEnabled ? "translate-x-5" : "translate-x-0.5"}`} />
+              </button>
+            </div>
             {showAddCategory && (
               <div className="flex gap-2">
                 <input value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder={t("Название категории", "Category name")}
