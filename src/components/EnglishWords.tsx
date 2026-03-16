@@ -1457,7 +1457,7 @@ const EnglishWords = () => {
               <>
                 <X size={48} className="text-destructive mx-auto" />
                 <h2 className="text-xl font-bold text-foreground">{t("Попробуйте ещё раз", "Try Again")}</h2>
-                <p className="text-muted-foreground">{t(`Правильных ответов: ${score} из ${questions.length}. Нужно минимум 3.`, `Correct answers: ${score} of ${questions.length}. Need at least 3.`)}</p>
+                <p className="text-muted-foreground">{t(`Правильных ответов: ${score} из ${questions.length}. Нужно минимум ${passThreshold}.`, `Correct answers: ${score} of ${questions.length}. Need at least ${passThreshold}.`)}</p>
               </>
             )}
             <div className="flex gap-2 justify-center">
