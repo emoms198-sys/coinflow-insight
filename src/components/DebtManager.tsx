@@ -127,15 +127,26 @@ const DebtManager = () => {
                     </button>
                   </div>
                 ) : (
-                  <button
-                    onClick={() => {
-                      setShowDebtInput(debt.id);
-                      setCustomDebtAmount(prev => ({ ...prev, [debt.id]: recommended.toFixed(0) }));
-                    }}
-                    className="w-full py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
-                  >
-                    {t(`Отложить на "${debt.title}"`, `Save for "${debt.title}"`)}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        payDebt(debt.id, recommended);
+                        toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
+                      }}
+                      className="flex-1 py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
+                    >
+                      {t(`Отложил ${currency}${recommended.toFixed(0)}`, `Saved ${currency}${recommended.toFixed(0)}`)}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowDebtInput(debt.id);
+                        setCustomDebtAmount(prev => ({ ...prev, [debt.id]: "" }));
+                      }}
+                      className="py-2 px-3 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground"
+                    >
+                      {t("Другая сумма", "Other amount")}
+                    </button>
+                  </div>
                 )}
               </div>
             );
