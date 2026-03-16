@@ -1549,8 +1549,26 @@ const EnglishWords = () => {
             {t(`Изучено ${learnedCount} из ${totalCount}`, `Learned ${learnedCount} of ${totalCount}`)}
           </p>
         </div>
-        <div className="p-2 rounded-xl bg-secondary text-muted-foreground"><BookOpen size={20} /></div>
-      </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              const headers = [t("Слово", "Word"), t("Перевод", "Translation"), t("Транскрипция", "Transcription"), t("Уровень", "Level"), t("Выучено", "Learned")];
+              const rows = WORD_BANK.map((w) => [
+                w.en,
+                w.ru,
+                w.transcription,
+                w.level,
+                learnedWords.includes(w.en) ? t("Да", "Yes") : t("Нет", "No"),
+              ]);
+              downloadCsv("english_words.csv", headers, rows);
+            }}
+            className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-primary transition-colors"
+            title={t("Экспорт в CSV", "Export CSV")}
+          >
+            <Download size={16} />
+          </button>
+          <div className="p-2 rounded-xl bg-secondary text-muted-foreground"><BookOpen size={20} /></div>
+        </div>
 
       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />

@@ -54,9 +54,27 @@ const Diary = () => {
 
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-5">
-      <div className="flex items-center gap-2">
-        <BookOpen size={20} className="text-primary" />
-        <h1 className="text-xl font-bold text-foreground">{t("Дневник", "Diary")}</h1>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <BookOpen size={20} className="text-primary" />
+          <h1 className="text-xl font-bold text-foreground">{t("Дневник", "Diary")}</h1>
+        </div>
+        <button
+          onClick={() => {
+            const headers = [t("Дата", "Date"), t("Текст", "Text"), t("Тип", "Type"), t("Выполнено", "Completed")];
+            const rows = diaryEntries.map((e) => [
+              new Date(e.date).toLocaleString(),
+              e.text,
+              e.entryType === "task" ? t("Задача", "Task") : t("Заметка", "Note"),
+              e.entryType === "task" ? (e.completed ? t("Да", "Yes") : t("Нет", "No")) : "",
+            ]);
+            downloadCsv("diary.csv", headers, rows);
+          }}
+          className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-primary transition-colors"
+          title={t("Экспорт в CSV", "Export CSV")}
+        >
+          <Download size={16} />
+        </button>
       </div>
 
       <div className="card-glass p-4 space-y-3">
