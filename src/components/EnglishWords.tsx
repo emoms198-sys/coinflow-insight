@@ -1569,6 +1569,7 @@ const EnglishWords = () => {
           </button>
           <div className="p-2 rounded-xl bg-secondary text-muted-foreground"><BookOpen size={20} /></div>
         </div>
+      </div>
 
       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />

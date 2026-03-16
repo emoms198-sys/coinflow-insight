@@ -177,6 +177,7 @@ const HabitTracker = () => {
             <Zap size={20} />
           </div>
         </div>
+      </div>
 
       {/* Date picker */}
       <div className="flex items-center justify-between card-glass p-3">
