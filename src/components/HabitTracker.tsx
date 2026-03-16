@@ -180,6 +180,9 @@ const HabitTracker = () => {
         </div>
       </div>
 
+      {/* Daily Quote */}
+      <DailyQuote />
+
       {/* Date picker */}
       <div className="flex items-center justify-between card-glass p-3">
         <button onClick={() => changeDate(-1)} className="p-1.5 rounded-lg bg-secondary text-muted-foreground"><ChevronLeft size={16} /></button>
