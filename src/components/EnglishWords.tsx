@@ -1712,6 +1712,7 @@ const EnglishWords = () => {
                                 {batchWords.map((w) => {
                                   const isLearned = learnedWords.includes(w.en);
                                   const exampleData = WORD_EXAMPLES[w.en];
+                                  const toBeExamples = WORD_TO_BE_EXAMPLES[w.en];
                                   const isExampleOpen = expandedExample === w.en;
                                   return (
                                     <div key={w.en} className={`rounded-xl bg-secondary/50 ${isLearned ? "opacity-50" : ""}`}>
