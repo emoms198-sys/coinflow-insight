@@ -707,7 +707,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense,
       allocation,
       habits, habitCategories, addHabitCategory, removeHabitCategory, addHabit, removeHabit, toggleHabit,
-      diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry,
+      diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry, toggleDiaryTask,
       learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed,
       currency, setCurrency, language, setLanguage,
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
