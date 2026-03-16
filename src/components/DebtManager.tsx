@@ -223,15 +223,26 @@ const DebtManager = () => {
                     </button>
                   </div>
                 ) : (
-                  <button
-                    onClick={() => {
-                      setShowGoalInput(goal.id);
-                      setCustomGoalAmount(prev => ({ ...prev, [goal.id]: Math.round(recommended).toString() }));
-                    }}
-                    className="w-full py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning"
-                  >
-                    {t(`Отложить на "${goal.title}"`, `Save for "${goal.title}"`)}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        addToGoal(goal.id, recommended);
+                        toast.success(t("Отлично! Сумма добавлена к цели!", "Great! Amount added to goal!"));
+                      }}
+                      className="flex-1 py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning"
+                    >
+                      {t(`Отложил ${currency}${Math.round(recommended)}`, `Saved ${currency}${Math.round(recommended)}`)}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowGoalInput(goal.id);
+                        setCustomGoalAmount(prev => ({ ...prev, [goal.id]: "" }));
+                      }}
+                      className="py-2 px-3 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground"
+                    >
+                      {t("Другая сумма", "Other amount")}
+                    </button>
+                  </div>
                 )}
               </div>
             );
