@@ -1293,6 +1293,30 @@ const WORD_EXAMPLES: Record<string, { en: string; ru: string; transcription: str
   loquacious: { en: "She is very loquacious.", ru: "Она очень болтлива.", transcription: "Ши из вэ́ри локуэ́йшэс" },
 };
 
+// TO BE examples for frequent words (5 forms each)
+const WORD_TO_BE_EXAMPLES: Record<string, { present: string; past: string; future: string; question: string; negative: string }> = {
+  yes: { present: "Yes, I am ready.", past: "Yes, I was ready.", future: "Yes, I will be ready.", question: "Am I ready? Yes!", negative: "I am not wrong — yes, I am right." },
+  no: { present: "No, he is not here.", past: "No, she was not home.", future: "No, it will not be easy.", question: "Is it true? No.", negative: "No, they are not coming." },
+  hello: { present: "Hello, I am your teacher.", past: "Hello, I was your neighbor.", future: "Hello, I will be your guide.", question: "Hello, are you new here?", negative: "Hello, I am not a stranger." },
+  goodbye: { present: "Goodbye, it is time to go.", past: "Goodbye, it was a great day.", future: "Goodbye, it will be fine.", question: "Is it goodbye already?", negative: "It is not goodbye forever." },
+  thank: { present: "I am thankful for your help.", past: "I was thankful for the gift.", future: "I will be thankful always.", question: "Are you thankful?", negative: "He is not thankful enough." },
+  please: { present: "Please, I am waiting.", past: "Please, I was patient.", future: "Please, I will be gentle.", question: "Are you pleased?", negative: "I am not pleased with this." },
+  sorry: { present: "I am sorry for the mistake.", past: "I was sorry about that.", future: "I will be sorry if I miss it.", question: "Are you sorry?", negative: "She is not sorry at all." },
+  good: { present: "The weather is good today.", past: "The movie was good.", future: "Tomorrow will be good.", question: "Is the food good?", negative: "This is not good enough." },
+  bad: { present: "The news is bad.", past: "The weather was bad yesterday.", future: "It will be bad if we wait.", question: "Is it bad?", negative: "It is not bad at all." },
+  big: { present: "The house is big.", past: "The old tree was big.", future: "The city will be bigger.", question: "Is the dog big?", negative: "The room is not big." },
+  budget: { present: "The budget is small.", past: "The budget was enough.", future: "The budget will be bigger.", question: "Is the budget ready?", negative: "The budget is not approved." },
+  balance: { present: "My balance is positive.", past: "The balance was zero.", future: "The balance will be updated.", question: "Is the balance correct?", negative: "The balance is not accurate." },
+  income: { present: "My income is stable.", past: "His income was low.", future: "Your income will be higher.", question: "Is your income enough?", negative: "Her income is not sufficient." },
+  expense: { present: "This expense is necessary.", past: "That expense was too high.", future: "The expense will be covered.", question: "Is this expense planned?", negative: "This expense is not approved." },
+  savings: { present: "My savings are growing.", past: "Her savings were small.", future: "Our savings will be enough.", question: "Are your savings safe?", negative: "Their savings are not enough." },
+  capital: { present: "The capital is Moscow.", past: "The old capital was different.", future: "The capital will be modern.", question: "Is London the capital?", negative: "Paris is not the capital of Spain." },
+  currency: { present: "The currency is strong.", past: "The currency was weak.", future: "The currency will be stable.", question: "Is this currency valid?", negative: "This currency is not accepted." },
+  deposit: { present: "The deposit is safe.", past: "The deposit was returned.", future: "The deposit will be processed.", question: "Is the deposit confirmed?", negative: "The deposit is not refundable." },
+  goal: { present: "My goal is clear.", past: "The goal was achieved.", future: "The goal will be reached.", question: "Is your goal realistic?", negative: "The goal is not impossible." },
+  debt: { present: "The debt is large.", past: "The debt was paid.", future: "The debt will be settled.", question: "Is the debt yours?", negative: "The debt is not mine." },
+};
+
 const EnglishWords = () => {
   const { t, learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed } = useFinance();
   const [expandedLevel, setExpandedLevel] = useState<number | null>(null);
