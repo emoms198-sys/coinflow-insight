@@ -36,7 +36,7 @@ const themeOptions: { value: AppTheme; labelRu: string; labelEn: string; color: 
 ];
 
 const Settings = ({ onClose }: SettingsProps) => {
-  const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility, theme, setTheme } = useFinance();
+  const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility, theme, setTheme, transactions, debts, habits, habitCategories, diaryEntries, learnedWords, categoryLabels } = useFinance();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
