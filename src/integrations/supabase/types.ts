@@ -209,6 +209,44 @@ export type Database = {
         }
         Relationships: []
       }
+      word_examples: {
+        Row: {
+          audio_url: string | null
+          created_at: string
+          id: string
+          sentence: string
+          tense_type: string
+          translation: string
+          word_id: string | null
+        }
+        Insert: {
+          audio_url?: string | null
+          created_at?: string
+          id?: string
+          sentence: string
+          tense_type?: string
+          translation?: string
+          word_id?: string | null
+        }
+        Update: {
+          audio_url?: string | null
+          created_at?: string
+          id?: string
+          sentence?: string
+          tense_type?: string
+          translation?: string
+          word_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "word_examples_word_id_fkey"
+            columns: ["word_id"]
+            isOneToOne: false
+            referencedRelation: "words"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       words: {
         Row: {
           created_at: string
