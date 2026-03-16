@@ -14,10 +14,6 @@ const DebtManager = () => {
   const [goalTitle, setGoalTitle] = useState("");
   const [goalAmount, setGoalAmount] = useState("");
   const [goalDueDate, setGoalDueDate] = useState("");
-  const [customGoalAmount, setCustomGoalAmount] = useState<Record<string, string>>({});
-  const [showGoalInput, setShowGoalInput] = useState<string | null>(null);
-  const [customDebtAmount, setCustomDebtAmount] = useState<Record<string, string>>({});
-  const [showDebtInput, setShowDebtInput] = useState<string | null>(null);
 
   const handleAdd = () => {
     if (!title.trim() || !amount || Number(amount) <= 0 || !dueDate) return;
