@@ -16,6 +16,8 @@ const queryClient = new QueryClient();
 const AppInner = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -31,7 +33,56 @@ const AppInner = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  if (loading) {
+  // Check onboarding status when session is available
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setOnboardingChecked(true);
+      return;
+    }
+
+    const checkOnboarding = async () => {
+      const uid = session.user.id;
+
+      // Check if user_settings record exists
+      const { data: settings } = await supabase
+        .from("user_settings")
+        .select("onboarding_completed")
+        .eq("user_id", uid)
+        .maybeSingle();
+
+      if (settings) {
+        // Record exists
+        setShowOnboarding(!settings.onboarding_completed);
+      } else {
+        // No record — check if user has any data (existing user)
+        const { count } = await supabase
+          .from("transactions")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", uid);
+
+        if (count && count > 0) {
+          // Existing user — skip onboarding, create record
+          await supabase.from("user_settings").insert({
+            user_id: uid,
+            onboarding_completed: true,
+          });
+          setShowOnboarding(false);
+        } else {
+          // New user — show onboarding
+          await supabase.from("user_settings").insert({
+            user_id: uid,
+            onboarding_completed: false,
+          });
+          setShowOnboarding(true);
+        }
+      }
+      setOnboardingChecked(true);
+    };
+
+    checkOnboarding();
+  }, [session?.user?.id]);
+
+  if (loading || !onboardingChecked) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-pulse text-muted-foreground">Загрузка...</div>
@@ -41,6 +92,15 @@ const AppInner = () => {
 
   if (!session) {
     return <AuthPage />;
+  }
+
+  if (showOnboarding) {
+    return (
+      <Onboarding
+        userId={session.user.id}
+        onComplete={() => setShowOnboarding(false)}
+      />
+    );
   }
 
   return (
