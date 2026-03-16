@@ -1746,7 +1746,7 @@ const EnglishWords = () => {
                                         </div>
                                       </div>
                                       <AnimatePresence>
-                                        {isExampleOpen && exampleData && (
+                                        {isExampleOpen && (exampleData || toBeExamples) && (
                                           <motion.div
                                             initial={{ height: 0, opacity: 0 }}
                                             animate={{ height: "auto", opacity: 1 }}
@@ -1754,12 +1754,45 @@ const EnglishWords = () => {
                                             transition={{ duration: 0.2 }}
                                             className="overflow-hidden"
                                           >
-                                            <div className="px-2.5 pb-2.5">
-                                              <div className="bg-primary/5 border border-primary/10 rounded-lg p-2.5">
-                                                <p className="text-xs font-medium text-foreground italic">"{exampleData.en}"</p>
-                                                <p className="text-[10px] text-primary/70 font-mono mt-0.5">[{exampleData.transcription}]</p>
-                                                <p className="text-[11px] text-muted-foreground mt-1">"{exampleData.ru}"</p>
-                                              </div>
+                                            <div className="px-2.5 pb-2.5 space-y-2">
+                                              {exampleData && (
+                                                <div className="bg-primary/5 border border-primary/10 rounded-lg p-2.5">
+                                                  <p className="text-xs font-medium text-foreground italic">"{exampleData.en}"</p>
+                                                  <p className="text-[10px] text-primary/70 font-mono mt-0.5">[{exampleData.transcription}]</p>
+                                                  <p className="text-[11px] text-muted-foreground mt-1">"{exampleData.ru}"</p>
+                                                </div>
+                                              )}
+                                              {toBeExamples ? (
+                                                <div className="bg-accent/30 border border-accent/20 rounded-lg p-2.5 space-y-1.5">
+                                                  <p className="text-[10px] font-bold text-accent-foreground">{t("Примеры с TO BE", "TO BE Examples")}</p>
+                                                  {([
+                                                    { label: "🟢 Present", text: toBeExamples.present },
+                                                    { label: "🔵 Past", text: toBeExamples.past },
+                                                    { label: "🟡 Future", text: toBeExamples.future },
+                                                    { label: "❓ Question", text: toBeExamples.question },
+                                                    { label: "🔴 Negative", text: toBeExamples.negative },
+                                                  ] as const).map((ex) => (
+                                                    <div key={ex.label} className="flex items-start gap-2">
+                                                      <span className="text-[9px] font-bold text-muted-foreground whitespace-nowrap mt-0.5">{ex.label}</span>
+                                                      <div className="flex-1 flex items-center gap-1">
+                                                        <p className="text-[11px] text-foreground">{ex.text}</p>
+                                                        <button
+                                                          onClick={() => speakWord(ex.text)}
+                                                          className="p-0.5 rounded-full text-primary/60 hover:text-primary shrink-0"
+                                                        >
+                                                          <Volume2 size={10} />
+                                                        </button>
+                                                      </div>
+                                                    </div>
+                                                  ))}
+                                                </div>
+                                              ) : (
+                                                !exampleData && (
+                                                  <div className="bg-secondary/30 rounded-lg p-2.5 text-center">
+                                                    <p className="text-[10px] text-muted-foreground">{t("Примеры скоро появятся", "Examples coming soon")}</p>
+                                                  </div>
+                                                )
+                                              )}
                                             </div>
                                           </motion.div>
                                         )}
