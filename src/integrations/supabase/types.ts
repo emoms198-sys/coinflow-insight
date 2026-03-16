@@ -55,22 +55,28 @@ export type Database = {
       }
       diary_entries: {
         Row: {
+          completed: boolean
           content: string
           created_at: string
+          entry_type: string
           id: string
           mood: string | null
           user_id: string
         }
         Insert: {
+          completed?: boolean
           content?: string
           created_at?: string
+          entry_type?: string
           id?: string
           mood?: string | null
           user_id: string
         }
         Update: {
+          completed?: boolean
           content?: string
           created_at?: string
+          entry_type?: string
           id?: string
           mood?: string | null
           user_id?: string
