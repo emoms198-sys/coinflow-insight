@@ -280,10 +280,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         .eq("user_id", uid)
         .order("created_at", { ascending: false });
       if (diaryData) {
-        setDiaryEntries(diaryData.map((r) => ({
+        setDiaryEntries(diaryData.map((r: any) => ({
           id: r.id,
           text: r.content,
           date: r.created_at,
+          entryType: (r.entry_type || "note") as "note" | "task",
+          completed: r.completed || false,
         })));
       }
 
