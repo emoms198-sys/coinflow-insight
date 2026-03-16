@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette } from "lucide-react";
+import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette, Download } from "lucide-react";
 import { useFinance, Currency, Language, Screen, AppTheme } from "@/contexts/FinanceContext";
 import { supabase } from "@/integrations/supabase/client";
+import { downloadAllCsvAsZip } from "@/lib/csvExport";
 
 interface SettingsProps {
   onClose: () => void;
