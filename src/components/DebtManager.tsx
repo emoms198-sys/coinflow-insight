@@ -174,16 +174,57 @@ const DebtManager = () => {
 
       {/* Daily goal recommendation */}
       {goals.length > 0 && allocation.dailyGoalPayment > 0 && (
-        <div className="card-glass p-4">
-          <p className="text-xs text-muted-foreground mb-2">
-            {t(`Откладывайте ${currency}${Math.round(allocation.dailyGoalPayment)} в день на цели`, `Set aside ${currency}${Math.round(allocation.dailyGoalPayment)}/day for goals`)}
+        <div className="card-glass p-4 space-y-2">
+          <p className="text-xs text-muted-foreground mb-1">
+            {t(`Рекомендация: ${currency}${Math.round(allocation.dailyGoalPayment)} в день на цели`, `Recommended: ${currency}${Math.round(allocation.dailyGoalPayment)}/day for goals`)}
           </p>
-          <button onClick={() => {
-              const active = goals.find(g => g.savedAmount < g.targetAmount);
-              if (active) addToGoal(active.id, allocation.dailyGoalPayment);
-            }} className="w-full py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning">
-              {t("Отложил сегодня", "Saved today")}
-            </button>
+          {goals.filter(g => g.savedAmount < g.targetAmount).map((goal) => {
+            const isOpen = showGoalInput === goal.id;
+            const recommended = allocation.dailyGoalPayment;
+            return (
+              <div key={goal.id} className="space-y-1.5">
+                {isOpen ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      value={customGoalAmount[goal.id] ?? Math.round(recommended).toString()}
+                      onChange={(e) => setCustomGoalAmount(prev => ({ ...prev, [goal.id]: e.target.value }))}
+                      className="flex-1 bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                      placeholder={`${currency}${Math.round(recommended)}`}
+                    />
+                    <button
+                      onClick={() => {
+                        const val = Number(customGoalAmount[goal.id] ?? recommended);
+                        if (val > 0) {
+                          addToGoal(goal.id, val);
+                          if (val < recommended) {
+                            toast.info(t("Ты отложил меньше, но это лучше, чем ничего!", "You saved less, but it's better than nothing!"));
+                          } else {
+                            toast.success(t("Отлично! Сумма добавлена к цели!", "Great! Amount added to goal!"));
+                          }
+                        }
+                        setShowGoalInput(null);
+                        setCustomGoalAmount(prev => { const n = {...prev}; delete n[goal.id]; return n; });
+                      }}
+                      className="px-3 py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning"
+                    >
+                      {t("Отложить", "Save")}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setShowGoalInput(goal.id);
+                      setCustomGoalAmount(prev => ({ ...prev, [goal.id]: Math.round(recommended).toString() }));
+                    }}
+                    className="w-full py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning"
+                  >
+                    {t(`Отложить на "${goal.title}"`, `Save for "${goal.title}"`)}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
