@@ -1439,7 +1439,8 @@ const EnglishWords = () => {
   // Exam modal
   if (examState) {
     const { questions, currentQ, score, answered, finished, level, batchIndex } = examState;
-    const passed = score >= 3;
+    const passThreshold = Math.ceil(questions.length * 0.6);
+    const passed = score >= passThreshold;
 
     if (finished) {
       return (
