@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { downloadCsv } from "@/lib/csvExport";
 
 const WEEKDAY_LABELS_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 const WEEKDAY_LABELS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -152,8 +153,29 @@ const HabitTracker = () => {
             {completedOnDate}/{totalHabits} {t("выполнено", "completed")}
           </p>
         </div>
-        <div className="p-2 rounded-xl bg-secondary text-muted-foreground">
-          <Zap size={20} />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              const headers = [t("Название", "Name"), t("Категория", "Category"), t("Дата выполнения", "Completed Date"), t("Статус", "Status")];
+              const rows: (string | number | boolean)[][] = [];
+              habits.forEach((h) => {
+                const cat = habitCategories.find((c) => c.id === h.categoryId);
+                if (h.completedDates.length > 0) {
+                  h.completedDates.forEach((d) => rows.push([h.title, cat?.name || "", d, t("Выполнено", "Done")]));
+                } else {
+                  rows.push([h.title, cat?.name || "", "", t("Не выполнено", "Not done")]);
+                }
+              });
+              downloadCsv("habits.csv", headers, rows);
+            }}
+            className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-primary transition-colors"
+            title={t("Экспорт в CSV", "Export CSV")}
+          >
+            <Download size={16} />
+          </button>
+          <div className="p-2 rounded-xl bg-secondary text-muted-foreground">
+            <Zap size={20} />
+          </div>
         </div>
       </div>
 

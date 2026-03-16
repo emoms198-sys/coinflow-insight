@@ -1,9 +1,10 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3, Volume2 } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3, Volume2, Download } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import { useMemo, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
+import { downloadCsv } from "@/lib/csvExport";
 
 interface Word {
   en: string;
@@ -1548,7 +1549,26 @@ const EnglishWords = () => {
             {t(`Изучено ${learnedCount} из ${totalCount}`, `Learned ${learnedCount} of ${totalCount}`)}
           </p>
         </div>
-        <div className="p-2 rounded-xl bg-secondary text-muted-foreground"><BookOpen size={20} /></div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              const headers = [t("Слово", "Word"), t("Перевод", "Translation"), t("Транскрипция", "Transcription"), t("Уровень", "Level"), t("Выучено", "Learned")];
+              const rows = WORD_BANK.map((w) => [
+                w.en,
+                w.ru,
+                w.transcription,
+                w.level,
+                learnedWords.includes(w.en) ? t("Да", "Yes") : t("Нет", "No"),
+              ]);
+              downloadCsv("english_words.csv", headers, rows);
+            }}
+            className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-primary transition-colors"
+            title={t("Экспорт в CSV", "Export CSV")}
+          >
+            <Download size={16} />
+          </button>
+          <div className="p-2 rounded-xl bg-secondary text-muted-foreground"><BookOpen size={20} /></div>
+        </div>
       </div>
 
       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">

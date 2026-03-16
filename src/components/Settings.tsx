@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette } from "lucide-react";
+import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette, Download } from "lucide-react";
 import { useFinance, Currency, Language, Screen, AppTheme } from "@/contexts/FinanceContext";
 import { supabase } from "@/integrations/supabase/client";
+import { downloadAllCsvAsZip } from "@/lib/csvExport";
 
 interface SettingsProps {
   onClose: () => void;
@@ -35,7 +36,7 @@ const themeOptions: { value: AppTheme; labelRu: string; labelEn: string; color: 
 ];
 
 const Settings = ({ onClose }: SettingsProps) => {
-  const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility, theme, setTheme } = useFinance();
+  const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility, theme, setTheme, transactions, debts, habits, habitCategories, diaryEntries, learnedWords, categoryLabels } = useFinance();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -136,6 +137,51 @@ const Settings = ({ onClose }: SettingsProps) => {
           })}
         </div>
       </div>
+
+      {/* Export All Data */}
+      <button
+        onClick={() => {
+          const financeSections = {
+            filename: "finances.csv",
+            headers: [t("Дата", "Date"), t("Тип", "Type"), t("Категория", "Category"), t("Сумма", "Amount"), t("Описание", "Description")],
+            rows: transactions.map((tx) => [
+              tx.date,
+              tx.type === "income" ? t("Доход", "Income") : t("Расход", "Expense"),
+              categoryLabels[tx.category] || tx.category,
+              tx.amount,
+              tx.title,
+            ]),
+          };
+          const habitSections = {
+            filename: "habits.csv",
+            headers: [t("Название", "Name"), t("Категория", "Category"), t("Даты выполнения", "Completed Dates"), t("Статус", "Status")],
+            rows: habits.map((h) => {
+              const cat = habitCategories.find((c) => c.id === h.categoryId);
+              return [h.title, cat?.name || "", h.completedDates.join("; "), h.completedDates.length > 0 ? t("Активна", "Active") : t("Нет данных", "No data")];
+            }),
+          };
+          const diarySections = {
+            filename: "diary.csv",
+            headers: [t("Дата", "Date"), t("Текст", "Text"), t("Тип", "Type"), t("Выполнено", "Completed")],
+            rows: diaryEntries.map((e) => [
+              new Date(e.date).toLocaleString(),
+              e.text,
+              e.entryType === "task" ? t("Задача", "Task") : t("Заметка", "Note"),
+              e.entryType === "task" ? (e.completed ? t("Да", "Yes") : t("Нет", "No")) : "",
+            ]),
+          };
+          const wordsSections = {
+            filename: "english_words.csv",
+            headers: [t("Слово", "Word"), t("Выучено", "Learned")],
+            rows: learnedWords.map((w) => [w, t("Да", "Yes")]),
+          };
+          downloadAllCsvAsZip([financeSections, habitSections, diarySections, wordsSections]);
+        }}
+        className="w-full flex items-center justify-center gap-2 p-3 bg-primary/10 text-primary rounded-2xl text-sm font-semibold hover:bg-primary/20 transition-colors"
+      >
+        <Download size={16} />
+        {t("Экспорт всех данных (ZIP)", "Export all data (ZIP)")}
+      </button>
 
       {/* Logout */}
       <button onClick={handleLogout}

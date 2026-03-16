@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins, Trophy } from "lucide-react";
+import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins, Trophy, Download } from "lucide-react";
 import Achievements from "./Achievements";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
@@ -10,12 +10,14 @@ import MonthlyExpenses from "./MonthlyExpenses";
 import SettingsComponent from "./Settings";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
+import { downloadCsv } from "@/lib/csvExport";
 
 const Dashboard = () => {
   const {
     monthlyIncome, monthlyExpenses, savings, savingsPercentage, insights,
     dailyAverage, allocation, currency, t, fmt,
     expensesByCategory, monthlyBalanceData, healthScore,
+    transactions, debts, categoryLabels,
   } = useFinance();
   const [showSettings, setShowSettings] = useState(false);
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
@@ -44,6 +46,27 @@ const Dashboard = () => {
           </button>
         </div>
       </div>
+
+      {/* Export CSV */}
+      <button
+        onClick={() => {
+          const headers = [t("Дата", "Date"), t("Тип", "Type"), t("Категория", "Category"), t("Сумма", "Amount"), t("Описание", "Description")];
+          const rows = transactions.map((tx) => [
+            tx.date,
+            tx.type === "income" ? t("Доход", "Income") : t("Расход", "Expense"),
+            categoryLabels[tx.category] || tx.category,
+            tx.amount,
+            tx.title,
+          ]);
+          debts.forEach((d) => {
+            rows.push([d.dueDate, t("Долг", "Debt"), d.title, d.totalAmount - d.paidAmount, `${t("Оплачено", "Paid")}: ${fmt(d.paidAmount)}`]);
+          });
+          downloadCsv("finances.csv", headers, rows);
+        }}
+        className="w-full card-glass p-3 flex items-center justify-center gap-2 text-primary font-semibold text-xs"
+      >
+        <Download size={14} /> {t("📥 Экспорт финансов в CSV", "📥 Export finances to CSV")}
+      </button>
 
       {/* Debts & Goals Section */}
       <DebtManager />
