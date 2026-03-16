@@ -1426,9 +1426,8 @@ const EnglishWords = () => {
   const handleExamNext = () => {
     if (!examState) return;
     if (examState.currentQ + 1 >= examState.questions.length) {
-      const passed = examState.score + (examState.answered === examState.questions[examState.currentQ].correctIndex ? 0 : 0) >= 3;
-      // score already updated in handleExamAnswer
-      if (examState.score >= 3) {
+      const passThreshold = Math.ceil(examState.questions.length * 0.6);
+      if (examState.score >= passThreshold) {
         markExamPassed(`${examState.level}-${examState.batchIndex}`);
       }
       setExamState(prev => prev ? { ...prev, finished: true } : null);
