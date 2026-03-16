@@ -1405,7 +1405,7 @@ const EnglishWords = () => {
     const start = batchIndex * BATCH_SIZE;
     const end = Math.min(start + BATCH_SIZE, words.length);
     const batchWords = words.slice(start, end);
-    const questions = generateExamQuestions(batchWords, WORD_BANK);
+    const questions = generateExamQuestions(batchWords, WORD_BANK, level);
     setExamState({
       level,
       batchIndex,
