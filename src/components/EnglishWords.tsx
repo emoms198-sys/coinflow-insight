@@ -685,9 +685,25 @@ interface ExamQuestion {
   correctIndex: number;
 }
 
-function generateExamQuestions(batchWords: Word[], allWords: Word[]): ExamQuestion[] {
-  const shuffled = [...batchWords].sort(() => Math.random() - 0.5).slice(0, 5);
-  return shuffled.map(word => {
+function generateExamQuestions(batchWords: Word[], allWords: Word[], level: number): ExamQuestion[] {
+  const questionCount = Math.min(level * 5, batchWords.length + 10);
+  
+  // Include words from previous levels for review
+  const previousLevelWords = allWords.filter(w => w.level < level);
+  const reviewCount = Math.min(Math.floor(questionCount * 0.3), previousLevelWords.length);
+  const currentCount = questionCount - reviewCount;
+  
+  const currentShuffled = [...batchWords].sort(() => Math.random() - 0.5).slice(0, currentCount);
+  const reviewShuffled = [...previousLevelWords].sort(() => Math.random() - 0.5).slice(0, reviewCount);
+  
+  const selectedWords = [...currentShuffled, ...reviewShuffled].sort(() => Math.random() - 0.5);
+  const usedRu = new Set<string>();
+  
+  return selectedWords.filter(word => {
+    if (usedRu.has(word.ru)) return false;
+    usedRu.add(word.ru);
+    return true;
+  }).slice(0, questionCount).map(word => {
     const wrongOptions = allWords
       .filter(w => w.ru !== word.ru)
       .sort(() => Math.random() - 0.5)
