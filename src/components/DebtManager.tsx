@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins } from "lucide-react";
+import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins, Edit3 } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 
@@ -14,6 +14,10 @@ const DebtManager = () => {
   const [goalTitle, setGoalTitle] = useState("");
   const [goalAmount, setGoalAmount] = useState("");
   const [goalDueDate, setGoalDueDate] = useState("");
+  const [customDebtId, setCustomDebtId] = useState<string | null>(null);
+  const [customDebtAmount, setCustomDebtAmount] = useState("");
+  const [customGoalId, setCustomGoalId] = useState<string | null>(null);
+  const [customGoalAmount, setCustomGoalAmount] = useState("");
 
   const handleAdd = () => {
     if (!title.trim() || !amount || Number(amount) <= 0 || !dueDate) return;
@@ -83,49 +87,27 @@ const DebtManager = () => {
         )}
       </motion.div>
 
-      {/* Daily debt recommendation */}
-      {totalDebt > 0 && allocation.dailyDebtPayment > 0 && (
-        <div className="card-glass p-4 space-y-2">
-          <p className="text-xs text-muted-foreground mb-1">
-            {t(`Рекомендация: ${currency}${allocation.dailyDebtPayment.toFixed(0)} в день на долги`, `Recommended: ${currency}${allocation.dailyDebtPayment.toFixed(0)}/day for debts`)}
-          </p>
-          {debts.filter(d => d.paidAmount < d.totalAmount).map((debt) => {
-            const recommended = allocation.dailyDebtPayment;
-            return (
-              <div key={debt.id} className="space-y-1.5">
-                <button
-                  onClick={() => {
-                    payDebt(debt.id, recommended);
-                    toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
-                  }}
-                  className="w-full py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
-                >
-                  {t(`Отложить ${currency}${recommended.toFixed(0)} на "${debt.title}"`, `Save ${currency}${recommended.toFixed(0)} for "${debt.title}"`)}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Debt list */}
+      {/* Debt list with inline recommendations */}
       {debts.map((debt) => {
         const remaining = debt.totalAmount - debt.paidAmount;
         const progress = debt.totalAmount > 0 ? (debt.paidAmount / debt.totalAmount) * 100 : 0;
         const daysLeft = debt.dueDate ? getDaysLeft(debt.dueDate) : null;
         const dailyPayment = daysLeft && remaining > 0 ? remaining / daysLeft : 0;
+        const recommended = dailyPayment > 0 ? dailyPayment : allocation.dailyDebtPayment;
+        const isActive = remaining > 0;
+
         return (
-          <motion.div key={debt.id} layout className="card-glass p-3">
-            <div className="flex items-center justify-between mb-2">
+          <motion.div key={debt.id} layout className="card-glass p-3 space-y-2">
+            <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground">{debt.title}</p>
               <button onClick={() => removeDebt(debt.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
             </div>
-            <div className="flex justify-between text-xs text-muted-foreground mb-1">
+            <div className="flex justify-between text-xs text-muted-foreground">
               <span>{t("Осталось", "Remaining")}: {currency}{fmt(remaining)}</span>
               <span>{progress.toFixed(0)}%</span>
             </div>
             {debt.dueDate && (
-              <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
+              <div className="flex justify-between text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><CalendarDays size={10} /> {t("Срок", "Due")}: {formatDate(debt.dueDate)}</span>
                 <span>{currency}{dailyPayment.toFixed(0)}/{t("день", "day")}</span>
               </div>
@@ -133,53 +115,88 @@ const DebtManager = () => {
             <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
               <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${progress}%` }} />
             </div>
+
+            {/* Inline recommendation */}
+            {isActive && recommended > 0 && (
+              <div className="pt-1 space-y-1.5">
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      payDebt(debt.id, recommended);
+                      toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
+                    }}
+                    className="flex-1 py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
+                  >
+                    {t(`Отложил ${currency}${recommended.toFixed(0)}`, `Saved ${currency}${recommended.toFixed(0)}`)}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCustomDebtId(customDebtId === debt.id ? null : debt.id);
+                      setCustomDebtAmount("");
+                    }}
+                    className="px-3 py-2 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground hover:text-foreground"
+                  >
+                    <Edit3 size={12} className="inline mr-1" />
+                    {t("Другая сумма", "Other amount")}
+                  </button>
+                </div>
+                <AnimatePresence>
+                  {customDebtId === debt.id && (
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex gap-2">
+                      <input
+                        type="number"
+                        value={customDebtAmount}
+                        onChange={(e) => setCustomDebtAmount(e.target.value)}
+                        placeholder={t("Сумма", "Amount")}
+                        className="flex-1 bg-secondary text-foreground text-xs rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary"
+                      />
+                      <button
+                        onClick={() => {
+                          const val = Number(customDebtAmount);
+                          if (val <= 0) return;
+                          payDebt(debt.id, val);
+                          if (val < recommended) {
+                            toast.success(t("Ты отложил меньше, но это лучше, чем ничего!", "You saved less, but it's better than nothing!"));
+                          } else {
+                            toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
+                          }
+                          setCustomDebtId(null);
+                          setCustomDebtAmount("");
+                        }}
+                        className="px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground"
+                      >
+                        OK
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
           </motion.div>
         );
       })}
 
-      {/* Daily goal recommendation */}
-      {goals.length > 0 && allocation.dailyGoalPayment > 0 && (
-        <div className="card-glass p-4 space-y-2">
-          <p className="text-xs text-muted-foreground mb-1">
-            {t(`Рекомендация: ${currency}${Math.round(allocation.dailyGoalPayment)} в день на цели`, `Recommended: ${currency}${Math.round(allocation.dailyGoalPayment)}/day for goals`)}
-          </p>
-          {goals.filter(g => g.savedAmount < g.targetAmount).map((goal) => {
-            const recommended = allocation.dailyGoalPayment;
-            return (
-              <div key={goal.id} className="space-y-1.5">
-                <button
-                  onClick={() => {
-                    addToGoal(goal.id, recommended);
-                    toast.success(t("Отлично! Сумма добавлена к цели!", "Great! Amount added to goal!"));
-                  }}
-                  className="w-full py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning"
-                >
-                  {t(`Отложить ${currency}${Math.round(recommended)} на "${goal.title}"`, `Save ${currency}${Math.round(recommended)} for "${goal.title}"`)}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Goal list */}
+      {/* Goal list with inline recommendations */}
       {goals.map((goal) => {
         const remaining = goal.targetAmount - goal.savedAmount;
         const progress = goal.targetAmount > 0 ? (goal.savedAmount / goal.targetAmount) * 100 : 0;
         const daysLeft = goal.dueDate ? getDaysLeft(goal.dueDate) : null;
         const dailySaving = daysLeft && remaining > 0 ? remaining / daysLeft : 0;
+        const recommended = dailySaving > 0 ? dailySaving : allocation.dailyGoalPayment;
+        const isActive = remaining > 0;
+
         return (
-          <motion.div key={goal.id} layout className="card-glass p-3">
-            <div className="flex items-center justify-between mb-2">
+          <motion.div key={goal.id} layout className="card-glass p-3 space-y-2">
+            <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Star size={12} className="text-warning" /> {goal.title}</p>
               <button onClick={() => removeGoal(goal.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
             </div>
-            <div className="flex justify-between text-xs text-muted-foreground mb-1">
+            <div className="flex justify-between text-xs text-muted-foreground">
               <span>{t("Осталось", "Remaining")}: {currency}{fmt(remaining)}</span>
               <span>{progress.toFixed(0)}%</span>
             </div>
             {goal.dueDate && (
-              <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
+              <div className="flex justify-between text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><CalendarDays size={10} /> {t("Срок", "Due")}: {formatDate(goal.dueDate)}</span>
                 <span>{currency}{dailySaving.toFixed(0)}/{t("день", "day")}</span>
               </div>
@@ -187,6 +204,63 @@ const DebtManager = () => {
             <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
               <div className="h-full bg-warning rounded-full transition-all" style={{ width: `${progress}%` }} />
             </div>
+
+            {/* Inline recommendation */}
+            {isActive && recommended > 0 && (
+              <div className="pt-1 space-y-1.5">
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      addToGoal(goal.id, recommended);
+                      toast.success(t("Отлично! Сумма добавлена к цели!", "Great! Amount added to goal!"));
+                    }}
+                    className="flex-1 py-2 rounded-xl text-xs font-semibold bg-warning/10 text-warning"
+                  >
+                    {t(`Отложил ${currency}${Math.round(recommended)}`, `Saved ${currency}${Math.round(recommended)}`)}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCustomGoalId(customGoalId === goal.id ? null : goal.id);
+                      setCustomGoalAmount("");
+                    }}
+                    className="px-3 py-2 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground hover:text-foreground"
+                  >
+                    <Edit3 size={12} className="inline mr-1" />
+                    {t("Другая сумма", "Other amount")}
+                  </button>
+                </div>
+                <AnimatePresence>
+                  {customGoalId === goal.id && (
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex gap-2">
+                      <input
+                        type="number"
+                        value={customGoalAmount}
+                        onChange={(e) => setCustomGoalAmount(e.target.value)}
+                        placeholder={t("Сумма", "Amount")}
+                        className="flex-1 bg-secondary text-foreground text-xs rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary"
+                      />
+                      <button
+                        onClick={() => {
+                          const val = Number(customGoalAmount);
+                          if (val <= 0) return;
+                          addToGoal(goal.id, val);
+                          if (val < recommended) {
+                            toast.success(t("Ты отложил меньше, но это лучше, чем ничего!", "You saved less, but it's better than nothing!"));
+                          } else {
+                            toast.success(t("Отлично! Сумма добавлена к цели!", "Great! Amount added to goal!"));
+                          }
+                          setCustomGoalId(null);
+                          setCustomGoalAmount("");
+                        }}
+                        className="px-4 py-2 rounded-xl text-xs font-semibold bg-warning text-warning-foreground"
+                      >
+                        OK
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
           </motion.div>
         );
       })}
