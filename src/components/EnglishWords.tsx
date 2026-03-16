@@ -1786,23 +1786,26 @@ const EnglishWords = () => {
                                                 <div className="bg-accent/30 border border-accent/20 rounded-lg p-2.5 space-y-1.5">
                                                   <p className="text-[10px] font-bold text-accent-foreground">{t("Примеры с TO BE", "TO BE Examples")}</p>
                                                   {([
-                                                    { label: "🟢 Present", text: toBeExamples.present },
-                                                    { label: "🔵 Past", text: toBeExamples.past },
-                                                    { label: "🟡 Future", text: toBeExamples.future },
-                                                    { label: "❓ Question", text: toBeExamples.question },
-                                                    { label: "🔴 Negative", text: toBeExamples.negative },
+                                                    { label: "🟢 Present", text: toBeExamples.present, ru: toBeExamples.presentRu },
+                                                    { label: "🔵 Past", text: toBeExamples.past, ru: toBeExamples.pastRu },
+                                                    { label: "🟡 Future", text: toBeExamples.future, ru: toBeExamples.futureRu },
+                                                    { label: "❓ Question", text: toBeExamples.question, ru: toBeExamples.questionRu },
+                                                    { label: "🔴 Negative", text: toBeExamples.negative, ru: toBeExamples.negativeRu },
                                                   ] as const).map((ex) => (
-                                                    <div key={ex.label} className="flex items-start gap-2">
-                                                      <span className="text-[9px] font-bold text-muted-foreground whitespace-nowrap mt-0.5">{ex.label}</span>
-                                                      <div className="flex-1 flex items-center gap-1">
-                                                        <p className="text-[11px] text-foreground">{ex.text}</p>
-                                                        <button
-                                                          onClick={() => speakWord(ex.text)}
-                                                          className="p-0.5 rounded-full text-primary/60 hover:text-primary shrink-0"
-                                                        >
-                                                          <Volume2 size={10} />
-                                                        </button>
+                                                    <div key={ex.label} className="space-y-0.5">
+                                                      <div className="flex items-start gap-2">
+                                                        <span className="text-[9px] font-bold text-muted-foreground whitespace-nowrap mt-0.5">{ex.label}</span>
+                                                        <div className="flex-1 flex items-center gap-1">
+                                                          <p className="text-[11px] text-foreground">{ex.text}</p>
+                                                          <button
+                                                            onClick={() => speakWord(ex.text)}
+                                                            className="p-0.5 rounded-full text-primary/60 hover:text-primary shrink-0"
+                                                          >
+                                                            <Volume2 size={10} />
+                                                          </button>
+                                                        </div>
                                                       </div>
+                                                      <p className="text-[10px] text-muted-foreground ml-[calc(0.5rem+2ch)] pl-2">{ex.ru}</p>
                                                     </div>
                                                   ))}
                                                 </div>
