@@ -1732,7 +1732,7 @@ const EnglishWords = () => {
                                           >
                                             <Volume2 size={14} />
                                           </button>
-                                          {exampleData && (
+                                          {(exampleData || toBeExamples) && (
                                             <button
                                               onClick={() => setExpandedExample(isExampleOpen ? null : w.en)}
                                               className={`text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors ${isExampleOpen ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
