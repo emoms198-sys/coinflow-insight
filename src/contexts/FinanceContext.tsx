@@ -69,6 +69,8 @@ export interface DiaryEntry {
   id: string;
   text: string;
   date: string;
+  entryType: "note" | "task";
+  completed: boolean;
 }
 
 export type Currency = "$" | "₽" | "€" | "£" | "¥";
