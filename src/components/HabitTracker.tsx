@@ -5,6 +5,7 @@ import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { downloadCsv } from "@/lib/csvExport";
+import DailyQuote from "@/components/DailyQuote";
 
 const WEEKDAY_LABELS_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 const WEEKDAY_LABELS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -178,6 +179,9 @@ const HabitTracker = () => {
           </div>
         </div>
       </div>
+
+      {/* Daily Quote */}
+      <DailyQuote />
 
       {/* Date picker */}
       <div className="flex items-center justify-between card-glass p-3">

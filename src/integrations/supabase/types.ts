@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_quotes: {
+        Row: {
+          author: string | null
+          category: string | null
+          created_at: string | null
+          id: string
+          quote: string
+        }
+        Insert: {
+          author?: string | null
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          quote: string
+        }
+        Update: {
+          author?: string | null
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          quote?: string
+        }
+        Relationships: []
+      }
       debts: {
         Row: {
           amount: number
