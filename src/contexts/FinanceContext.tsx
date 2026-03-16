@@ -69,6 +69,8 @@ export interface DiaryEntry {
   id: string;
   text: string;
   date: string;
+  entryType: "note" | "task";
+  completed: boolean;
 }
 
 export type Currency = "$" | "₽" | "€" | "£" | "¥";
@@ -153,9 +155,10 @@ interface FinanceContextType {
   removeHabit: (id: string) => void;
   toggleHabit: (id: string) => string | null;
   diaryEntries: DiaryEntry[];
-  addDiaryEntry: (text: string) => void;
+  addDiaryEntry: (text: string, entryType?: "note" | "task") => void;
   removeDiaryEntry: (id: string) => void;
   updateDiaryEntry: (id: string, text: string) => void;
+  toggleDiaryTask: (id: string) => void;
   learnedWords: string[];
   markWordLearned: (word: string) => void;
   unmarkWordLearned: (word: string) => void;
@@ -277,10 +280,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         .eq("user_id", uid)
         .order("created_at", { ascending: false });
       if (diaryData) {
-        setDiaryEntries(diaryData.map((r) => ({
+        setDiaryEntries(diaryData.map((r: any) => ({
           id: r.id,
           text: r.content,
           date: r.created_at,
+          entryType: (r.entry_type || "note") as "note" | "task",
+          completed: r.completed || false,
         })));
       }
 
@@ -520,15 +525,17 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   // === DIARY ===
-  const addDiaryEntry = async (text: string) => {
+  const addDiaryEntry = async (text: string, entryType: "note" | "task" = "note") => {
     const uid = await getUserId();
     const { data, error } = await supabase.from("diary_entries").insert({
       user_id: uid,
       content: text,
-    }).select().single();
+      entry_type: entryType,
+      completed: false,
+    } as any).select().single();
     if (data && !error) {
       setDiaryEntries((prev) => [
-        { id: data.id, text: data.content, date: data.created_at },
+        { id: data.id, text: data.content, date: data.created_at, entryType: ((data as any).entry_type || "note") as "note" | "task", completed: (data as any).completed || false },
         ...prev,
       ]);
     }
@@ -542,6 +549,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const updateDiaryEntry = async (id: string, text: string) => {
     await supabase.from("diary_entries").update({ content: text }).eq("id", id);
     setDiaryEntries((prev) => prev.map((e) => e.id === id ? { ...e, text } : e));
+  };
+
+  const toggleDiaryTask = async (id: string) => {
+    const entry = diaryEntries.find((e) => e.id === id);
+    if (!entry) return;
+    const newCompleted = !entry.completed;
+    await supabase.from("diary_entries").update({ completed: newCompleted } as any).eq("id", id);
+    setDiaryEntries((prev) => prev.map((e) => e.id === id ? { ...e, completed: newCompleted } : e));
   };
 
   // === WORDS ===
@@ -692,7 +707,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense,
       allocation,
       habits, habitCategories, addHabitCategory, removeHabitCategory, addHabit, removeHabit, toggleHabit,
-      diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry,
+      diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry, toggleDiaryTask,
       learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed,
       currency, setCurrency, language, setLanguage,
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,

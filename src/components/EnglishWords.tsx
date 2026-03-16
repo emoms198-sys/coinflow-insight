@@ -685,9 +685,25 @@ interface ExamQuestion {
   correctIndex: number;
 }
 
-function generateExamQuestions(batchWords: Word[], allWords: Word[]): ExamQuestion[] {
-  const shuffled = [...batchWords].sort(() => Math.random() - 0.5).slice(0, 5);
-  return shuffled.map(word => {
+function generateExamQuestions(batchWords: Word[], allWords: Word[], level: number): ExamQuestion[] {
+  const questionCount = Math.min(level * 5, batchWords.length + 10);
+  
+  // Include words from previous levels for review
+  const previousLevelWords = allWords.filter(w => w.level < level);
+  const reviewCount = Math.min(Math.floor(questionCount * 0.3), previousLevelWords.length);
+  const currentCount = questionCount - reviewCount;
+  
+  const currentShuffled = [...batchWords].sort(() => Math.random() - 0.5).slice(0, currentCount);
+  const reviewShuffled = [...previousLevelWords].sort(() => Math.random() - 0.5).slice(0, reviewCount);
+  
+  const selectedWords = [...currentShuffled, ...reviewShuffled].sort(() => Math.random() - 0.5);
+  const usedRu = new Set<string>();
+  
+  return selectedWords.filter(word => {
+    if (usedRu.has(word.ru)) return false;
+    usedRu.add(word.ru);
+    return true;
+  }).slice(0, questionCount).map(word => {
     const wrongOptions = allWords
       .filter(w => w.ru !== word.ru)
       .sort(() => Math.random() - 0.5)
@@ -1277,6 +1293,30 @@ const WORD_EXAMPLES: Record<string, { en: string; ru: string; transcription: str
   loquacious: { en: "She is very loquacious.", ru: "Она очень болтлива.", transcription: "Ши из вэ́ри локуэ́йшэс" },
 };
 
+// TO BE examples for frequent words (5 forms each)
+const WORD_TO_BE_EXAMPLES: Record<string, { present: string; past: string; future: string; question: string; negative: string }> = {
+  yes: { present: "Yes, I am ready.", past: "Yes, I was ready.", future: "Yes, I will be ready.", question: "Am I ready? Yes!", negative: "I am not wrong — yes, I am right." },
+  no: { present: "No, he is not here.", past: "No, she was not home.", future: "No, it will not be easy.", question: "Is it true? No.", negative: "No, they are not coming." },
+  hello: { present: "Hello, I am your teacher.", past: "Hello, I was your neighbor.", future: "Hello, I will be your guide.", question: "Hello, are you new here?", negative: "Hello, I am not a stranger." },
+  goodbye: { present: "Goodbye, it is time to go.", past: "Goodbye, it was a great day.", future: "Goodbye, it will be fine.", question: "Is it goodbye already?", negative: "It is not goodbye forever." },
+  thank: { present: "I am thankful for your help.", past: "I was thankful for the gift.", future: "I will be thankful always.", question: "Are you thankful?", negative: "He is not thankful enough." },
+  please: { present: "Please, I am waiting.", past: "Please, I was patient.", future: "Please, I will be gentle.", question: "Are you pleased?", negative: "I am not pleased with this." },
+  sorry: { present: "I am sorry for the mistake.", past: "I was sorry about that.", future: "I will be sorry if I miss it.", question: "Are you sorry?", negative: "She is not sorry at all." },
+  good: { present: "The weather is good today.", past: "The movie was good.", future: "Tomorrow will be good.", question: "Is the food good?", negative: "This is not good enough." },
+  bad: { present: "The news is bad.", past: "The weather was bad yesterday.", future: "It will be bad if we wait.", question: "Is it bad?", negative: "It is not bad at all." },
+  big: { present: "The house is big.", past: "The old tree was big.", future: "The city will be bigger.", question: "Is the dog big?", negative: "The room is not big." },
+  budget: { present: "The budget is small.", past: "The budget was enough.", future: "The budget will be bigger.", question: "Is the budget ready?", negative: "The budget is not approved." },
+  balance: { present: "My balance is positive.", past: "The balance was zero.", future: "The balance will be updated.", question: "Is the balance correct?", negative: "The balance is not accurate." },
+  income: { present: "My income is stable.", past: "His income was low.", future: "Your income will be higher.", question: "Is your income enough?", negative: "Her income is not sufficient." },
+  expense: { present: "This expense is necessary.", past: "That expense was too high.", future: "The expense will be covered.", question: "Is this expense planned?", negative: "This expense is not approved." },
+  savings: { present: "My savings are growing.", past: "Her savings were small.", future: "Our savings will be enough.", question: "Are your savings safe?", negative: "Their savings are not enough." },
+  capital: { present: "The capital is Moscow.", past: "The old capital was different.", future: "The capital will be modern.", question: "Is London the capital?", negative: "Paris is not the capital of Spain." },
+  currency: { present: "The currency is strong.", past: "The currency was weak.", future: "The currency will be stable.", question: "Is this currency valid?", negative: "This currency is not accepted." },
+  deposit: { present: "The deposit is safe.", past: "The deposit was returned.", future: "The deposit will be processed.", question: "Is the deposit confirmed?", negative: "The deposit is not refundable." },
+  goal: { present: "My goal is clear.", past: "The goal was achieved.", future: "The goal will be reached.", question: "Is your goal realistic?", negative: "The goal is not impossible." },
+  debt: { present: "The debt is large.", past: "The debt was paid.", future: "The debt will be settled.", question: "Is the debt yours?", negative: "The debt is not mine." },
+};
+
 const EnglishWords = () => {
   const { t, learnedWords, markWordLearned, unmarkWordLearned, passedExams, markExamPassed } = useFinance();
   const [expandedLevel, setExpandedLevel] = useState<number | null>(null);
@@ -1389,7 +1429,7 @@ const EnglishWords = () => {
     const start = batchIndex * BATCH_SIZE;
     const end = Math.min(start + BATCH_SIZE, words.length);
     const batchWords = words.slice(start, end);
-    const questions = generateExamQuestions(batchWords, WORD_BANK);
+    const questions = generateExamQuestions(batchWords, WORD_BANK, level);
     setExamState({
       level,
       batchIndex,
@@ -1410,9 +1450,8 @@ const EnglishWords = () => {
   const handleExamNext = () => {
     if (!examState) return;
     if (examState.currentQ + 1 >= examState.questions.length) {
-      const passed = examState.score + (examState.answered === examState.questions[examState.currentQ].correctIndex ? 0 : 0) >= 3;
-      // score already updated in handleExamAnswer
-      if (examState.score >= 3) {
+      const passThreshold = Math.ceil(examState.questions.length * 0.6);
+      if (examState.score >= passThreshold) {
         markExamPassed(`${examState.level}-${examState.batchIndex}`);
       }
       setExamState(prev => prev ? { ...prev, finished: true } : null);
@@ -1424,7 +1463,8 @@ const EnglishWords = () => {
   // Exam modal
   if (examState) {
     const { questions, currentQ, score, answered, finished, level, batchIndex } = examState;
-    const passed = score >= 3;
+    const passThreshold = Math.ceil(questions.length * 0.6);
+    const passed = score >= passThreshold;
 
     if (finished) {
       return (
@@ -1441,7 +1481,7 @@ const EnglishWords = () => {
               <>
                 <X size={48} className="text-destructive mx-auto" />
                 <h2 className="text-xl font-bold text-foreground">{t("Попробуйте ещё раз", "Try Again")}</h2>
-                <p className="text-muted-foreground">{t(`Правильных ответов: ${score} из ${questions.length}. Нужно минимум 3.`, `Correct answers: ${score} of ${questions.length}. Need at least 3.`)}</p>
+                <p className="text-muted-foreground">{t(`Правильных ответов: ${score} из ${questions.length}. Нужно минимум ${passThreshold}.`, `Correct answers: ${score} of ${questions.length}. Need at least ${passThreshold}.`)}</p>
               </>
             )}
             <div className="flex gap-2 justify-center">
@@ -1672,6 +1712,7 @@ const EnglishWords = () => {
                                 {batchWords.map((w) => {
                                   const isLearned = learnedWords.includes(w.en);
                                   const exampleData = WORD_EXAMPLES[w.en];
+                                  const toBeExamples = WORD_TO_BE_EXAMPLES[w.en];
                                   const isExampleOpen = expandedExample === w.en;
                                   return (
                                     <div key={w.en} className={`rounded-xl bg-secondary/50 ${isLearned ? "opacity-50" : ""}`}>
@@ -1691,7 +1732,7 @@ const EnglishWords = () => {
                                           >
                                             <Volume2 size={14} />
                                           </button>
-                                          {exampleData && (
+                                          {(exampleData || toBeExamples) && (
                                             <button
                                               onClick={() => setExpandedExample(isExampleOpen ? null : w.en)}
                                               className={`text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors ${isExampleOpen ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
@@ -1705,7 +1746,7 @@ const EnglishWords = () => {
                                         </div>
                                       </div>
                                       <AnimatePresence>
-                                        {isExampleOpen && exampleData && (
+                                        {isExampleOpen && (exampleData || toBeExamples) && (
                                           <motion.div
                                             initial={{ height: 0, opacity: 0 }}
                                             animate={{ height: "auto", opacity: 1 }}
@@ -1713,12 +1754,45 @@ const EnglishWords = () => {
                                             transition={{ duration: 0.2 }}
                                             className="overflow-hidden"
                                           >
-                                            <div className="px-2.5 pb-2.5">
-                                              <div className="bg-primary/5 border border-primary/10 rounded-lg p-2.5">
-                                                <p className="text-xs font-medium text-foreground italic">"{exampleData.en}"</p>
-                                                <p className="text-[10px] text-primary/70 font-mono mt-0.5">[{exampleData.transcription}]</p>
-                                                <p className="text-[11px] text-muted-foreground mt-1">"{exampleData.ru}"</p>
-                                              </div>
+                                            <div className="px-2.5 pb-2.5 space-y-2">
+                                              {exampleData && (
+                                                <div className="bg-primary/5 border border-primary/10 rounded-lg p-2.5">
+                                                  <p className="text-xs font-medium text-foreground italic">"{exampleData.en}"</p>
+                                                  <p className="text-[10px] text-primary/70 font-mono mt-0.5">[{exampleData.transcription}]</p>
+                                                  <p className="text-[11px] text-muted-foreground mt-1">"{exampleData.ru}"</p>
+                                                </div>
+                                              )}
+                                              {toBeExamples ? (
+                                                <div className="bg-accent/30 border border-accent/20 rounded-lg p-2.5 space-y-1.5">
+                                                  <p className="text-[10px] font-bold text-accent-foreground">{t("Примеры с TO BE", "TO BE Examples")}</p>
+                                                  {([
+                                                    { label: "🟢 Present", text: toBeExamples.present },
+                                                    { label: "🔵 Past", text: toBeExamples.past },
+                                                    { label: "🟡 Future", text: toBeExamples.future },
+                                                    { label: "❓ Question", text: toBeExamples.question },
+                                                    { label: "🔴 Negative", text: toBeExamples.negative },
+                                                  ] as const).map((ex) => (
+                                                    <div key={ex.label} className="flex items-start gap-2">
+                                                      <span className="text-[9px] font-bold text-muted-foreground whitespace-nowrap mt-0.5">{ex.label}</span>
+                                                      <div className="flex-1 flex items-center gap-1">
+                                                        <p className="text-[11px] text-foreground">{ex.text}</p>
+                                                        <button
+                                                          onClick={() => speakWord(ex.text)}
+                                                          className="p-0.5 rounded-full text-primary/60 hover:text-primary shrink-0"
+                                                        >
+                                                          <Volume2 size={10} />
+                                                        </button>
+                                                      </div>
+                                                    </div>
+                                                  ))}
+                                                </div>
+                                              ) : (
+                                                !exampleData && (
+                                                  <div className="bg-secondary/30 rounded-lg p-2.5 text-center">
+                                                    <p className="text-[10px] text-muted-foreground">{t("Примеры скоро появятся", "Examples coming soon")}</p>
+                                                  </div>
+                                                )
+                                              )}
                                             </div>
                                           </motion.div>
                                         )}
