@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
+import { toast } from "sonner";
 
 const DebtManager = () => {
   const { debts, totalDebt, addDebt, removeDebt, payDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, fmt, allocation } = useFinance();
@@ -13,6 +14,10 @@ const DebtManager = () => {
   const [goalTitle, setGoalTitle] = useState("");
   const [goalAmount, setGoalAmount] = useState("");
   const [goalDueDate, setGoalDueDate] = useState("");
+  const [customGoalAmount, setCustomGoalAmount] = useState<Record<string, string>>({});
+  const [showGoalInput, setShowGoalInput] = useState<string | null>(null);
+  const [customDebtAmount, setCustomDebtAmount] = useState<Record<string, string>>({});
+  const [showDebtInput, setShowDebtInput] = useState<string | null>(null);
 
   const handleAdd = () => {
     if (!title.trim() || !amount || Number(amount) <= 0 || !dueDate) return;
