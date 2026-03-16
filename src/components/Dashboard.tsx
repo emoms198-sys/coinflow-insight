@@ -10,6 +10,7 @@ import MonthlyExpenses from "./MonthlyExpenses";
 import SettingsComponent from "./Settings";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
+import { downloadCsv } from "@/lib/csvExport";
 
 const Dashboard = () => {
   const {
