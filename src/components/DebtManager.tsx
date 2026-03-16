@@ -94,60 +94,18 @@ const DebtManager = () => {
             {t(`Рекомендация: ${currency}${allocation.dailyDebtPayment.toFixed(0)} в день на долги`, `Recommended: ${currency}${allocation.dailyDebtPayment.toFixed(0)}/day for debts`)}
           </p>
           {debts.filter(d => d.paidAmount < d.totalAmount).map((debt) => {
-            const isOpen = showDebtInput === debt.id;
             const recommended = allocation.dailyDebtPayment;
             return (
               <div key={debt.id} className="space-y-1.5">
-                {isOpen ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      value={customDebtAmount[debt.id] ?? recommended.toFixed(0)}
-                      onChange={(e) => setCustomDebtAmount(prev => ({ ...prev, [debt.id]: e.target.value }))}
-                      className="flex-1 bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
-                      placeholder={`${currency}${recommended.toFixed(0)}`}
-                    />
-                    <button
-                      onClick={() => {
-                        const val = Number(customDebtAmount[debt.id] ?? recommended);
-                        if (val > 0) {
-                          payDebt(debt.id, val);
-                          if (val < recommended) {
-                            toast.info(t("Ты отложил меньше, но это лучше, чем ничего!", "You saved less, but it's better than nothing!"));
-                          } else {
-                            toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
-                          }
-                        }
-                        setShowDebtInput(null);
-                        setCustomDebtAmount(prev => { const n = {...prev}; delete n[debt.id]; return n; });
-                      }}
-                      className="px-3 py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
-                    >
-                      {t("Отложить", "Save")}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        payDebt(debt.id, recommended);
-                        toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
-                      }}
-                      className="flex-1 py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
-                    >
-                      {t(`Отложил ${currency}${recommended.toFixed(0)}`, `Saved ${currency}${recommended.toFixed(0)}`)}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowDebtInput(debt.id);
-                        setCustomDebtAmount(prev => ({ ...prev, [debt.id]: "" }));
-                      }}
-                      className="py-2 px-3 rounded-xl text-xs font-semibold bg-secondary text-muted-foreground"
-                    >
-                      {t("Другая сумма", "Other amount")}
-                    </button>
-                  </div>
-                )}
+                <button
+                  onClick={() => {
+                    payDebt(debt.id, recommended);
+                    toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
+                  }}
+                  className="w-full py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
+                >
+                  {t(`Отложить ${currency}${recommended.toFixed(0)} на "${debt.title}"`, `Save ${currency}${recommended.toFixed(0)} for "${debt.title}"`)}
+                </button>
               </div>
             );
           })}
