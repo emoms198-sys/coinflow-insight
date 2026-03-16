@@ -221,6 +221,28 @@ const Dashboard = () => {
       </div>
 
       {/* Transaction Editor Modal */}
+      {/* Export CSV */}
+      <button
+        onClick={() => {
+          const headers = [t("Дата", "Date"), t("Тип", "Type"), t("Категория", "Category"), t("Сумма", "Amount"), t("Описание", "Description")];
+          const rows = transactions.map((tx) => [
+            tx.date,
+            tx.type === "income" ? t("Доход", "Income") : t("Расход", "Expense"),
+            categoryLabels[tx.category] || tx.category,
+            tx.amount,
+            tx.title,
+          ]);
+          debts.forEach((d) => {
+            rows.push([d.dueDate, t("Долг", "Debt"), d.title, d.totalAmount - d.paidAmount, `${t("Оплачено", "Paid")}: ${fmt(d.paidAmount)}`]);
+          });
+          downloadCsv("finances.csv", headers, rows);
+        }}
+        className="w-full card-glass p-3 flex items-center justify-center gap-2 text-primary font-semibold text-xs"
+      >
+        <Download size={14} /> {t("📥 Экспорт финансов в CSV", "📥 Export finances to CSV")}
+      </button>
+
+      {/* Transaction Editor Modal */}
       <AnimatePresence>
         {editType && <TransactionEditor type={editType} onClose={() => setEditType(null)} />}
       </AnimatePresence>
