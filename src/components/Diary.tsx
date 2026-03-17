@@ -20,7 +20,13 @@ const Diary = () => {
 
   const handleAdd = () => {
     if (!text.trim()) return;
-    addDiaryEntry(text.trim(), entryType);
+    if (entryType === "task") {
+      // Split by newlines - each non-empty line becomes a separate task
+      const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
+      lines.forEach(line => addDiaryEntry(line, "task"));
+    } else {
+      addDiaryEntry(text.trim(), entryType);
+    }
     setText("");
     setPage(0);
   };
@@ -99,7 +105,7 @@ const Diary = () => {
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={entryType === "note" ? t("Напишите свои мысли...", "Write your thoughts...") : t("Опишите задачу...", "Describe the task...")}
+          placeholder={entryType === "note" ? t("Напишите свои мысли...", "Write your thoughts...") : t("Каждая строка = отдельная задача\nНапример:\nКупить продукты\nПозвонить маме\nОплатить счёт", "Each line = separate task\nE.g.:\nBuy groceries\nCall mom\nPay bills")}
           rows={3}
           className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary resize-none"
         />
