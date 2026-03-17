@@ -1732,14 +1732,14 @@ const EnglishWords = () => {
                                           >
                                             <Volume2 size={14} />
                                           </button>
-                                          {(exampleData || toBeExamples) && (
+                                          {(exampleData || toBeExamples) ? (
                                             <button
                                               onClick={() => setExpandedExample(isExampleOpen ? null : w.en)}
                                               className={`text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors ${isExampleOpen ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary/20"}`}
                                             >
                                               {t("Пример", "Example")}
                                             </button>
-                                          )}
+                                          ) : null}
                                           <button onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)}>
                                             {isLearned ? <CheckCircle2 size={20} className="text-primary" /> : <Circle size={20} className="text-muted-foreground" />}
                                           </button>
