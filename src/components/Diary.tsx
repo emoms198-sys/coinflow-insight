@@ -20,7 +20,13 @@ const Diary = () => {
 
   const handleAdd = () => {
     if (!text.trim()) return;
-    addDiaryEntry(text.trim(), entryType);
+    if (entryType === "task") {
+      // Split by newlines - each non-empty line becomes a separate task
+      const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
+      lines.forEach(line => addDiaryEntry(line, "task"));
+    } else {
+      addDiaryEntry(text.trim(), entryType);
+    }
     setText("");
     setPage(0);
   };
