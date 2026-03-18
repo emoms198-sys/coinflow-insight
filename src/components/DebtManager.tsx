@@ -5,7 +5,7 @@ import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 
 const DebtManager = () => {
-  const { debts, totalDebt, addDebt, removeDebt, payDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, fmt, allocation } = useFinance();
+  const { debts, totalDebt, addDebt, removeDebt, payDebt, updateDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, fmt, allocation } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [title, setTitle] = useState("");
@@ -18,6 +18,10 @@ const DebtManager = () => {
   const [customDebtAmount, setCustomDebtAmount] = useState("");
   const [customGoalId, setCustomGoalId] = useState<string | null>(null);
   const [customGoalAmount, setCustomGoalAmount] = useState("");
+  const [editingDebtId, setEditingDebtId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [editDueDate, setEditDueDate] = useState("");
 
   const handleAdd = () => {
     if (!title.trim() || !amount || Number(amount) <= 0 || !dueDate) return;
@@ -41,6 +45,24 @@ const DebtManager = () => {
     const now = new Date();
     const due = new Date(dueDate);
     return Math.max(1, Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+  };
+
+  const startEditDebt = (debt: { id: string; title: string; totalAmount: number; dueDate: string }) => {
+    setEditingDebtId(debt.id);
+    setEditTitle(debt.title);
+    setEditAmount(String(debt.totalAmount));
+    setEditDueDate(debt.dueDate);
+  };
+
+  const saveEditDebt = () => {
+    if (!editingDebtId || !editTitle.trim() || !editAmount || Number(editAmount) <= 0) return;
+    updateDebt(editingDebtId, {
+      title: editTitle.trim(),
+      totalAmount: Number(editAmount),
+      dueDate: editDueDate,
+    });
+    toast.success(t("Долг обновлён!", "Debt updated!"));
+    setEditingDebtId(null);
   };
 
   const hasDebts = totalDebt > 0;
@@ -98,9 +120,31 @@ const DebtManager = () => {
 
         return (
           <motion.div key={debt.id} layout className="card-glass p-3 space-y-2">
+            <AnimatePresence mode="wait">
+              {editingDebtId === debt.id ? (
+                <motion.div key="edit" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <p className="text-sm font-semibold text-foreground">{t("Редактировать", "Edit")}</p>
+                    <button onClick={() => setEditingDebtId(null)} className="text-muted-foreground"><X size={16} /></button>
+                  </div>
+                  <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} placeholder={t("Название", "Title")}
+                    className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+                  <input value={editAmount} onChange={(e) => setEditAmount(e.target.value)} placeholder={t("Сумма", "Amount")} type="number"
+                    className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+                  <input value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} type="date"
+                    className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary" />
+                  <button onClick={saveEditDebt} className="w-full py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">
+                    {t("Сохранить", "Save")}
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div key="view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground">{debt.title}</p>
-              <button onClick={() => removeDebt(debt.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
+              <div className="flex items-center gap-2">
+                <button onClick={() => startEditDebt(debt)} className="text-muted-foreground hover:text-primary"><Edit3 size={14} /></button>
+                <button onClick={() => removeDebt(debt.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
+              </div>
             </div>
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>{t("Осталось", "Remaining")}: {currency}{fmt(remaining)}</span>
@@ -172,6 +216,9 @@ const DebtManager = () => {
                 </AnimatePresence>
               </div>
             )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         );
       })}
