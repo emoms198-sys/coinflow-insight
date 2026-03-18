@@ -411,8 +411,19 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       prev.map((d) => d.id === id ? { ...d, paidAmount: newPaid } : d)
     );
   };
+  const updateDebt = async (id: string, updates: { title?: string; totalAmount?: number; dueDate?: string }) => {
+    const dbUpdates: any = {};
+    if (updates.title !== undefined) dbUpdates.name = updates.title;
+    if (updates.totalAmount !== undefined) {
+      dbUpdates.total_amount = updates.totalAmount;
+      dbUpdates.amount = updates.totalAmount;
+    }
+    if (updates.dueDate !== undefined) dbUpdates.deadline = updates.dueDate || null;
+    await supabase.from("debts").update(dbUpdates).eq("id", id);
+    setDebts((prev) => prev.map((d) => d.id === id ? { ...d, ...updates } : d));
+  };
 
-  // === GOALS (Supabase) ===
+
   const totalGoalTarget = useMemo(() => goals.reduce((s, g) => s + (g.targetAmount - g.savedAmount), 0), [goals]);
   const addGoal = async (title: string, targetAmount: number, dueDate?: string) => {
     const uid = await getUserId();
