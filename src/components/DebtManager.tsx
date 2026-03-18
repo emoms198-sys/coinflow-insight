@@ -120,9 +120,31 @@ const DebtManager = () => {
 
         return (
           <motion.div key={debt.id} layout className="card-glass p-3 space-y-2">
+            <AnimatePresence mode="wait">
+              {editingDebtId === debt.id ? (
+                <motion.div key="edit" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <p className="text-sm font-semibold text-foreground">{t("Редактировать", "Edit")}</p>
+                    <button onClick={() => setEditingDebtId(null)} className="text-muted-foreground"><X size={16} /></button>
+                  </div>
+                  <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} placeholder={t("Название", "Title")}
+                    className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+                  <input value={editAmount} onChange={(e) => setEditAmount(e.target.value)} placeholder={t("Сумма", "Amount")} type="number"
+                    className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+                  <input value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} type="date"
+                    className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary" />
+                  <button onClick={saveEditDebt} className="w-full py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">
+                    {t("Сохранить", "Save")}
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div key="view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground">{debt.title}</p>
-              <button onClick={() => removeDebt(debt.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
+              <div className="flex items-center gap-2">
+                <button onClick={() => startEditDebt(debt)} className="text-muted-foreground hover:text-primary"><Edit3 size={14} /></button>
+                <button onClick={() => removeDebt(debt.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
+              </div>
             </div>
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>{t("Осталось", "Remaining")}: {currency}{fmt(remaining)}</span>
