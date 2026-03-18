@@ -714,7 +714,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       monthlyIncome, monthlyExpenses, savings, savingsPercentage,
       dailyAverage, remainingBudget, projectedSavings3m, expensesByCategory, monthlyBalanceData,
       healthScore, insights,
-      debts, totalDebt, addDebt, removeDebt, payDebt,
+      debts, totalDebt, addDebt, removeDebt, payDebt, updateDebt,
       goals, totalGoalTarget, addGoal, removeGoal, addToGoal,
       recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense,
       allocation,
