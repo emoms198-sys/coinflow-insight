@@ -137,6 +137,7 @@ interface FinanceContextType {
   addDebt: (title: string, amount: number, dueDate: string) => void;
   removeDebt: (id: string) => void;
   payDebt: (id: string, amount: number) => void;
+  updateDebt: (id: string, updates: { title?: string; totalAmount?: number; dueDate?: string }) => void;
   goals: SavingsGoal[];
   totalGoalTarget: number;
   addGoal: (title: string, targetAmount: number, dueDate?: string) => void;
