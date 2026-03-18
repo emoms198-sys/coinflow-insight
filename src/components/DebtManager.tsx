@@ -47,6 +47,24 @@ const DebtManager = () => {
     return Math.max(1, Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
   };
 
+  const startEditDebt = (debt: { id: string; title: string; totalAmount: number; dueDate: string }) => {
+    setEditingDebtId(debt.id);
+    setEditTitle(debt.title);
+    setEditAmount(String(debt.totalAmount));
+    setEditDueDate(debt.dueDate);
+  };
+
+  const saveEditDebt = () => {
+    if (!editingDebtId || !editTitle.trim() || !editAmount || Number(editAmount) <= 0) return;
+    updateDebt(editingDebtId, {
+      title: editTitle.trim(),
+      totalAmount: Number(editAmount),
+      dueDate: editDueDate,
+    });
+    toast.success(t("Долг обновлён!", "Debt updated!"));
+    setEditingDebtId(null);
+  };
+
   const hasDebts = totalDebt > 0;
   const hasGoals = goals.length > 0;
 
