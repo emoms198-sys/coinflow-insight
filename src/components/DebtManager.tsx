@@ -216,6 +216,9 @@ const DebtManager = () => {
                 </AnimatePresence>
               </div>
             )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         );
       })}
