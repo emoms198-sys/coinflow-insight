@@ -5,7 +5,7 @@ import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 
 const DebtManager = () => {
-  const { debts, totalDebt, addDebt, removeDebt, payDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, fmt, allocation } = useFinance();
+  const { debts, totalDebt, addDebt, removeDebt, payDebt, updateDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, fmt, allocation } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [title, setTitle] = useState("");
@@ -18,6 +18,10 @@ const DebtManager = () => {
   const [customDebtAmount, setCustomDebtAmount] = useState("");
   const [customGoalId, setCustomGoalId] = useState<string | null>(null);
   const [customGoalAmount, setCustomGoalAmount] = useState("");
+  const [editingDebtId, setEditingDebtId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [editDueDate, setEditDueDate] = useState("");
 
   const handleAdd = () => {
     if (!title.trim() || !amount || Number(amount) <= 0 || !dueDate) return;
