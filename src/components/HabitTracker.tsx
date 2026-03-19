@@ -352,10 +352,22 @@ const HabitTracker = () => {
               </button>
             </div>
             {showAddCategory && (
-              <div className="flex gap-2">
-                <input value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder={t("Название категории", "Category name")}
-                  className="flex-1 bg-secondary text-foreground text-sm rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
-                <button onClick={handleAddCategory} className="px-3 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">{t("Ок", "Ok")}</button>
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder={t("Название категории", "Category name")}
+                    className="flex-1 bg-secondary text-foreground text-sm rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+                  <button onClick={handleAddCategory} className="px-3 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">{t("Ок", "Ok")}</button>
+                </div>
+                <div>
+                  <label className="text-[10px] text-muted-foreground mb-1 block">{t("Цвет категории", "Category color")}</label>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {["#10b981","#3b82f6","#8b5cf6","#f59e0b","#ef4444","#ec4899","#14b8a6","#f97316","#6366f1","#84cc16","#06b6d4","#e11d48"].map((c) => (
+                      <button key={c} onClick={() => setNewCategoryColor(c)}
+                        className={`w-7 h-7 rounded-full border-2 transition-all ${newCategoryColor === c ? "border-foreground scale-110" : "border-transparent"}`}
+                        style={{ backgroundColor: c }} />
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
             <button onClick={handleAdd} className="w-full py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground">{t("Добавить", "Add")}</button>
