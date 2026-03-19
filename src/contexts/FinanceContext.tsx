@@ -49,6 +49,7 @@ export interface MonthlyExpense {
 export interface HabitCategory {
   id: string;
   name: string;
+  color?: string;
 }
 
 export interface Habit {
@@ -150,7 +151,7 @@ interface FinanceContextType {
   allocation: { forRecurring: number; forDebts: number; forGoals: number; dailyTotal: number; recommendedDebtPayment: number; dailyDebtPayment: number; dailyGoalPayment: number };
   habits: Habit[];
   habitCategories: HabitCategory[];
-  addHabitCategory: (name: string) => void;
+  addHabitCategory: (name: string, color?: string) => void;
   removeHabitCategory: (id: string) => void;
   addHabit: (h: Omit<Habit, "id" | "completedDates">) => void;
   removeHabit: (id: string) => void;
@@ -464,8 +465,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const removeRecurringExpense = (id: string) => setRecurringExpenses((prev) => prev.filter((e) => e.id !== id));
 
   // === HABIT CATEGORIES (localStorage) ===
-  const addHabitCategory = (name: string) => {
-    setHabitCategories((prev) => [...prev, { id: Date.now().toString(), name }]);
+  const addHabitCategory = (name: string, color?: string) => {
+    setHabitCategories((prev) => [...prev, { id: Date.now().toString(), name, color: color || "hsl(var(--primary))" }]);
   };
   const removeHabitCategory = (id: string) => setHabitCategories((prev) => prev.filter((c) => c.id !== id));
 
