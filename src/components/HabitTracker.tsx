@@ -122,16 +122,31 @@ const HabitTracker = () => {
   const totalHabits = habits.length;
   const filteredHabits = filterCat === "all" ? habits : habits.filter((h) => h.categoryId === filterCat);
 
-  // Chart data for completion stats
+  // Chart data - per category with user-chosen colors
   const chartData = useMemo(() => {
     if (totalHabits === 0) return [];
-    const done = completedOnDate;
-    const notDone = totalHabits - done;
-    return [
-      { name: t("Выполнено", "Done"), value: done, fill: "hsl(160, 84%, 39%)" },
-      { name: t("Осталось", "Remaining"), value: notDone, fill: "hsl(220, 12%, 20%)" },
-    ];
-  }, [completedOnDate, totalHabits, t]);
+    const completedHabits = habits.filter((h) => h.completedDates.includes(selectedDate));
+    const categoryMap = new Map<string, { name: string; value: number; fill: string }>();
+    
+    completedHabits.forEach((h) => {
+      const cat = habitCategories.find((c) => c.id === h.categoryId);
+      const key = cat?.id || "none";
+      const name = cat?.name || t("Без категории", "No category");
+      const color = cat?.color || "hsl(160, 84%, 39%)";
+      if (categoryMap.has(key)) {
+        categoryMap.get(key)!.value += 1;
+      } else {
+        categoryMap.set(key, { name, value: 1, fill: color });
+      }
+    });
+    
+    const result = [...categoryMap.values()];
+    const notDone = totalHabits - completedOnDate;
+    if (notDone > 0) {
+      result.push({ name: t("Осталось", "Remaining"), value: notDone, fill: "hsl(220, 12%, 20%)" });
+    }
+    return result;
+  }, [completedOnDate, totalHabits, habits, habitCategories, selectedDate, t]);
 
   // Weekly stats
   const weeklyStats = useMemo(() => {
