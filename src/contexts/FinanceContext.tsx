@@ -465,8 +465,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const removeRecurringExpense = (id: string) => setRecurringExpenses((prev) => prev.filter((e) => e.id !== id));
 
   // === HABIT CATEGORIES (localStorage) ===
-  const addHabitCategory = (name: string) => {
-    setHabitCategories((prev) => [...prev, { id: Date.now().toString(), name }]);
+  const addHabitCategory = (name: string, color?: string) => {
+    setHabitCategories((prev) => [...prev, { id: Date.now().toString(), name, color: color || "hsl(var(--primary))" }]);
   };
   const removeHabitCategory = (id: string) => setHabitCategories((prev) => prev.filter((c) => c.id !== id));
 

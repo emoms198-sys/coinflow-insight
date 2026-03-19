@@ -384,6 +384,7 @@ const HabitTracker = () => {
         <div className="flex flex-wrap gap-1.5">
           {habitCategories.map((cat) => (
             <div key={cat.id} className="flex items-center gap-1 bg-secondary px-2 py-1 rounded-lg text-[10px] text-muted-foreground">
+              {cat.color && <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />}
               {cat.name}
               <button onClick={() => removeHabitCategory(cat.id)} className="hover:text-expense"><X size={10} /></button>
             </div>
