@@ -151,7 +151,7 @@ interface FinanceContextType {
   allocation: { forRecurring: number; forDebts: number; forGoals: number; dailyTotal: number; recommendedDebtPayment: number; dailyDebtPayment: number; dailyGoalPayment: number };
   habits: Habit[];
   habitCategories: HabitCategory[];
-  addHabitCategory: (name: string) => void;
+  addHabitCategory: (name: string, color?: string) => void;
   removeHabitCategory: (id: string) => void;
   addHabit: (h: Omit<Habit, "id" | "completedDates">) => void;
   removeHabit: (id: string) => void;
