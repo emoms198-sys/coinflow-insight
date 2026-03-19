@@ -49,6 +49,7 @@ export interface MonthlyExpense {
 export interface HabitCategory {
   id: string;
   name: string;
+  color?: string;
 }
 
 export interface Habit {
