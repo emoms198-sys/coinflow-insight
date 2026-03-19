@@ -23,6 +23,7 @@ const HabitTracker = () => {
   const [monthDays, setMonthDays] = useState("");
   const [repeatCount, setRepeatCount] = useState("1");
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryColor, setNewCategoryColor] = useState("#10b981");
   const [filterCat, setFilterCat] = useState<string>("all");
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [notificationEnabled, setNotificationEnabled] = useState(true);
