@@ -107,8 +107,8 @@ const HabitTracker = () => {
 
   const handleAddCategory = () => {
     if (!newCategoryName.trim()) return;
-    addHabitCategory(newCategoryName.trim());
-    setNewCategoryName(""); setShowAddCategory(false);
+    addHabitCategory(newCategoryName.trim(), newCategoryColor);
+    setNewCategoryName(""); setNewCategoryColor("#10b981"); setShowAddCategory(false);
   };
 
   const toggleWeekday = (d: number) => setWeekdays((prev) => prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]);
