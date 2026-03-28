@@ -1,4 +1,4 @@
-import { LayoutDashboard, Zap, BookA, BookOpen } from "lucide-react";
+import { LayoutDashboard, Zap, BookA, BookOpen, Bot } from "lucide-react";
 import { motion } from "framer-motion";
 import { useFinance, Screen } from "@/contexts/FinanceContext";
 
