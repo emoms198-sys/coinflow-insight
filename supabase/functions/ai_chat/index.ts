@@ -26,18 +26,18 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+    const DEEPSEEK_API_KEY = Deno.env.get("DEEPSEEK_API_KEY");
+    if (!DEEPSEEK_API_KEY) {
+      throw new Error("DEEPSEEK_API_KEY is not configured");
     }
 
-    // Get last 10 messages for context
+    // Get last 5 messages for context
     const { data: history } = await supabase
       .from("chat_messages")
       .select("role, content")
       .eq("user_id", user_id)
       .order("created_at", { ascending: false })
-      .limit(10);
+      .limit(5);
 
     const messages = [
       {
@@ -51,15 +51,17 @@ serve(async (req) => {
       { role: "user", content: message },
     ];
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "deepseek-chat",
         messages,
+        temperature: 0.7,
+        max_tokens: 500,
       }),
     });
 
@@ -77,8 +79,8 @@ serve(async (req) => {
         );
       }
       const errText = await response.text();
-      console.error("AI gateway error:", response.status, errText);
-      throw new Error("AI gateway error");
+      console.error("DeepSeek API error:", response.status, errText);
+      throw new Error("DeepSeek API error");
     }
 
     const data = await response.json();
