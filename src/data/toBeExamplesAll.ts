@@ -2,14 +2,6 @@
 // Each word gets 5 forms: Present, Past, Future, Question, Negative
 
 export interface ToBeExample {
-  present: string; presentRu: string;
-  past: string; pastRu: string;
-  future: string; futureRu: string;
-  question: string; questionRu: string;
-  negative: string; negativeRu: string;
-}
-
-export const TO_BE_EXAMPLES_ALL: Record<string, ToBeExample> = {
   "new": { present: "This phone is new.", presentRu: "Этот телефон новый.", past: "The car was new.", pastRu: "Машина была новой.", future: "The building will be new.", futureRu: "Здание будет новым.", question: "Is this shirt new?", questionRu: "Эта рубашка новая?", negative: "This idea is not new.", negativeRu: "Эта идея не новая." },
   "case": { present: "The case is closed.", presentRu: "Дело закрыто.", past: "The case was difficult.", pastRu: "Дело было трудным.", future: "The case will be resolved.", futureRu: "Дело будет решено.", question: "Is the case serious?", questionRu: "Дело серьёзное?", negative: "The case is not urgent.", negativeRu: "Дело не срочное." },
   "return": { present: "I am back from the trip.", presentRu: "Я вернулся из поездки.", past: "She was back by evening.", pastRu: "Она вернулась к вечеру.", future: "He will be back soon.", futureRu: "Он скоро вернётся.", question: "Are you back?", questionRu: "Ты вернулся?", negative: "She is not back yet.", negativeRu: "Она ещё не вернулась." },
