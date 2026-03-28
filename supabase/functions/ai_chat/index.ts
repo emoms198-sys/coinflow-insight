@@ -26,9 +26,9 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const DEEPSEEK_API_KEY = Deno.env.get("DEEPSEEK_API_KEY");
-    if (!DEEPSEEK_API_KEY) {
-      throw new Error("DEEPSEEK_API_KEY is not configured");
+    const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
+    if (!OPENROUTER_API_KEY) {
+      throw new Error("OPENROUTER_API_KEY is not configured");
     }
 
     // Get last 5 messages for context
@@ -51,14 +51,14 @@ serve(async (req) => {
       { role: "user", content: message },
     ];
 
-    const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "deepseek-chat",
+        model: "deepseek/deepseek-chat",
         messages,
         temperature: 0.7,
         max_tokens: 500,
@@ -67,31 +67,29 @@ serve(async (req) => {
 
     if (!response.ok) {
       const errText = await response.text();
-      console.error("DeepSeek API error:", response.status, errText);
+      console.error("OpenRouter API error:", response.status, errText);
 
       if (response.status === 401) {
         return new Response(
-          JSON.stringify({ error: "Неверный DeepSeek API key." }),
+          JSON.stringify({ error: "Неверный OpenRouter API key." }),
           { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-
       if (response.status === 402) {
         return new Response(
-          JSON.stringify({ error: "У аккаунта DeepSeek закончился баланс или недоступен доступ к API." }),
+          JSON.stringify({ error: "Недостаточно средств на аккаунте OpenRouter." }),
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-
       if (response.status === 429) {
         return new Response(
-          JSON.stringify({ error: "DeepSeek временно ограничил запросы, попробуй через минуту." }),
+          JSON.stringify({ error: "Слишком много запросов, попробуй через минуту." }),
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
       return new Response(
-        JSON.stringify({ error: `DeepSeek API error (${response.status})` }),
+        JSON.stringify({ error: `OpenRouter API error (${response.status})` }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
