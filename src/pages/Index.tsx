@@ -6,6 +6,7 @@ import Dashboard from "@/components/Dashboard";
 import HabitTracker from "@/components/HabitTracker";
 import EnglishWords from "@/components/EnglishWords";
 import Diary from "@/components/Diary";
+import AiChat from "@/components/AiChat";
 
 const screens: Record<Screen, React.FC> = {
   dashboard: Dashboard,
@@ -16,6 +17,7 @@ const screens: Record<Screen, React.FC> = {
   ),
   english: EnglishWords,
   diary: Diary,
+  ai_chat: AiChat,
 };
 
 const Index = () => {
