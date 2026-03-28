@@ -1,0 +1,199 @@
+import { useState, useEffect, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useFinance } from "@/contexts/FinanceContext";
+import { Send, Bot, User, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { motion, AnimatePresence } from "framer-motion";
+import ReactMarkdown from "react-markdown";
+
+interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
+
+const AiChat = () => {
+  const { t } = useFinance();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) setUserId(data.user.id);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    const loadHistory = async () => {
+      const { data } = await supabase
+        .from("chat_messages")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: true })
+        .limit(50);
+      if (data) setMessages(data as ChatMessage[]);
+    };
+    loadHistory();
+  }, [userId]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const sendMessage = async () => {
+    if (!input.trim() || !userId || loading) return;
+    const text = input.trim();
+    setInput("");
+    setLoading(true);
+
+    // Optimistic user message
+    const tempId = crypto.randomUUID();
+    setMessages((prev) => [
+      ...prev,
+      { id: tempId, role: "user", content: text, created_at: new Date().toISOString() },
+    ]);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("ai_chat", {
+        body: { user_id: userId, message: text },
+      });
+
+      if (error) throw error;
+
+      const reply = data?.reply || "Ошибка получения ответа";
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: reply,
+          created_at: new Date().toISOString(),
+        },
+      ]);
+    } catch (e) {
+      console.error(e);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: t("Произошла ошибка. Попробуй позже.", "An error occurred. Try again later."),
+          created_at: new Date().toISOString(),
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  return (
+    <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)]">
+      <div className="flex items-center gap-2 mb-4">
+        <Bot className="w-6 h-6 text-primary" />
+        <h1 className="text-xl font-bold text-foreground">
+          {t("AI Ассистент", "AI Assistant")}
+        </h1>
+      </div>
+
+      <ScrollArea className="flex-1 pr-2 -mr-2">
+        <div className="space-y-3 pb-2">
+          {messages.length === 0 && (
+            <div className="text-center text-muted-foreground text-sm mt-16">
+              {t(
+                "Привет! Я AI-ассистент Cube 👋\nСпроси меня о финансах, привычках, английском или дневнике.",
+                "Hi! I'm the Cube AI assistant 👋\nAsk me about finances, habits, English, or diary."
+              )}
+            </div>
+          )}
+          <AnimatePresence initial={false}>
+            {messages.map((msg) => (
+              <motion.div
+                key={msg.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+              >
+                {msg.role === "assistant" && (
+                  <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
+                    <Bot className="w-4 h-4 text-primary" />
+                  </div>
+                )}
+                <div
+                  className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                    msg.role === "user"
+                      ? "bg-primary text-primary-foreground rounded-br-md"
+                      : "bg-muted text-foreground rounded-bl-md"
+                  }`}
+                >
+                  {msg.role === "assistant" ? (
+                    <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:m-0">
+                      <ReactMarkdown>{msg.content}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    msg.content
+                  )}
+                </div>
+                {msg.role === "user" && (
+                  <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center shrink-0 mt-1">
+                    <User className="w-4 h-4 text-primary-foreground" />
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </AnimatePresence>
+          {loading && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="flex gap-2 items-center"
+            >
+              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
+                <Bot className="w-4 h-4 text-primary" />
+              </div>
+              <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3">
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              </div>
+            </motion.div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+      </ScrollArea>
+
+      <div className="flex gap-2 mt-3">
+        <Input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={t("Напиши сообщение...", "Type a message...")}
+          disabled={loading}
+          className="rounded-full"
+        />
+        <Button
+          size="icon"
+          onClick={sendMessage}
+          disabled={!input.trim() || loading}
+          className="rounded-full shrink-0"
+        >
+          <Send className="w-4 h-4" />
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+export default AiChat;
