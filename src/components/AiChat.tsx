@@ -174,23 +174,25 @@ const AiChat = () => {
         </div>
       </ScrollArea>
 
-      <div className="flex gap-2 mt-3">
-        <Input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={t("Напиши сообщение...", "Type a message...")}
-          disabled={loading}
-          className="rounded-full"
-        />
-        <Button
-          size="icon"
-          onClick={sendMessage}
-          disabled={!input.trim() || loading}
-          className="rounded-full shrink-0"
-        >
-          <Send className="w-4 h-4" />
-        </Button>
+      <div className="fixed bottom-16 left-0 right-0 z-40 px-4 pb-3 pt-2 bg-background/95 backdrop-blur-sm">
+        <div className="max-w-md mx-auto flex gap-2">
+          <Input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={t("Напиши сообщение...", "Type a message...")}
+            disabled={loading}
+            className="rounded-full"
+          />
+          <Button
+            size="icon"
+            onClick={sendMessage}
+            disabled={!input.trim() || loading}
+            className="rounded-full shrink-0"
+          >
+            <Send className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );
