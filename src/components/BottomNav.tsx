@@ -10,9 +10,9 @@ interface BottomNavProps {
 const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementType }[] = [
   { id: "dashboard", labelRu: "Главная", labelEn: "Home", icon: LayoutDashboard },
   { id: "habits", labelRu: "Привычки", labelEn: "Habits", icon: Zap },
+  { id: "ai_chat", labelRu: "AI Чат", labelEn: "AI Chat", icon: Bot },
   { id: "english", labelRu: "English", labelEn: "English", icon: BookA },
   { id: "diary", labelRu: "Дневник", labelEn: "Diary", icon: BookOpen },
-  { id: "ai_chat", labelRu: "AI Чат", labelEn: "AI Chat", icon: Bot },
 ];
 
 const BottomNav = ({ active, onChange }: BottomNavProps) => {
