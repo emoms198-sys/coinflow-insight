@@ -14,7 +14,6 @@ const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementT
   { id: "english", labelRu: "English", labelEn: "English", icon: BookA },
   { id: "diary", labelRu: "Дневник", labelEn: "Diary", icon: BookOpen },
 ];
-];
 
 const BottomNav = ({ active, onChange }: BottomNavProps) => {
   const { t, hiddenScreens } = useFinance();
