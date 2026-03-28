@@ -25,6 +25,7 @@ const screenOptions: { id: Screen; labelRu: string; labelEn: string }[] = [
   { id: "habits", labelRu: "Привычки", labelEn: "Habits" },
   { id: "english", labelRu: "English", labelEn: "English" },
   { id: "diary", labelRu: "Дневник", labelEn: "Diary" },
+  { id: "ai_chat", labelRu: "AI Чат", labelEn: "AI Chat" },
 ];
 
 const themeOptions: { value: AppTheme; labelRu: string; labelEn: string; color: string }[] = [

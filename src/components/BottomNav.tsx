@@ -1,4 +1,4 @@
-import { LayoutDashboard, Zap, BookA, BookOpen } from "lucide-react";
+import { LayoutDashboard, Zap, BookA, BookOpen, Bot } from "lucide-react";
 import { motion } from "framer-motion";
 import { useFinance, Screen } from "@/contexts/FinanceContext";
 
@@ -12,6 +12,7 @@ const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementT
   { id: "habits", labelRu: "Привычки", labelEn: "Habits", icon: Zap },
   { id: "english", labelRu: "English", labelEn: "English", icon: BookA },
   { id: "diary", labelRu: "Дневник", labelEn: "Diary", icon: BookOpen },
+  { id: "ai_chat", labelRu: "AI Чат", labelEn: "AI Chat", icon: Bot },
 ];
 
 const BottomNav = ({ active, onChange }: BottomNavProps) => {

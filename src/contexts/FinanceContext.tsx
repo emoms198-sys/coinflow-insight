@@ -115,7 +115,7 @@ function saveJSON(key: string, value: unknown) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
-export type Screen = "dashboard" | "habits" | "english" | "diary";
+export type Screen = "dashboard" | "habits" | "english" | "diary" | "ai_chat";
 
 interface FinanceContextType {
   transactions: Transaction[];
