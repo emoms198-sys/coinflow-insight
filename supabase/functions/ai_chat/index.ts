@@ -66,21 +66,34 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
-      if (response.status === 429) {
+      const errText = await response.text();
+      console.error("DeepSeek API error:", response.status, errText);
+
+      if (response.status === 401) {
         return new Response(
-          JSON.stringify({ error: "Слишком много запросов, попробуй через минуту." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          JSON.stringify({ error: "Неверный DeepSeek API key." }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+
       if (response.status === 402) {
         return new Response(
-          JSON.stringify({ error: "Кредиты AI исчерпаны." }),
+          JSON.stringify({ error: "У аккаунта DeepSeek закончился баланс или недоступен доступ к API." }),
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      const errText = await response.text();
-      console.error("DeepSeek API error:", response.status, errText);
-      throw new Error("DeepSeek API error");
+
+      if (response.status === 429) {
+        return new Response(
+          JSON.stringify({ error: "DeepSeek временно ограничил запросы, попробуй через минуту." }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ error: `DeepSeek API error (${response.status})` }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const data = await response.json();
