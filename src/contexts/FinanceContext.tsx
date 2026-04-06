@@ -179,6 +179,11 @@ interface FinanceContextType {
   toggleScreenVisibility: (screen: Screen) => void;
   theme: AppTheme;
   setTheme: (t: AppTheme) => void;
+  selectedMonth: number;
+  selectedYear: number;
+  setSelectedMonth: (m: number) => void;
+  setSelectedYear: (y: number) => void;
+  isCurrentMonth: boolean;
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
