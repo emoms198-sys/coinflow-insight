@@ -71,6 +71,23 @@ const DebtManager = () => {
   const hasDebts = totalDebt > 0;
   const hasGoals = goals.length > 0;
 
+  const handlePayDebt = (debtId: string, amount: number, isLessThanRecommended?: boolean) => {
+    const debt = debts.find(d => d.id === debtId);
+    if (!debt) return;
+    const newPaid = Math.min(debt.totalAmount, debt.paidAmount + amount);
+    const willBeFullyPaid = newPaid >= debt.totalAmount;
+    
+    payDebt(debtId, amount);
+    
+    if (willBeFullyPaid) {
+      toast.success(t("🎉 Долг полностью погашен! Поздравляю!", "🎉 Debt fully paid! Congratulations!"));
+    } else if (isLessThanRecommended) {
+      toast.success(t("Ты отложил меньше, но это лучше, чем ничего!", "You saved less, but it's better than nothing!"));
+    } else {
+      toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Hero card */}
