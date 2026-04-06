@@ -235,6 +235,48 @@ const DebtManager = () => {
         );
       })}
 
+      {/* Paid debts history */}
+      {paidDebts.length > 0 && (
+        <div className="space-y-2">
+          <button
+            onClick={() => setShowPaidDebts(!showPaidDebts)}
+            className="w-full card-glass p-3 flex items-center justify-between text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <CheckCircle2 size={16} className="text-income" />
+              {t(`Погашенные долги (${paidDebts.length})`, `Paid Debts (${paidDebts.length})`)}
+            </span>
+            {showPaidDebts ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+          <AnimatePresence>
+            {showPaidDebts && paidDebts.map((debt) => (
+              <motion.div
+                key={debt.id}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="card-glass p-3 space-y-2 border border-income/20"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 size={16} className="text-income" />
+                    <p className="text-sm font-semibold text-foreground">{debt.title}</p>
+                  </div>
+                  <button onClick={() => removeDebt(debt.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
+                </div>
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{t("Сумма", "Amount")}: {currency}{fmt(debt.totalAmount)}</span>
+                  <span className="text-income font-semibold">{t("✅ Погашен", "✅ Paid")}</span>
+                </div>
+                <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+                  <div className="h-full bg-income rounded-full" style={{ width: "100%" }} />
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
+
       {/* Goal list with inline recommendations */}
       {goals.map((goal) => {
         const remaining = goal.targetAmount - goal.savedAmount;
