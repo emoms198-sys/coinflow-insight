@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins, Edit3 } from "lucide-react";
+import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins, Edit3, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 
