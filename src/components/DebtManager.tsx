@@ -215,12 +215,7 @@ const DebtManager = () => {
                         onClick={() => {
                           const val = Number(customDebtAmount);
                           if (val <= 0) return;
-                          payDebt(debt.id, val);
-                          if (val < recommended) {
-                            toast.success(t("Ты отложил меньше, но это лучше, чем ничего!", "You saved less, but it's better than nothing!"));
-                          } else {
-                            toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
-                          }
+                          handlePayDebt(debt.id, val, val < recommended);
                           setCustomDebtId(null);
                           setCustomDebtAmount("");
                         }}
