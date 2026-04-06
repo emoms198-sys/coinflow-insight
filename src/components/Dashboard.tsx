@@ -18,6 +18,7 @@ const Dashboard = () => {
     dailyAverage, allocation, currency, t, fmt,
     expensesByCategory, monthlyBalanceData, healthScore,
     transactions, debts, categoryLabels,
+    selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
   } = useFinance();
   const [showSettings, setShowSettings] = useState(false);
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
