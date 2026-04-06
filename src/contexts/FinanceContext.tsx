@@ -610,15 +610,16 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // === COMPUTED ===
   const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
+  const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
+  const [selectedYear, setSelectedYear] = useState(now.getFullYear());
+  const isCurrentMonth = selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
 
   const monthlyTxs = useMemo(
     () => transactions.filter((t) => {
       const d = new Date(t.date);
-      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+      return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
     }),
-    [transactions, currentMonth, currentYear]
+    [transactions, selectedMonth, selectedYear]
   );
 
   const monthlyIncome = useMemo(() => monthlyTxs.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0), [monthlyTxs]);
