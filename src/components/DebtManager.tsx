@@ -185,10 +185,7 @@ const DebtManager = () => {
               <div className="pt-1 space-y-1.5">
                 <div className="flex gap-2">
                   <button
-                    onClick={() => {
-                      payDebt(debt.id, recommended);
-                      toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
-                    }}
+                    onClick={() => handlePayDebt(debt.id, recommended)}
                     className="flex-1 py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
                   >
                     {t(`Отложил ${currency}${recommended.toFixed(0)}`, `Saved ${currency}${recommended.toFixed(0)}`)}
