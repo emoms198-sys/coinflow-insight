@@ -627,10 +627,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const savings = monthlyIncome - monthlyExpenses;
   const savingsPercentage = monthlyIncome > 0 ? (savings / monthlyIncome) * 100 : 0;
 
-  const dayOfMonth = now.getDate();
+  const dayOfMonth = isCurrentMonth ? now.getDate() : new Date(selectedYear, selectedMonth + 1, 0).getDate();
+  const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
   const dailyAverage = dayOfMonth > 0 ? monthlyExpenses / dayOfMonth : 0;
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-  const remainingBudget = monthlyIncome - monthlyExpenses - dailyAverage * (daysInMonth - dayOfMonth);
+  const remainingBudget = isCurrentMonth
+    ? monthlyIncome - monthlyExpenses - dailyAverage * (daysInMonth - dayOfMonth)
+    : monthlyIncome - monthlyExpenses;
   const projectedSavings3m = savings * 3;
 
   const allocation = useMemo(() => {
