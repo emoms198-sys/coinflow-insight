@@ -22,7 +22,10 @@ const DebtManager = () => {
   const [editTitle, setEditTitle] = useState("");
   const [editAmount, setEditAmount] = useState("");
   const [editDueDate, setEditDueDate] = useState("");
+  const [showPaidDebts, setShowPaidDebts] = useState(false);
 
+  const activeDebts = debts.filter(d => d.paidAmount < d.totalAmount);
+  const paidDebts = debts.filter(d => d.paidAmount >= d.totalAmount && d.totalAmount > 0);
   const handleAdd = () => {
     if (!title.trim() || !amount || Number(amount) <= 0 || !dueDate) return;
     addDebt(title.trim(), Number(amount), dueDate);
