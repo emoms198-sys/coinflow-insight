@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins, Edit3 } from "lucide-react";
+import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins, Edit3, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 
@@ -22,7 +22,10 @@ const DebtManager = () => {
   const [editTitle, setEditTitle] = useState("");
   const [editAmount, setEditAmount] = useState("");
   const [editDueDate, setEditDueDate] = useState("");
+  const [showPaidDebts, setShowPaidDebts] = useState(false);
 
+  const activeDebts = debts.filter(d => d.paidAmount < d.totalAmount);
+  const paidDebts = debts.filter(d => d.paidAmount >= d.totalAmount && d.totalAmount > 0);
   const handleAdd = () => {
     if (!title.trim() || !amount || Number(amount) <= 0 || !dueDate) return;
     addDebt(title.trim(), Number(amount), dueDate);
@@ -68,6 +71,23 @@ const DebtManager = () => {
   const hasDebts = totalDebt > 0;
   const hasGoals = goals.length > 0;
 
+  const handlePayDebt = (debtId: string, amount: number, isLessThanRecommended?: boolean) => {
+    const debt = debts.find(d => d.id === debtId);
+    if (!debt) return;
+    const newPaid = Math.min(debt.totalAmount, debt.paidAmount + amount);
+    const willBeFullyPaid = newPaid >= debt.totalAmount;
+    
+    payDebt(debtId, amount);
+    
+    if (willBeFullyPaid) {
+      toast.success(t("🎉 Долг полностью погашен! Поздравляю!", "🎉 Debt fully paid! Congratulations!"));
+    } else if (isLessThanRecommended) {
+      toast.success(t("Ты отложил меньше, но это лучше, чем ничего!", "You saved less, but it's better than nothing!"));
+    } else {
+      toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Hero card */}
@@ -110,7 +130,7 @@ const DebtManager = () => {
       </motion.div>
 
       {/* Debt list with inline recommendations */}
-      {debts.map((debt) => {
+      {activeDebts.map((debt) => {
         const remaining = debt.totalAmount - debt.paidAmount;
         const progress = debt.totalAmount > 0 ? (debt.paidAmount / debt.totalAmount) * 100 : 0;
         const daysLeft = debt.dueDate ? getDaysLeft(debt.dueDate) : null;
@@ -165,10 +185,7 @@ const DebtManager = () => {
               <div className="pt-1 space-y-1.5">
                 <div className="flex gap-2">
                   <button
-                    onClick={() => {
-                      payDebt(debt.id, recommended);
-                      toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
-                    }}
+                    onClick={() => handlePayDebt(debt.id, recommended)}
                     className="flex-1 py-2 rounded-xl text-xs font-semibold bg-income/10 text-income"
                   >
                     {t(`Отложил ${currency}${recommended.toFixed(0)}`, `Saved ${currency}${recommended.toFixed(0)}`)}
@@ -198,12 +215,7 @@ const DebtManager = () => {
                         onClick={() => {
                           const val = Number(customDebtAmount);
                           if (val <= 0) return;
-                          payDebt(debt.id, val);
-                          if (val < recommended) {
-                            toast.success(t("Ты отложил меньше, но это лучше, чем ничего!", "You saved less, but it's better than nothing!"));
-                          } else {
-                            toast.success(t("Отлично! Платёж записан!", "Great! Payment recorded!"));
-                          }
+                          handlePayDebt(debt.id, val, val < recommended);
                           setCustomDebtId(null);
                           setCustomDebtAmount("");
                         }}
@@ -222,6 +234,48 @@ const DebtManager = () => {
           </motion.div>
         );
       })}
+
+      {/* Paid debts history */}
+      {paidDebts.length > 0 && (
+        <div className="space-y-2">
+          <button
+            onClick={() => setShowPaidDebts(!showPaidDebts)}
+            className="w-full card-glass p-3 flex items-center justify-between text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <CheckCircle2 size={16} className="text-income" />
+              {t(`Погашенные долги (${paidDebts.length})`, `Paid Debts (${paidDebts.length})`)}
+            </span>
+            {showPaidDebts ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+          <AnimatePresence>
+            {showPaidDebts && paidDebts.map((debt) => (
+              <motion.div
+                key={debt.id}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="card-glass p-3 space-y-2 border border-income/20"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 size={16} className="text-income" />
+                    <p className="text-sm font-semibold text-foreground">{debt.title}</p>
+                  </div>
+                  <button onClick={() => removeDebt(debt.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
+                </div>
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{t("Сумма", "Amount")}: {currency}{fmt(debt.totalAmount)}</span>
+                  <span className="text-income font-semibold">{t("✅ Погашен", "✅ Paid")}</span>
+                </div>
+                <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+                  <div className="h-full bg-income rounded-full" style={{ width: "100%" }} />
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
 
       {/* Goal list with inline recommendations */}
       {goals.map((goal) => {
