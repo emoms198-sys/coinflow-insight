@@ -179,6 +179,11 @@ interface FinanceContextType {
   toggleScreenVisibility: (screen: Screen) => void;
   theme: AppTheme;
   setTheme: (t: AppTheme) => void;
+  selectedMonth: number;
+  selectedYear: number;
+  setSelectedMonth: (m: number) => void;
+  setSelectedYear: (y: number) => void;
+  isCurrentMonth: boolean;
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
@@ -605,15 +610,16 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // === COMPUTED ===
   const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
+  const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
+  const [selectedYear, setSelectedYear] = useState(now.getFullYear());
+  const isCurrentMonth = selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
 
   const monthlyTxs = useMemo(
     () => transactions.filter((t) => {
       const d = new Date(t.date);
-      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+      return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
     }),
-    [transactions, currentMonth, currentYear]
+    [transactions, selectedMonth, selectedYear]
   );
 
   const monthlyIncome = useMemo(() => monthlyTxs.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0), [monthlyTxs]);
@@ -621,10 +627,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const savings = monthlyIncome - monthlyExpenses;
   const savingsPercentage = monthlyIncome > 0 ? (savings / monthlyIncome) * 100 : 0;
 
-  const dayOfMonth = now.getDate();
+  const dayOfMonth = isCurrentMonth ? now.getDate() : new Date(selectedYear, selectedMonth + 1, 0).getDate();
+  const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
   const dailyAverage = dayOfMonth > 0 ? monthlyExpenses / dayOfMonth : 0;
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-  const remainingBudget = monthlyIncome - monthlyExpenses - dailyAverage * (daysInMonth - dayOfMonth);
+  const remainingBudget = isCurrentMonth
+    ? monthlyIncome - monthlyExpenses - dailyAverage * (daysInMonth - dayOfMonth)
+    : monthlyIncome - monthlyExpenses;
   const projectedSavings3m = savings * 3;
 
   const allocation = useMemo(() => {
@@ -727,6 +735,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       fmt: (n: number) => Math.round(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }),
       hiddenScreens, toggleScreenVisibility,
       theme, setTheme,
+      selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
     }}>
       {children}
     </FinanceContext.Provider>

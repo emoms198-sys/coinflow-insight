@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins, Trophy, Download } from "lucide-react";
+import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins, Trophy, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import Achievements from "./Achievements";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
@@ -18,6 +18,7 @@ const Dashboard = () => {
     dailyAverage, allocation, currency, t, fmt,
     expensesByCategory, monthlyBalanceData, healthScore,
     transactions, debts, categoryLabels,
+    selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
   } = useFinance();
   const [showSettings, setShowSettings] = useState(false);
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
@@ -45,6 +46,57 @@ const Dashboard = () => {
             <SettingsIcon size={20} />
           </button>
         </div>
+      </div>
+
+      {/* Month Selector */}
+      <div className="flex items-center justify-between card-glass p-3 rounded-2xl">
+        <button
+          onClick={() => {
+            if (selectedMonth === 0) {
+              setSelectedMonth(11);
+              setSelectedYear(selectedYear - 1);
+            } else {
+              setSelectedMonth(selectedMonth - 1);
+            }
+          }}
+          className="p-1.5 rounded-xl bg-secondary text-muted-foreground hover:text-foreground"
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <div className="text-center">
+          <p className="text-sm font-bold text-foreground capitalize">
+            {new Date(selectedYear, selectedMonth).toLocaleDateString(
+              t("ru-RU", "en-US"),
+              { month: "long", year: "numeric" }
+            )}
+          </p>
+          {!isCurrentMonth && (
+            <button
+              onClick={() => {
+                const now = new Date();
+                setSelectedMonth(now.getMonth());
+                setSelectedYear(now.getFullYear());
+              }}
+              className="text-[10px] text-primary font-semibold mt-0.5"
+            >
+              {t("← Текущий месяц", "← Current month")}
+            </button>
+          )}
+        </div>
+        <button
+          onClick={() => {
+            if (isCurrentMonth) return;
+            if (selectedMonth === 11) {
+              setSelectedMonth(0);
+              setSelectedYear(selectedYear + 1);
+            } else {
+              setSelectedMonth(selectedMonth + 1);
+            }
+          }}
+          className={`p-1.5 rounded-xl bg-secondary ${isCurrentMonth ? "text-muted-foreground/30 cursor-not-allowed" : "text-muted-foreground hover:text-foreground"}`}
+        >
+          <ChevronRight size={18} />
+        </button>
       </div>
 
       {/* Debts & Goals Section */}
