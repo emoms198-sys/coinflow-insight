@@ -735,6 +735,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       fmt: (n: number) => Math.round(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }),
       hiddenScreens, toggleScreenVisibility,
       theme, setTheme,
+      selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
     }}>
       {children}
     </FinanceContext.Provider>
