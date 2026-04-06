@@ -130,7 +130,7 @@ const DebtManager = () => {
       </motion.div>
 
       {/* Debt list with inline recommendations */}
-      {debts.map((debt) => {
+      {activeDebts.map((debt) => {
         const remaining = debt.totalAmount - debt.paidAmount;
         const progress = debt.totalAmount > 0 ? (debt.paidAmount / debt.totalAmount) * 100 : 0;
         const daysLeft = debt.dueDate ? getDaysLeft(debt.dueDate) : null;
