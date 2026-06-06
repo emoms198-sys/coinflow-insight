@@ -116,6 +116,13 @@ const Diary = () => {
             <CheckSquare size={14} />
             {t("Задача", "Task")}
           </button>
+          <button
+            onClick={() => setEntryType("mindmap")}
+            className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${entryType === "mindmap" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
+          >
+            <Brain size={14} />
+            {t("Mind-карта", "Mind Map")}
+          </button>
         </div>
 
         <textarea
