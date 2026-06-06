@@ -60,6 +60,16 @@ const Diary = () => {
   const currentPage = Math.min(page, totalPages - 1);
   const pageEntries = filtered.slice(currentPage * ENTRIES_PER_PAGE, (currentPage + 1) * ENTRIES_PER_PAGE);
 
+  if (mindMapNote) {
+    return (
+      <MindMap
+        noteId={mindMapNote.id}
+        noteText={mindMapNote.text}
+        onBack={() => setMindMapNote(null)}
+      />
+    );
+  }
+
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-5">
       <div className="flex items-center justify-between">
