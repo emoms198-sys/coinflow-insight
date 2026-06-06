@@ -128,7 +128,7 @@ const Diary = () => {
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={entryType === "note" ? t("Напишите свои мысли...", "Write your thoughts...") : t("Каждая строка = отдельная задача\nНапример:\nКупить продукты\nПозвонить маме\nОплатить счёт", "Each line = separate task\nE.g.:\nBuy groceries\nCall mom\nPay bills")}
+          placeholder={entryType === "note" ? t("Напишите свои мысли...", "Write your thoughts...") : entryType === "mindmap" ? t("Название центральной идеи...", "Central idea title...") : t("Каждая строка = отдельная задача\nНапример:\nКупить продукты\nПозвонить маме\nОплатить счёт", "Each line = separate task\nE.g.:\nBuy groceries\nCall mom\nPay bills")}
           rows={3}
           className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary resize-none"
         />
