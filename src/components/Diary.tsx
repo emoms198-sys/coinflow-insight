@@ -194,9 +194,20 @@ const Diary = () => {
               </div>
             </div>
           ) : (
-            <p className={`text-sm text-secondary-foreground leading-relaxed whitespace-pre-wrap ${entry.entryType === "task" && entry.completed ? "line-through opacity-50" : ""}`}>
-              {entry.text}
-            </p>
+            <>
+              <p className={`text-sm text-secondary-foreground leading-relaxed whitespace-pre-wrap ${entry.entryType === "task" && entry.completed ? "line-through opacity-50" : ""}`}>
+                {entry.text}
+              </p>
+              {entry.entryType === "note" && (
+                <button
+                  onClick={() => setMindMapNote({ id: entry.id, text: entry.text })}
+                  className="mt-3 w-full py-2 rounded-xl text-xs font-semibold bg-primary/15 text-primary hover:bg-primary/25 flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Brain size={14} />
+                  🧠 {t("Создать Mind-карту", "Create Mind Map")}
+                </button>
+              )}
+            </>
           )}
         </motion.div>
       ))}
