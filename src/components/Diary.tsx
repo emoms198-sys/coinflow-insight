@@ -15,19 +15,23 @@ const Diary = () => {
   const [text, setText] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
-  const [entryType, setEntryType] = useState<"note" | "task">("note");
+  const [entryType, setEntryType] = useState<"note" | "task" | "mindmap">("note");
   const [filter, setFilter] = useState<DiaryFilter>("all");
   const [page, setPage] = useState(0);
   const [mindMapNote, setMindMapNote] = useState<{ id: string; text: string } | null>(null);
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (!text.trim()) return;
     if (entryType === "task") {
-      // Split by newlines - each non-empty line becomes a separate task
       const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
       lines.forEach(line => addDiaryEntry(line, "task"));
+    } else if (entryType === "mindmap") {
+      const entry = await addDiaryEntry(text.trim(), "note");
+      if (entry) {
+        setMindMapNote({ id: entry.id, text: entry.text });
+      }
     } else {
-      addDiaryEntry(text.trim(), entryType);
+      addDiaryEntry(text.trim(), "note");
     }
     setText("");
     setPage(0);
@@ -112,12 +116,19 @@ const Diary = () => {
             <CheckSquare size={14} />
             {t("Задача", "Task")}
           </button>
+          <button
+            onClick={() => setEntryType("mindmap")}
+            className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${entryType === "mindmap" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
+          >
+            <Brain size={14} />
+            {t("Mind-карта", "Mind Map")}
+          </button>
         </div>
 
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={entryType === "note" ? t("Напишите свои мысли...", "Write your thoughts...") : t("Каждая строка = отдельная задача\nНапример:\nКупить продукты\nПозвонить маме\nОплатить счёт", "Each line = separate task\nE.g.:\nBuy groceries\nCall mom\nPay bills")}
+          placeholder={entryType === "note" ? t("Напишите свои мысли...", "Write your thoughts...") : entryType === "mindmap" ? t("Название центральной идеи...", "Central idea title...") : t("Каждая строка = отдельная задача\nНапример:\nКупить продукты\nПозвонить маме\nОплатить счёт", "Each line = separate task\nE.g.:\nBuy groceries\nCall mom\nPay bills")}
           rows={3}
           className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary resize-none"
         />
@@ -208,15 +219,6 @@ const Diary = () => {
               <p className={`text-sm text-secondary-foreground leading-relaxed whitespace-pre-wrap ${entry.entryType === "task" && entry.completed ? "line-through opacity-50" : ""}`}>
                 {entry.text}
               </p>
-              {entry.entryType === "note" && (
-                <button
-                  onClick={() => setMindMapNote({ id: entry.id, text: entry.text })}
-                  className="mt-3 w-full py-2 rounded-xl text-xs font-semibold bg-primary/15 text-primary hover:bg-primary/25 flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Brain size={14} />
-                  🧠 {t("Создать Mind-карту", "Create Mind Map")}
-                </button>
-              )}
             </>
           )}
         </motion.div>

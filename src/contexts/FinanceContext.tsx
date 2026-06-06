@@ -157,7 +157,7 @@ interface FinanceContextType {
   removeHabit: (id: string) => void;
   toggleHabit: (id: string) => string | null;
   diaryEntries: DiaryEntry[];
-  addDiaryEntry: (text: string, entryType?: "note" | "task") => void;
+  addDiaryEntry: (text: string, entryType?: "note" | "task") => Promise<{ id: string; text: string } | undefined>;
   removeDiaryEntry: (id: string) => void;
   updateDiaryEntry: (id: string, text: string) => void;
   toggleDiaryTask: (id: string) => void;
@@ -552,11 +552,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       completed: false,
     } as any).select().single();
     if (data && !error) {
-      setDiaryEntries((prev) => [
-        { id: data.id, text: data.content, date: data.created_at, entryType: ((data as any).entry_type || "note") as "note" | "task", completed: (data as any).completed || false },
-        ...prev,
-      ]);
+      const entry = { id: data.id, text: data.content, date: data.created_at, entryType: ((data as any).entry_type || "note") as "note" | "task", completed: (data as any).completed || false };
+      setDiaryEntries((prev) => [entry, ...prev]);
+      return { id: entry.id, text: entry.text };
     }
+    return undefined;
   };
 
   const removeDiaryEntry = async (id: string) => {
