@@ -18,6 +18,7 @@ const Diary = () => {
   const [entryType, setEntryType] = useState<"note" | "task">("note");
   const [filter, setFilter] = useState<DiaryFilter>("all");
   const [page, setPage] = useState(0);
+  const [mindMapNote, setMindMapNote] = useState<{ id: string; text: string } | null>(null);
 
   const handleAdd = () => {
     if (!text.trim()) return;
