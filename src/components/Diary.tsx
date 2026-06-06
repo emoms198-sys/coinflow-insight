@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Trash2, BookOpen, Edit3, Save, X, ChevronLeft, ChevronRight, CheckSquare, FileText, ListFilter, Download } from "lucide-react";
+import { Plus, Trash2, BookOpen, Edit3, Save, X, ChevronLeft, ChevronRight, CheckSquare, FileText, ListFilter, Download, Brain } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { Checkbox } from "@/components/ui/checkbox";
 import { downloadCsv } from "@/lib/csvExport";
+import MindMap from "./MindMap";
 
 const ENTRIES_PER_PAGE = 7;
 
@@ -17,6 +18,7 @@ const Diary = () => {
   const [entryType, setEntryType] = useState<"note" | "task">("note");
   const [filter, setFilter] = useState<DiaryFilter>("all");
   const [page, setPage] = useState(0);
+  const [mindMapNote, setMindMapNote] = useState<{ id: string; text: string } | null>(null);
 
   const handleAdd = () => {
     if (!text.trim()) return;
@@ -57,6 +59,16 @@ const Diary = () => {
   const totalPages = Math.max(1, Math.ceil(filtered.length / ENTRIES_PER_PAGE));
   const currentPage = Math.min(page, totalPages - 1);
   const pageEntries = filtered.slice(currentPage * ENTRIES_PER_PAGE, (currentPage + 1) * ENTRIES_PER_PAGE);
+
+  if (mindMapNote) {
+    return (
+      <MindMap
+        noteId={mindMapNote.id}
+        noteText={mindMapNote.text}
+        onBack={() => setMindMapNote(null)}
+      />
+    );
+  }
 
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-5">
@@ -192,9 +204,20 @@ const Diary = () => {
               </div>
             </div>
           ) : (
-            <p className={`text-sm text-secondary-foreground leading-relaxed whitespace-pre-wrap ${entry.entryType === "task" && entry.completed ? "line-through opacity-50" : ""}`}>
-              {entry.text}
-            </p>
+            <>
+              <p className={`text-sm text-secondary-foreground leading-relaxed whitespace-pre-wrap ${entry.entryType === "task" && entry.completed ? "line-through opacity-50" : ""}`}>
+                {entry.text}
+              </p>
+              {entry.entryType === "note" && (
+                <button
+                  onClick={() => setMindMapNote({ id: entry.id, text: entry.text })}
+                  className="mt-3 w-full py-2 rounded-xl text-xs font-semibold bg-primary/15 text-primary hover:bg-primary/25 flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Brain size={14} />
+                  🧠 {t("Создать Mind-карту", "Create Mind Map")}
+                </button>
+              )}
+            </>
           )}
         </motion.div>
       ))}

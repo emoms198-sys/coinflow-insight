@@ -227,6 +227,63 @@ export type Database = {
         }
         Relationships: []
       }
+      mind_map_nodes: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_root: boolean
+          note_id: string | null
+          parent_id: string | null
+          position_x: number
+          position_y: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_root?: boolean
+          note_id?: string | null
+          parent_id?: string | null
+          position_x?: number
+          position_y?: number
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_root?: boolean
+          note_id?: string | null
+          parent_id?: string | null
+          position_x?: number
+          position_y?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mind_map_nodes_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "diary_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mind_map_nodes_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "mind_map_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           amount: number
