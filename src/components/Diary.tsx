@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Trash2, BookOpen, Edit3, Save, X, ChevronLeft, ChevronRight, CheckSquare, FileText, ListFilter, Download } from "lucide-react";
+import { Plus, Trash2, BookOpen, Edit3, Save, X, ChevronLeft, ChevronRight, CheckSquare, FileText, ListFilter, Download, Brain } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { Checkbox } from "@/components/ui/checkbox";
 import { downloadCsv } from "@/lib/csvExport";
+import MindMap from "./MindMap";
 
 const ENTRIES_PER_PAGE = 7;
 
