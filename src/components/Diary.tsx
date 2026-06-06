@@ -20,14 +20,18 @@ const Diary = () => {
   const [page, setPage] = useState(0);
   const [mindMapNote, setMindMapNote] = useState<{ id: string; text: string } | null>(null);
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (!text.trim()) return;
     if (entryType === "task") {
-      // Split by newlines - each non-empty line becomes a separate task
       const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
       lines.forEach(line => addDiaryEntry(line, "task"));
+    } else if (entryType === "mindmap") {
+      const entry = await addDiaryEntry(text.trim(), "note");
+      if (entry) {
+        setMindMapNote({ id: entry.id, text: entry.text });
+      }
     } else {
-      addDiaryEntry(text.trim(), entryType);
+      addDiaryEntry(text.trim(), "note");
     }
     setText("");
     setPage(0);
