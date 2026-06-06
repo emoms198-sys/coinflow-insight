@@ -15,7 +15,7 @@ const Diary = () => {
   const [text, setText] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
-  const [entryType, setEntryType] = useState<"note" | "task">("note");
+  const [entryType, setEntryType] = useState<"note" | "task" | "mindmap">("note");
   const [filter, setFilter] = useState<DiaryFilter>("all");
   const [page, setPage] = useState(0);
   const [mindMapNote, setMindMapNote] = useState<{ id: string; text: string } | null>(null);
