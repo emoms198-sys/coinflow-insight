@@ -157,7 +157,7 @@ interface FinanceContextType {
   removeHabit: (id: string) => void;
   toggleHabit: (id: string) => string | null;
   diaryEntries: DiaryEntry[];
-  addDiaryEntry: (text: string, entryType?: "note" | "task") => void;
+  addDiaryEntry: (text: string, entryType?: "note" | "task") => Promise<{ id: string; text: string } | undefined>;
   removeDiaryEntry: (id: string) => void;
   updateDiaryEntry: (id: string, text: string) => void;
   toggleDiaryTask: (id: string) => void;
