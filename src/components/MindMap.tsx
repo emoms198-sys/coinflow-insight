@@ -20,6 +20,7 @@ interface Node {
   position_x: number;
   position_y: number;
   is_root: boolean;
+  color: string;
   view_zoom?: number;
   view_offset_x?: number;
   view_offset_y?: number;
@@ -29,6 +30,21 @@ const NODE_W = 150;
 const NODE_H = 64;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 2.5;
+
+type ColorKey = "green" | "blue" | "red" | "yellow" | "purple" | "orange" | "gray";
+const COLOR_PALETTE: { key: ColorKey; hue: number; sat: number; light: number; labelRu: string; labelEn: string; hint: string }[] = [
+  { key: "green", hue: 142, sat: 71, light: 45, labelRu: "Зеленый", labelEn: "Green", hint: "развитие" },
+  { key: "blue", hue: 217, sat: 91, light: 60, labelRu: "Синий", labelEn: "Blue", hint: "работа" },
+  { key: "red", hue: 0, sat: 84, light: 60, labelRu: "Красный", labelEn: "Red", hint: "срочно" },
+  { key: "yellow", hue: 45, sat: 93, light: 55, labelRu: "Желтый", labelEn: "Yellow", hint: "идеи" },
+  { key: "purple", hue: 271, sat: 76, light: 60, labelRu: "Фиолетовый", labelEn: "Purple", hint: "финансы" },
+  { key: "orange", hue: 25, sat: 95, light: 55, labelRu: "Оранжевый", labelEn: "Orange", hint: "личное" },
+  { key: "gray", hue: 220, sat: 9, light: 55, labelRu: "Серый", labelEn: "Gray", hint: "прочее" },
+];
+const colorHsl = (key: string, alpha = 1) => {
+  const c = COLOR_PALETTE.find((p) => p.key === key) || COLOR_PALETTE[0];
+  return `hsla(${c.hue}, ${c.sat}%, ${c.light}%, ${alpha})`;
+};
 
 const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
   const { t } = useFinance();
