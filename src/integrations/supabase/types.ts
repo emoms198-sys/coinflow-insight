@@ -229,6 +229,7 @@ export type Database = {
       }
       mind_map_nodes: {
         Row: {
+          color: string
           created_at: string
           description: string
           id: string
@@ -245,6 +246,7 @@ export type Database = {
           view_zoom: number
         }
         Insert: {
+          color?: string
           created_at?: string
           description?: string
           id?: string
@@ -261,6 +263,7 @@ export type Database = {
           view_zoom?: number
         }
         Update: {
+          color?: string
           created_at?: string
           description?: string
           id?: string
