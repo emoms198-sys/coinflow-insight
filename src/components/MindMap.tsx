@@ -395,15 +395,19 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
             const left = node.position_x - NODE_W / 2;
             const top = node.position_y - NODE_H / 2;
             const isEditing = editingId === node.id;
+            const nodeColor = node.color || "green";
+            const bg = colorHsl(nodeColor, node.is_root ? 1 : 0.18);
+            const border = colorHsl(nodeColor, node.is_root ? 1 : 0.8);
             return (
               <div
                 key={node.id}
-                className={`absolute rounded-2xl shadow-lg border ${
-                  node.is_root
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-card text-card-foreground border-border"
-                }`}
-                style={{ left, top, width: NODE_W, minHeight: NODE_H }}
+                className="absolute rounded-2xl shadow-lg border-2"
+                style={{
+                  left, top, width: NODE_W, minHeight: NODE_H,
+                  backgroundColor: bg,
+                  borderColor: border,
+                  color: node.is_root ? "#fff" : "hsl(var(--foreground))",
+                }}
               >
                 <div
                   onPointerDown={(e) => onNodePointerDown(e, node)}
