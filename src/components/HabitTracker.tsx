@@ -196,6 +196,23 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
         </div>
       </div>
 
+      {/* English module entry */}
+      {onOpenEnglish && (
+        <button
+          onClick={onOpenEnglish}
+          className="w-full card-glass p-4 flex items-center justify-between hover:bg-secondary/40 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center text-xl">🇬🇧</div>
+            <div className="text-left">
+              <p className="text-sm font-bold text-foreground">{t("Английский", "English")}</p>
+              <p className="text-xs text-muted-foreground">{t("Слова, грамматика, озвучка", "Words, grammar, audio")}</p>
+            </div>
+          </div>
+          <ChevronRightIcon size={18} className="text-muted-foreground" />
+        </button>
+      )}
+
       {/* Daily Quote */}
       <DailyQuote />
 
