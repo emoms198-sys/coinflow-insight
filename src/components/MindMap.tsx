@@ -160,6 +160,14 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
     setEditingId(null); setEditText("");
   };
 
+  const setNodeColor = async (id: string, color: ColorKey) => {
+    setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, color } : n)));
+    const { error } = await supabase.from("mind_map_nodes").update({ color }).eq("id", id);
+    if (error) toast.error(error.message);
+  };
+
+  const [colorPickerId, setColorPickerId] = useState<string | null>(null);
+
   // Node drag
   const onNodePointerDown = (e: React.PointerEvent, node: Node) => {
     if (editingId === node.id) return;
