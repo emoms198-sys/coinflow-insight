@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { ArrowLeft, Plus, Trash2, Edit3, Check, X, Brain, Crosshair, ZoomIn, ZoomOut, Save } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Edit3, Check, X, Brain, Crosshair, ZoomIn, ZoomOut, Save, Palette } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
