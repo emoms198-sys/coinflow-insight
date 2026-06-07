@@ -240,6 +240,9 @@ export type Database = {
           title: string
           updated_at: string
           user_id: string
+          view_offset_x: number
+          view_offset_y: number
+          view_zoom: number
         }
         Insert: {
           created_at?: string
@@ -253,6 +256,9 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id: string
+          view_offset_x?: number
+          view_offset_y?: number
+          view_zoom?: number
         }
         Update: {
           created_at?: string
@@ -266,6 +272,9 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id?: string
+          view_offset_x?: number
+          view_offset_y?: number
+          view_zoom?: number
         }
         Relationships: [
           {
