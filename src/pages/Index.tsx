@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FinanceProvider, Screen } from "@/contexts/FinanceContext";
+import { ArrowLeft } from "lucide-react";
+import { FinanceProvider, Screen, useFinance } from "@/contexts/FinanceContext";
 import BottomNav from "@/components/BottomNav";
 import Dashboard from "@/components/Dashboard";
 import HabitTracker from "@/components/HabitTracker";
@@ -8,37 +9,66 @@ import EnglishWords from "@/components/EnglishWords";
 import Diary from "@/components/Diary";
 import AiChat from "@/components/AiChat";
 
-const screens: Record<Screen, React.FC> = {
-  dashboard: Dashboard,
-  habits: () => (
-    <div className="px-5 pt-12 pb-24 max-w-md mx-auto">
-      <HabitTracker />
-    </div>
-  ),
-  english: EnglishWords,
-  diary: Diary,
-  ai_chat: AiChat,
-};
-
-const Index = () => {
+const IndexInner = () => {
   const [active, setActive] = useState<Screen>("dashboard");
+  const { t } = useFinance();
 
-  const ActiveScreen = screens[active];
+  const renderScreen = () => {
+    switch (active) {
+      case "dashboard":
+        return <Dashboard />;
+      case "habits":
+        return (
+          <div className="px-5 pt-12 pb-24 max-w-md mx-auto">
+            <HabitTracker onOpenEnglish={() => setActive("english")} />
+          </div>
+        );
+      case "english":
+        return (
+          <div className="relative">
+            <div className="fixed top-0 left-0 right-0 z-40 max-w-md mx-auto bg-background/95 backdrop-blur-xl border-b border-border px-4 py-3 flex items-center gap-2">
+              <button
+                onClick={() => setActive("habits")}
+                className="flex items-center gap-2 text-foreground"
+              >
+                <ArrowLeft size={18} />
+                <span className="text-sm font-medium">{t("Назад", "Back")}</span>
+              </button>
+            </div>
+            <div className="pt-12">
+              <EnglishWords />
+            </div>
+          </div>
+        );
+      case "diary":
+        return <Diary />;
+      case "ai_chat":
+        return <AiChat />;
+    }
+  };
 
   return (
-    <FinanceProvider>
-      <div className="min-h-screen bg-background max-w-md mx-auto relative overflow-x-hidden">
-        <AnimatePresence mode="wait">
-          <motion.div key={active}
-            initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }}>
-            <ActiveScreen />
-          </motion.div>
-        </AnimatePresence>
-        <BottomNav active={active} onChange={setActive} />
-      </div>
-    </FinanceProvider>
+    <div className="min-h-screen bg-background max-w-md mx-auto relative overflow-x-hidden">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={active}
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.2 }}
+        >
+          {renderScreen()}
+        </motion.div>
+      </AnimatePresence>
+      <BottomNav active={active} onChange={setActive} />
+    </div>
   );
 };
+
+const Index = () => (
+  <FinanceProvider>
+    <IndexInner />
+  </FinanceProvider>
+);
 
 export default Index;
