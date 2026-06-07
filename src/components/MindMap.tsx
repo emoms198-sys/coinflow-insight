@@ -443,20 +443,43 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
                     </>
                   ) : (
                     <>
-                      <button onClick={() => addChild(node)} className="p-1 rounded-md bg-primary/20 hover:bg-primary/30" title={t("Добавить ветку", "Add branch")}>
+                      <button onClick={() => addChild(node)} className="p-1 rounded-md bg-black/20 hover:bg-black/30" title={t("Добавить ветку", "Add branch")}>
                         <Plus size={12} />
                       </button>
-                      <button onClick={() => { setEditingId(node.id); setEditText(node.title); }} className="p-1 rounded-md bg-secondary hover:bg-secondary/70" title={t("Переименовать", "Rename")}>
+                      <button onClick={() => { setEditingId(node.id); setEditText(node.title); }} className="p-1 rounded-md bg-black/20 hover:bg-black/30" title={t("Переименовать", "Rename")}>
                         <Edit3 size={12} />
                       </button>
+                      <button onClick={() => setColorPickerId(colorPickerId === node.id ? null : node.id)} className="p-1 rounded-md bg-black/20 hover:bg-black/30" title={t("Цвет", "Color")}>
+                        <Palette size={12} />
+                      </button>
                       {!node.is_root && (
-                        <button onClick={() => deleteNode(node)} className="p-1 rounded-md bg-destructive/20 hover:bg-destructive/30 text-destructive" title={t("Удалить", "Delete")}>
+                        <button onClick={() => deleteNode(node)} className="p-1 rounded-md bg-destructive/30 hover:bg-destructive/40" title={t("Удалить", "Delete")}>
                           <Trash2 size={12} />
                         </button>
                       )}
                     </>
                   )}
                 </div>
+                {colorPickerId === node.id && (
+                  <div
+                    className="absolute left-1/2 -translate-x-1/2 mt-1 z-10 p-2 rounded-xl border bg-card shadow-xl flex flex-wrap gap-1.5"
+                    style={{ top: "100%", width: NODE_W + 20, borderColor: "hsl(var(--border))" }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    {COLOR_PALETTE.map((c) => (
+                      <button
+                        key={c.key}
+                        onClick={() => { setNodeColor(node.id, c.key); setColorPickerId(null); }}
+                        title={`${t(c.labelRu, c.labelEn)} — ${c.hint}`}
+                        className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
+                        style={{
+                          backgroundColor: colorHsl(c.key, 1),
+                          borderColor: nodeColor === c.key ? "hsl(var(--foreground))" : "transparent",
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
