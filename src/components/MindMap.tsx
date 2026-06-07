@@ -128,6 +128,7 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
         user_id: uid, note_id: noteId, parent_id: parent.id,
         title: t("Новая ветка", "New branch"), description: "",
         position_x: px, position_y: py, is_root: false,
+        color: parent.color || "green",
       }).select().single();
     if (error) { toast.error(error.message); return; }
     setNodes((prev) => [...prev, data as Node]);
