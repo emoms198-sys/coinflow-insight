@@ -385,7 +385,7 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
                   key={`l-${n.id}`}
                   x1={5000 + p.position_x} y1={5000 + p.position_y}
                   x2={5000 + n.position_x} y2={5000 + n.position_y}
-                  stroke="hsl(var(--primary))" strokeWidth={2} strokeOpacity={0.6}
+                  stroke={colorHsl(n.color || "green", 0.7)} strokeWidth={2.5}
                 />
               );
             })}
