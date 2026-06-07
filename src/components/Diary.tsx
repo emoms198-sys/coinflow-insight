@@ -185,6 +185,15 @@ const Diary = () => {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {entry.entryType === "note" && editingId !== entry.id && (
+                <button
+                  onClick={() => setMindMapNote({ id: entry.id, text: entry.text })}
+                  className="text-muted-foreground hover:text-primary"
+                  title={t("Открыть Mind-карту", "Open Mind Map")}
+                >
+                  <Brain size={14} />
+                </button>
+              )}
               {editingId !== entry.id && (
                 <button onClick={() => startEdit(entry.id, entry.text)} className="text-muted-foreground hover:text-primary">
                   <Edit3 size={14} />

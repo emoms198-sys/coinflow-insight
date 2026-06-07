@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { ArrowLeft, Plus, Trash2, Edit3, Check, X, Brain } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Edit3, Check, X, Brain, Crosshair, ZoomIn, ZoomOut, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
@@ -20,10 +20,15 @@ interface Node {
   position_x: number;
   position_y: number;
   is_root: boolean;
+  view_zoom?: number;
+  view_offset_x?: number;
+  view_offset_y?: number;
 }
 
-const NODE_W = 140;
-const NODE_H = 56;
+const NODE_W = 150;
+const NODE_H = 64;
+const MIN_ZOOM = 0.3;
+const MAX_ZOOM = 2.5;
 
 const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
   const { t } = useFinance();
@@ -31,8 +36,17 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
-  const draggingRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
+
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+
+  const draggingNodeRef = useRef<{ id: string; startClientX: number; startClientY: number; startX: number; startY: number } | null>(null);
+  const panningRef = useRef<{ startClientX: number; startClientY: number; startPanX: number; startPanY: number } | null>(null);
+  const pinchRef = useRef<{ startDist: number; startZoom: number; centerX: number; centerY: number; startPanX: number; startPanY: number } | null>(null);
+  const activePointers = useRef<Map<number, { x: number; y: number }>>(new Map());
+
   const canvasRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
 
   const fetchNodes = useCallback(async () => {
     const { data, error } = await supabase
@@ -40,13 +54,8 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
       .select("*")
       .eq("note_id", noteId)
       .order("created_at", { ascending: true });
-    if (error) {
-      toast.error(error.message);
-      setLoading(false);
-      return;
-    }
+    if (error) { toast.error(error.message); setLoading(false); return; }
     if (!data || data.length === 0) {
-      // create root node
       const { data: userData } = await supabase.auth.getUser();
       const uid = userData.user?.id;
       if (!uid) { setLoading(false); return; }
@@ -54,59 +63,62 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
       const { data: inserted, error: insErr } = await supabase
         .from("mind_map_nodes")
         .insert({
-          user_id: uid,
-          note_id: noteId,
-          parent_id: null,
-          title,
-          description: noteText,
-          position_x: 0,
-          position_y: 0,
-          is_root: true,
+          user_id: uid, note_id: noteId, parent_id: null,
+          title, description: noteText,
+          position_x: 0, position_y: 0, is_root: true,
         })
-        .select()
-        .single();
+        .select().single();
       if (insErr) { toast.error(insErr.message); setLoading(false); return; }
       setNodes([inserted as Node]);
     } else {
       setNodes(data as Node[]);
+      const root = (data as Node[]).find((n) => n.is_root);
+      if (root) {
+        if (root.view_zoom) setZoom(root.view_zoom);
+        if (root.view_offset_x !== undefined || root.view_offset_y !== undefined) {
+          setPan({ x: root.view_offset_x ?? 0, y: root.view_offset_y ?? 0 });
+        }
+      }
     }
     setLoading(false);
   }, [noteId, noteText]);
 
   useEffect(() => { fetchNodes(); }, [fetchNodes]);
 
+  useEffect(() => {
+    const update = () => {
+      if (canvasRef.current) {
+        const r = canvasRef.current.getBoundingClientRect();
+        setSize({ w: r.width, h: r.height });
+      }
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
   const addChild = async (parent: Node) => {
     const { data: userData } = await supabase.auth.getUser();
     const uid = userData.user?.id;
     if (!uid) return;
     const siblings = nodes.filter((n) => n.parent_id === parent.id).length;
-    const angle = (siblings * 60 - 60) * (Math.PI / 180);
-    const radius = 180;
+    const angle = (siblings * 50 - 45) * (Math.PI / 180);
+    const radius = 200;
     const px = parent.position_x + Math.cos(angle) * radius;
-    const py = parent.position_y + Math.sin(angle) * radius + 80;
+    const py = parent.position_y + Math.sin(angle) * radius + 60;
     const { data, error } = await supabase
       .from("mind_map_nodes")
       .insert({
-        user_id: uid,
-        note_id: noteId,
-        parent_id: parent.id,
-        title: t("Новая ветка", "New branch"),
-        description: "",
-        position_x: px,
-        position_y: py,
-        is_root: false,
-      })
-      .select()
-      .single();
+        user_id: uid, note_id: noteId, parent_id: parent.id,
+        title: t("Новая ветка", "New branch"), description: "",
+        position_x: px, position_y: py, is_root: false,
+      }).select().single();
     if (error) { toast.error(error.message); return; }
     setNodes((prev) => [...prev, data as Node]);
   };
 
   const deleteNode = async (node: Node) => {
     if (node.is_root) { toast.error(t("Нельзя удалить корневой узел", "Can't delete root node")); return; }
-    const { error } = await supabase.from("mind_map_nodes").delete().eq("id", node.id);
-    if (error) { toast.error(error.message); return; }
-    // also remove descendants from local state
     const toRemove = new Set<string>([node.id]);
     let changed = true;
     while (changed) {
@@ -117,6 +129,9 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
         }
       }
     }
+    const ids = Array.from(toRemove);
+    const { error } = await supabase.from("mind_map_nodes").delete().in("id", ids);
+    if (error) { toast.error(error.message); return; }
     setNodes((prev) => prev.filter((n) => !toRemove.has(n.id)));
   };
 
@@ -125,76 +140,197 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
     const { error } = await supabase.from("mind_map_nodes").update({ title }).eq("id", id);
     if (error) { toast.error(error.message); return; }
     setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, title } : n)));
-    setEditingId(null);
-    setEditText("");
+    setEditingId(null); setEditText("");
   };
 
-  const onPointerDown = (e: React.PointerEvent, node: Node) => {
+  // Node drag
+  const onNodePointerDown = (e: React.PointerEvent, node: Node) => {
     if (editingId === node.id) return;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    draggingRef.current = {
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    draggingNodeRef.current = {
       id: node.id,
-      offsetX: e.clientX - node.position_x,
-      offsetY: e.clientY - node.position_y,
+      startClientX: e.clientX, startClientY: e.clientY,
+      startX: node.position_x, startY: node.position_y,
     };
   };
 
-  const onPointerMove = (e: React.PointerEvent) => {
-    const d = draggingRef.current;
+  const onNodePointerMove = (e: React.PointerEvent) => {
+    const d = draggingNodeRef.current;
     if (!d) return;
-    const nx = e.clientX - d.offsetX;
-    const ny = e.clientY - d.offsetY;
-    setNodes((prev) => prev.map((n) => (n.id === d.id ? { ...n, position_x: nx, position_y: ny } : n)));
+    const dx = (e.clientX - d.startClientX) / zoom;
+    const dy = (e.clientY - d.startClientY) / zoom;
+    setNodes((prev) => prev.map((n) => (n.id === d.id ? { ...n, position_x: d.startX + dx, position_y: d.startY + dy } : n)));
   };
 
-  const onPointerUp = async (e: React.PointerEvent) => {
-    const d = draggingRef.current;
-    draggingRef.current = null;
+  const onNodePointerUp = async (e: React.PointerEvent) => {
+    const d = draggingNodeRef.current;
+    draggingNodeRef.current = null;
     if (!d) return;
     const n = nodes.find((x) => x.id === d.id);
     if (!n) return;
-    await supabase
-      .from("mind_map_nodes")
+    await supabase.from("mind_map_nodes")
       .update({ position_x: n.position_x, position_y: n.position_y })
       .eq("id", n.id);
   };
 
-  // Center origin: compute canvas center for rendering offset
-  const [center, setCenter] = useState({ x: 0, y: 0 });
+  // Canvas pan + pinch
+  const onCanvasPointerDown = (e: React.PointerEvent) => {
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.current.size === 1) {
+      panningRef.current = {
+        startClientX: e.clientX, startClientY: e.clientY,
+        startPanX: pan.x, startPanY: pan.y,
+      };
+    } else if (activePointers.current.size === 2) {
+      panningRef.current = null;
+      const pts = Array.from(activePointers.current.values());
+      const dx = pts[0].x - pts[1].x;
+      const dy = pts[0].y - pts[1].y;
+      pinchRef.current = {
+        startDist: Math.hypot(dx, dy),
+        startZoom: zoom,
+        centerX: (pts[0].x + pts[1].x) / 2,
+        centerY: (pts[0].y + pts[1].y) / 2,
+        startPanX: pan.x, startPanY: pan.y,
+      };
+    }
+  };
+
+  const onCanvasPointerMove = (e: React.PointerEvent) => {
+    if (!activePointers.current.has(e.pointerId)) return;
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pinchRef.current && activePointers.current.size >= 2) {
+      const pts = Array.from(activePointers.current.values());
+      const dx = pts[0].x - pts[1].x;
+      const dy = pts[0].y - pts[1].y;
+      const dist = Math.hypot(dx, dy);
+      const ratio = dist / pinchRef.current.startDist;
+      let newZoom = pinchRef.current.startZoom * ratio;
+      newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+      // keep pinch center stable
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const cx = pinchRef.current.centerX - rect.left;
+      const cy = pinchRef.current.centerY - rect.top;
+      const scaleDelta = newZoom / pinchRef.current.startZoom;
+      const newPanX = cx - (cx - pinchRef.current.startPanX) * scaleDelta;
+      const newPanY = cy - (cy - pinchRef.current.startPanY) * scaleDelta;
+      setZoom(newZoom);
+      setPan({ x: newPanX, y: newPanY });
+      return;
+    }
+
+    if (panningRef.current) {
+      const p = panningRef.current;
+      setPan({ x: p.startPanX + (e.clientX - p.startClientX), y: p.startPanY + (e.clientY - p.startClientY) });
+    }
+  };
+
+  const onCanvasPointerUp = (e: React.PointerEvent) => {
+    activePointers.current.delete(e.pointerId);
+    if (activePointers.current.size < 2) pinchRef.current = null;
+    if (activePointers.current.size === 0) panningRef.current = null;
+  };
+
+  const onWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const delta = -e.deltaY * 0.0015;
+    let newZoom = zoom * (1 + delta);
+    newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    const scaleDelta = newZoom / zoom;
+    setPan({ x: cx - (cx - pan.x) * scaleDelta, y: cy - (cy - pan.y) * scaleDelta });
+    setZoom(newZoom);
+  };
+
+  const centerMap = () => {
+    if (nodes.length === 0 || !size.w) return;
+    const xs = nodes.map((n) => n.position_x);
+    const ys = nodes.map((n) => n.position_y);
+    const minX = Math.min(...xs) - NODE_W;
+    const maxX = Math.max(...xs) + NODE_W;
+    const minY = Math.min(...ys) - NODE_H;
+    const maxY = Math.max(...ys) + NODE_H;
+    const w = maxX - minX;
+    const h = maxY - minY;
+    const padding = 40;
+    const zx = (size.w - padding * 2) / w;
+    const zy = (size.h - padding * 2) / h;
+    const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(zx, zy, 1)));
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    setZoom(newZoom);
+    setPan({ x: size.w / 2 - cx * newZoom, y: size.h / 2 - cy * newZoom });
+  };
+
+  const zoomBy = (factor: number) => {
+    let newZoom = zoom * factor;
+    newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+    const cx = size.w / 2, cy = size.h / 2;
+    const scaleDelta = newZoom / zoom;
+    setPan({ x: cx - (cx - pan.x) * scaleDelta, y: cy - (cy - pan.y) * scaleDelta });
+    setZoom(newZoom);
+  };
+
+  const saveViewport = async () => {
+    const root = nodes.find((n) => n.is_root);
+    if (!root) return;
+    const { error } = await supabase.from("mind_map_nodes")
+      .update({ view_zoom: zoom, view_offset_x: pan.x, view_offset_y: pan.y })
+      .eq("id", root.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(t("Карта сохранена", "Map saved"));
+  };
+
+  // initial center once nodes & size ready
+  const centeredOnce = useRef(false);
   useEffect(() => {
-    const update = () => {
-      if (canvasRef.current) {
-        const r = canvasRef.current.getBoundingClientRect();
-        setCenter({ x: r.width / 2, y: r.height / 2 });
+    if (centeredOnce.current) return;
+    if (!loading && nodes.length > 0 && size.w > 0) {
+      centeredOnce.current = true;
+      const root = nodes.find((n) => n.is_root);
+      if (!root || (root.view_offset_x === 0 && root.view_offset_y === 0 && (root.view_zoom ?? 1) === 1)) {
+        // default: center root on screen
+        setPan({ x: size.w / 2, y: size.h / 2 });
       }
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
+    }
+  }, [loading, nodes, size]);
 
   return (
     <div className="fixed inset-0 z-50 bg-background flex flex-col">
-      <div className="px-5 pt-12 pb-3 flex items-center justify-between border-b border-border">
+      <div className="px-4 pt-12 pb-3 flex items-center justify-between border-b border-border">
         <button onClick={onBack} className="flex items-center gap-2 text-foreground">
           <ArrowLeft size={18} />
-          <span className="text-sm font-medium">{t("К заметке", "To note")}</span>
+          <span className="text-sm font-medium">{t("Назад", "Back")}</span>
         </button>
         <div className="flex items-center gap-2">
           <Brain size={18} className="text-primary" />
           <span className="text-sm font-bold">Mind Map</span>
         </div>
+        <button onClick={saveViewport} className="flex items-center gap-1 text-primary text-sm font-semibold">
+          <Save size={16} />
+          {t("Сохранить", "Save")}
+        </button>
       </div>
 
       <div
         ref={canvasRef}
-        className="relative flex-1 overflow-hidden touch-none"
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
+        className="relative flex-1 overflow-hidden touch-none select-none"
+        onPointerDown={onCanvasPointerDown}
+        onPointerMove={(e) => { onCanvasPointerMove(e); onNodePointerMove(e); }}
+        onPointerUp={(e) => { onCanvasPointerUp(e); onNodePointerUp(e); }}
+        onPointerCancel={(e) => { onCanvasPointerUp(e); onNodePointerUp(e); }}
+        onWheel={onWheel}
         style={{
-          backgroundImage:
-            "radial-gradient(circle, hsl(var(--border)) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
+          backgroundImage: "radial-gradient(circle, hsl(var(--border)) 1px, transparent 1px)",
+          backgroundSize: `${24 * zoom}px ${24 * zoom}px`,
+          backgroundPosition: `${pan.x}px ${pan.y}px`,
+          cursor: panningRef.current ? "grabbing" : "grab",
         }}
       >
         {loading && (
@@ -203,112 +339,116 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
           </div>
         )}
 
-        {/* SVG lines */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none">
-          {nodes.map((n) => {
-            if (!n.parent_id) return null;
-            const p = nodes.find((x) => x.id === n.parent_id);
-            if (!p) return null;
+        <div
+          className="absolute top-0 left-0"
+          style={{
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            transformOrigin: "0 0",
+            willChange: "transform",
+          }}
+        >
+          <svg
+            className="absolute pointer-events-none overflow-visible"
+            style={{ left: -5000, top: -5000, width: 10000, height: 10000 }}
+          >
+            {nodes.map((n) => {
+              if (!n.parent_id) return null;
+              const p = nodes.find((x) => x.id === n.parent_id);
+              if (!p) return null;
+              return (
+                <line
+                  key={`l-${n.id}`}
+                  x1={5000 + p.position_x} y1={5000 + p.position_y}
+                  x2={5000 + n.position_x} y2={5000 + n.position_y}
+                  stroke="hsl(var(--primary))" strokeWidth={2} strokeOpacity={0.6}
+                />
+              );
+            })}
+          </svg>
+
+          {nodes.map((node) => {
+            const left = node.position_x - NODE_W / 2;
+            const top = node.position_y - NODE_H / 2;
+            const isEditing = editingId === node.id;
             return (
-              <line
-                key={`l-${n.id}`}
-                x1={center.x + p.position_x}
-                y1={center.y + p.position_y}
-                x2={center.x + n.position_x}
-                y2={center.y + n.position_y}
-                stroke="hsl(var(--primary))"
-                strokeWidth={2}
-                strokeOpacity={0.5}
-              />
+              <div
+                key={node.id}
+                className={`absolute rounded-2xl shadow-lg border ${
+                  node.is_root
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-card-foreground border-border"
+                }`}
+                style={{ left, top, width: NODE_W, minHeight: NODE_H }}
+              >
+                <div
+                  onPointerDown={(e) => onNodePointerDown(e, node)}
+                  className="px-3 py-2 cursor-grab active:cursor-grabbing touch-none"
+                >
+                  {isEditing ? (
+                    <input
+                      autoFocus
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") saveTitle(node.id);
+                        if (e.key === "Escape") { setEditingId(null); setEditText(""); }
+                      }}
+                      className="w-full bg-transparent outline-none text-xs font-semibold"
+                    />
+                  ) : (
+                    <p className="text-xs font-semibold leading-tight break-words text-center">
+                      {node.title}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center justify-center gap-1 px-2 pb-1.5">
+                  {isEditing ? (
+                    <>
+                      <button onClick={() => saveTitle(node.id)} className="p-1 rounded-md bg-primary/20 hover:bg-primary/30">
+                        <Check size={12} />
+                      </button>
+                      <button onClick={() => { setEditingId(null); setEditText(""); }} className="p-1 rounded-md bg-secondary hover:bg-secondary/70">
+                        <X size={12} />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button onClick={() => addChild(node)} className="p-1 rounded-md bg-primary/20 hover:bg-primary/30" title={t("Добавить ветку", "Add branch")}>
+                        <Plus size={12} />
+                      </button>
+                      <button onClick={() => { setEditingId(node.id); setEditText(node.title); }} className="p-1 rounded-md bg-secondary hover:bg-secondary/70" title={t("Переименовать", "Rename")}>
+                        <Edit3 size={12} />
+                      </button>
+                      {!node.is_root && (
+                        <button onClick={() => deleteNode(node)} className="p-1 rounded-md bg-destructive/20 hover:bg-destructive/30 text-destructive" title={t("Удалить", "Delete")}>
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
             );
           })}
-        </svg>
+        </div>
 
-        {/* Nodes */}
-        {nodes.map((node) => {
-          const left = center.x + node.position_x - NODE_W / 2;
-          const top = center.y + node.position_y - NODE_H / 2;
-          const isEditing = editingId === node.id;
-          return (
-            <div
-              key={node.id}
-              className={`absolute rounded-2xl shadow-lg border select-none ${
-                node.is_root
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card text-card-foreground border-border"
-              }`}
-              style={{ left, top, width: NODE_W, minHeight: NODE_H }}
-            >
-              <div
-                onPointerDown={(e) => onPointerDown(e, node)}
-                className="px-3 py-2 cursor-grab active:cursor-grabbing"
-              >
-                {isEditing ? (
-                  <input
-                    autoFocus
-                    value={editText}
-                    onChange={(e) => setEditText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") saveTitle(node.id);
-                      if (e.key === "Escape") { setEditingId(null); setEditText(""); }
-                    }}
-                    className="w-full bg-transparent outline-none text-xs font-semibold"
-                  />
-                ) : (
-                  <p className="text-xs font-semibold leading-tight break-words text-center">
-                    {node.title}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center justify-center gap-1 px-2 pb-1.5">
-                {isEditing ? (
-                  <>
-                    <button
-                      onClick={() => saveTitle(node.id)}
-                      className="p-1 rounded-md bg-primary/20 hover:bg-primary/30"
-                      title={t("Сохранить", "Save")}
-                    >
-                      <Check size={12} />
-                    </button>
-                    <button
-                      onClick={() => { setEditingId(null); setEditText(""); }}
-                      className="p-1 rounded-md bg-secondary hover:bg-secondary/70"
-                      title={t("Отмена", "Cancel")}
-                    >
-                      <X size={12} />
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => addChild(node)}
-                      className="p-1 rounded-md bg-primary/20 hover:bg-primary/30"
-                      title={t("Добавить ветку", "Add branch")}
-                    >
-                      <Plus size={12} />
-                    </button>
-                    <button
-                      onClick={() => { setEditingId(node.id); setEditText(node.title); }}
-                      className="p-1 rounded-md bg-secondary hover:bg-secondary/70"
-                      title={t("Переименовать", "Rename")}
-                    >
-                      <Edit3 size={12} />
-                    </button>
-                    {!node.is_root && (
-                      <button
-                        onClick={() => deleteNode(node)}
-                        className="p-1 rounded-md bg-destructive/20 hover:bg-destructive/30 text-destructive"
-                        title={t("Удалить", "Delete")}
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {/* Floating controls */}
+        <div className="absolute bottom-4 right-4 flex flex-col gap-2">
+          <button onClick={() => zoomBy(1.2)} className="w-10 h-10 rounded-full bg-card border border-border shadow-lg flex items-center justify-center text-foreground hover:bg-secondary">
+            <ZoomIn size={16} />
+          </button>
+          <button onClick={() => zoomBy(1 / 1.2)} className="w-10 h-10 rounded-full bg-card border border-border shadow-lg flex items-center justify-center text-foreground hover:bg-secondary">
+            <ZoomOut size={16} />
+          </button>
+          <button onClick={centerMap} className="w-10 h-10 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center" title={t("Центрировать", "Center")}>
+            <Crosshair size={16} />
+          </button>
+        </div>
+
+        <div className="absolute bottom-4 left-4 px-2 py-1 rounded-md bg-card/80 border border-border text-[10px] text-muted-foreground">
+          {Math.round(zoom * 100)}%
+        </div>
       </div>
     </div>
   );
