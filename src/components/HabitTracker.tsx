@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight, Download, ChevronRight as ChevronRightIcon } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
@@ -10,7 +10,7 @@ import DailyQuote from "@/components/DailyQuote";
 const WEEKDAY_LABELS_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 const WEEKDAY_LABELS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-const HabitTracker = () => {
+const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
   const { habits, addHabit, removeHabit, toggleHabit, habitCategories, addHabitCategory, removeHabitCategory, t, language } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
   const [showAddCategory, setShowAddCategory] = useState(false);
@@ -195,6 +195,23 @@ const HabitTracker = () => {
           </div>
         </div>
       </div>
+
+      {/* English module entry */}
+      {onOpenEnglish && (
+        <button
+          onClick={onOpenEnglish}
+          className="w-full card-glass p-4 flex items-center justify-between hover:bg-secondary/40 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center text-xl">🇬🇧</div>
+            <div className="text-left">
+              <p className="text-sm font-bold text-foreground">{t("Английский", "English")}</p>
+              <p className="text-xs text-muted-foreground">{t("Слова, грамматика, озвучка", "Words, grammar, audio")}</p>
+            </div>
+          </div>
+          <ChevronRightIcon size={18} className="text-muted-foreground" />
+        </button>
+      )}
 
       {/* Daily Quote */}
       <DailyQuote />

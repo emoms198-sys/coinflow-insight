@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { ArrowLeft, Plus, Trash2, Edit3, Check, X, Brain, Crosshair, ZoomIn, ZoomOut, Save } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Edit3, Check, X, Brain, Crosshair, ZoomIn, ZoomOut, Save, Palette } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ interface Node {
   position_x: number;
   position_y: number;
   is_root: boolean;
+  color: string;
   view_zoom?: number;
   view_offset_x?: number;
   view_offset_y?: number;
@@ -29,6 +30,21 @@ const NODE_W = 150;
 const NODE_H = 64;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 2.5;
+
+type ColorKey = "green" | "blue" | "red" | "yellow" | "purple" | "orange" | "gray";
+const COLOR_PALETTE: { key: ColorKey; hue: number; sat: number; light: number; labelRu: string; labelEn: string; hint: string }[] = [
+  { key: "green", hue: 142, sat: 71, light: 45, labelRu: "Зеленый", labelEn: "Green", hint: "развитие" },
+  { key: "blue", hue: 217, sat: 91, light: 60, labelRu: "Синий", labelEn: "Blue", hint: "работа" },
+  { key: "red", hue: 0, sat: 84, light: 60, labelRu: "Красный", labelEn: "Red", hint: "срочно" },
+  { key: "yellow", hue: 45, sat: 93, light: 55, labelRu: "Желтый", labelEn: "Yellow", hint: "идеи" },
+  { key: "purple", hue: 271, sat: 76, light: 60, labelRu: "Фиолетовый", labelEn: "Purple", hint: "финансы" },
+  { key: "orange", hue: 25, sat: 95, light: 55, labelRu: "Оранжевый", labelEn: "Orange", hint: "личное" },
+  { key: "gray", hue: 220, sat: 9, light: 55, labelRu: "Серый", labelEn: "Gray", hint: "прочее" },
+];
+const colorHsl = (key: string, alpha = 1) => {
+  const c = COLOR_PALETTE.find((p) => p.key === key) || COLOR_PALETTE[0];
+  return `hsla(${c.hue}, ${c.sat}%, ${c.light}%, ${alpha})`;
+};
 
 const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
   const { t } = useFinance();
@@ -112,6 +128,7 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
         user_id: uid, note_id: noteId, parent_id: parent.id,
         title: t("Новая ветка", "New branch"), description: "",
         position_x: px, position_y: py, is_root: false,
+        color: parent.color || "green",
       }).select().single();
     if (error) { toast.error(error.message); return; }
     setNodes((prev) => [...prev, data as Node]);
@@ -142,6 +159,14 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
     setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, title } : n)));
     setEditingId(null); setEditText("");
   };
+
+  const setNodeColor = async (id: string, color: ColorKey) => {
+    setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, color } : n)));
+    const { error } = await supabase.from("mind_map_nodes").update({ color }).eq("id", id);
+    if (error) toast.error(error.message);
+  };
+
+  const [colorPickerId, setColorPickerId] = useState<string | null>(null);
 
   // Node drag
   const onNodePointerDown = (e: React.PointerEvent, node: Node) => {
@@ -360,7 +385,7 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
                   key={`l-${n.id}`}
                   x1={5000 + p.position_x} y1={5000 + p.position_y}
                   x2={5000 + n.position_x} y2={5000 + n.position_y}
-                  stroke="hsl(var(--primary))" strokeWidth={2} strokeOpacity={0.6}
+                  stroke={colorHsl(n.color || "green", 0.7)} strokeWidth={2.5}
                 />
               );
             })}
@@ -370,15 +395,19 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
             const left = node.position_x - NODE_W / 2;
             const top = node.position_y - NODE_H / 2;
             const isEditing = editingId === node.id;
+            const nodeColor = node.color || "green";
+            const bg = colorHsl(nodeColor, node.is_root ? 1 : 0.18);
+            const border = colorHsl(nodeColor, node.is_root ? 1 : 0.8);
             return (
               <div
                 key={node.id}
-                className={`absolute rounded-2xl shadow-lg border ${
-                  node.is_root
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-card text-card-foreground border-border"
-                }`}
-                style={{ left, top, width: NODE_W, minHeight: NODE_H }}
+                className="absolute rounded-2xl shadow-lg border-2"
+                style={{
+                  left, top, width: NODE_W, minHeight: NODE_H,
+                  backgroundColor: bg,
+                  borderColor: border,
+                  color: node.is_root ? "#fff" : "hsl(var(--foreground))",
+                }}
               >
                 <div
                   onPointerDown={(e) => onNodePointerDown(e, node)}
@@ -414,20 +443,43 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
                     </>
                   ) : (
                     <>
-                      <button onClick={() => addChild(node)} className="p-1 rounded-md bg-primary/20 hover:bg-primary/30" title={t("Добавить ветку", "Add branch")}>
+                      <button onClick={() => addChild(node)} className="p-1 rounded-md bg-black/20 hover:bg-black/30" title={t("Добавить ветку", "Add branch")}>
                         <Plus size={12} />
                       </button>
-                      <button onClick={() => { setEditingId(node.id); setEditText(node.title); }} className="p-1 rounded-md bg-secondary hover:bg-secondary/70" title={t("Переименовать", "Rename")}>
+                      <button onClick={() => { setEditingId(node.id); setEditText(node.title); }} className="p-1 rounded-md bg-black/20 hover:bg-black/30" title={t("Переименовать", "Rename")}>
                         <Edit3 size={12} />
                       </button>
+                      <button onClick={() => setColorPickerId(colorPickerId === node.id ? null : node.id)} className="p-1 rounded-md bg-black/20 hover:bg-black/30" title={t("Цвет", "Color")}>
+                        <Palette size={12} />
+                      </button>
                       {!node.is_root && (
-                        <button onClick={() => deleteNode(node)} className="p-1 rounded-md bg-destructive/20 hover:bg-destructive/30 text-destructive" title={t("Удалить", "Delete")}>
+                        <button onClick={() => deleteNode(node)} className="p-1 rounded-md bg-destructive/30 hover:bg-destructive/40" title={t("Удалить", "Delete")}>
                           <Trash2 size={12} />
                         </button>
                       )}
                     </>
                   )}
                 </div>
+                {colorPickerId === node.id && (
+                  <div
+                    className="absolute left-1/2 -translate-x-1/2 mt-1 z-10 p-2 rounded-xl border bg-card shadow-xl flex flex-wrap gap-1.5"
+                    style={{ top: "100%", width: NODE_W + 20, borderColor: "hsl(var(--border))" }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    {COLOR_PALETTE.map((c) => (
+                      <button
+                        key={c.key}
+                        onClick={() => { setNodeColor(node.id, c.key); setColorPickerId(null); }}
+                        title={`${t(c.labelRu, c.labelEn)} — ${c.hint}`}
+                        className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
+                        style={{
+                          backgroundColor: colorHsl(c.key, 1),
+                          borderColor: nodeColor === c.key ? "hsl(var(--foreground))" : "transparent",
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
