@@ -10,7 +10,7 @@ import DailyQuote from "@/components/DailyQuote";
 const WEEKDAY_LABELS_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 const WEEKDAY_LABELS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-const HabitTracker = () => {
+const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
   const { habits, addHabit, removeHabit, toggleHabit, habitCategories, addHabitCategory, removeHabitCategory, t, language } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
   const [showAddCategory, setShowAddCategory] = useState(false);
