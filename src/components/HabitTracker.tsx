@@ -27,6 +27,7 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
   const [filterCat, setFilterCat] = useState<string>("all");
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [notificationEnabled, setNotificationEnabled] = useState(true);
+  const [telegramNotifications, setTelegramNotifications] = useState(false);
 
   const weekdayLabels = language === "ru" ? WEEKDAY_LABELS_RU : WEEKDAY_LABELS_EN;
 
@@ -101,8 +102,8 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
 
   const handleAdd = () => {
     if (!title.trim()) return;
-    addHabit({ title: title.trim(), time, durationMinutes: Number(duration) || 30, categoryId: selectedCategoryId, weekdays, repeatCount: Number(repeatCount) || 1, scheduleType, monthDays: monthDays ? monthDays.split(",").map(Number).filter(Boolean) : [], notificationEnabled });
-    setTitle(""); setTime("08:00"); setDuration("30"); setRepeatCount("1"); setNotificationEnabled(true); setShowAdd(false);
+    addHabit({ title: title.trim(), time, durationMinutes: Number(duration) || 30, categoryId: selectedCategoryId, weekdays, repeatCount: Number(repeatCount) || 1, scheduleType, monthDays: monthDays ? monthDays.split(",").map(Number).filter(Boolean) : [], notificationEnabled, telegramNotifications });
+    setTitle(""); setTime("08:00"); setDuration("30"); setRepeatCount("1"); setNotificationEnabled(true); setTelegramNotifications(false); setShowAdd(false);
   };
 
   const handleAddCategory = () => {
@@ -298,6 +299,7 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
                 {cat && <span className="bg-secondary px-1.5 py-0.5 rounded">{cat.name}</span>}
                 {habit.notificationEnabled && <Bell size={8} className="text-primary" />}
                 {!habit.notificationEnabled && <Bell size={8} className="text-muted-foreground/40" />}
+                {habit.telegramNotifications && <span className="text-primary text-[10px]">✈️</span>}
               </div>
             </div>
             <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0"><Trash2 size={14} /></button>
@@ -377,10 +379,17 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <label className="text-[10px] text-muted-foreground flex items-center gap-1.5"><Bell size={10} /> {t("Напоминать", "Remind me")}</label>
+              <label className="text-[10px] text-muted-foreground flex items-center gap-1.5"><Bell size={10} /> {t("Напоминать в браузере", "Browser reminder")}</label>
               <button onClick={() => setNotificationEnabled(!notificationEnabled)}
                 className={`w-10 h-5 rounded-full transition-colors relative ${notificationEnabled ? "bg-primary" : "bg-secondary"}`}>
                 <div className={`w-4 h-4 rounded-full bg-white absolute top-0.5 transition-transform ${notificationEnabled ? "translate-x-5" : "translate-x-0.5"}`} />
+              </button>
+            </div>
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] text-muted-foreground flex items-center gap-1.5">✈️ {t("Telegram уведомления", "Telegram notifications")}</label>
+              <button onClick={() => setTelegramNotifications(!telegramNotifications)}
+                className={`w-10 h-5 rounded-full transition-colors relative ${telegramNotifications ? "bg-primary" : "bg-secondary"}`}>
+                <div className={`w-4 h-4 rounded-full bg-white absolute top-0.5 transition-transform ${telegramNotifications ? "translate-x-5" : "translate-x-0.5"}`} />
               </button>
             </div>
             {showAddCategory && (

@@ -64,6 +64,7 @@ export interface Habit {
   scheduleType: "daily" | "weekly" | "monthly";
   monthDays: number[];
   notificationEnabled: boolean;
+  telegramNotifications: boolean;
 }
 
 export interface DiaryEntry {
@@ -277,6 +278,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           scheduleType: (r.schedule_type || "daily") as "daily" | "weekly" | "monthly",
           monthDays: Array.isArray(r.month_days) ? r.month_days : [],
           notificationEnabled: r.notification_enabled !== false,
+          telegramNotifications: r.telegram_notifications_enabled === true,
         })));
       }
 
@@ -492,7 +494,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       repeat_count: h.repeatCount,
       completed_dates: [] as any,
       notification_enabled: h.notificationEnabled,
-    }).select().single();
+      telegram_notifications_enabled: h.telegramNotifications,
+    } as any).select().single();
     if (data && !error) {
       setHabits((prev) => [...prev, {
         id: data.id,
@@ -506,6 +509,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         scheduleType: ((data as any).schedule_type || "daily") as "daily" | "weekly" | "monthly",
         monthDays: Array.isArray((data as any).month_days) ? (data as any).month_days : [],
         notificationEnabled: (data as any).notification_enabled !== false,
+        telegramNotifications: (data as any).telegram_notifications_enabled === true,
       }]);
     }
   };
