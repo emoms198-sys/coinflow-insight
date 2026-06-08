@@ -40,6 +40,58 @@ const themeOptions: { value: AppTheme; labelRu: string; labelEn: string; color: 
 
 const Settings = ({ onClose }: SettingsProps) => {
   const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility, theme, setTheme, transactions, debts, habits, habitCategories, diaryEntries, learnedWords, categoryLabels } = useFinance();
+  const [telegramConnected, setTelegramConnected] = useState(false);
+  const [telegramLoading, setTelegramLoading] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return;
+      const { data } = await supabase
+        .from("user_settings")
+        .select("telegram_connected")
+        .eq("user_id", u.user.id)
+        .maybeSingle();
+      setTelegramConnected(!!data?.telegram_connected);
+    })();
+  }, []);
+
+  const handleConnectTelegram = async () => {
+    setTelegramLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("telegram-link", { body: { action: "link" } });
+      if (error || !data?.url) {
+        toast.error(t("Не удалось получить ссылку", "Failed to get link"));
+        return;
+      }
+      window.open(data.url, "_blank");
+      toast.success(t("Откройте бота и нажмите Start", "Open the bot and press Start"));
+      const start = Date.now();
+      const poll = setInterval(async () => {
+        const { data: u } = await supabase.auth.getUser();
+        if (!u.user) { clearInterval(poll); return; }
+        const { data: s } = await supabase
+          .from("user_settings").select("telegram_connected")
+          .eq("user_id", u.user.id).maybeSingle();
+        if (s?.telegram_connected) {
+          setTelegramConnected(true);
+          toast.success(t("Telegram подключен", "Telegram connected"));
+          clearInterval(poll);
+        } else if (Date.now() - start > 90000) {
+          clearInterval(poll);
+        }
+      }, 3000);
+    } finally {
+      setTelegramLoading(false);
+    }
+  };
+
+  const handleDisconnectTelegram = async () => {
+    const { error } = await supabase.functions.invoke("telegram-link", { body: { action: "disconnect" } });
+    if (error) { toast.error(error.message); return; }
+    setTelegramConnected(false);
+    toast.success(t("Telegram отключён", "Telegram disconnected"));
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
