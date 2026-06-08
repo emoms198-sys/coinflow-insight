@@ -185,6 +185,7 @@ export type Database = {
           notification_enabled: boolean
           repeat_count: number
           schedule_type: string
+          telegram_notifications_enabled: boolean
           time: string | null
           user_id: string
           weekdays: Json
@@ -203,6 +204,7 @@ export type Database = {
           notification_enabled?: boolean
           repeat_count?: number
           schedule_type?: string
+          telegram_notifications_enabled?: boolean
           time?: string | null
           user_id: string
           weekdays?: Json
@@ -221,6 +223,7 @@ export type Database = {
           notification_enabled?: boolean
           repeat_count?: number
           schedule_type?: string
+          telegram_notifications_enabled?: boolean
           time?: string | null
           user_id?: string
           weekdays?: Json
@@ -296,6 +299,60 @@ export type Database = {
           },
         ]
       }
+      mindmap_templates: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          name_en: string | null
+          sort_order: number
+          structure: Json
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          name_en?: string | null
+          sort_order?: number
+          structure: Json
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          name_en?: string | null
+          sort_order?: number
+          structure?: Json
+        }
+        Relationships: []
+      }
+      telegram_updates: {
+        Row: {
+          chat_id: number | null
+          created_at: string
+          raw: Json
+          update_id: number
+        }
+        Insert: {
+          chat_id?: number | null
+          created_at?: string
+          raw: Json
+          update_id: number
+        }
+        Update: {
+          chat_id?: number | null
+          created_at?: string
+          raw?: Json
+          update_id?: number
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           amount: number
@@ -331,18 +388,27 @@ export type Database = {
           created_at: string | null
           id: string
           onboarding_completed: boolean
+          telegram_connected: boolean
+          telegram_id: number | null
+          telegram_link_code: string | null
           user_id: string
         }
         Insert: {
           created_at?: string | null
           id?: string
           onboarding_completed?: boolean
+          telegram_connected?: boolean
+          telegram_id?: number | null
+          telegram_link_code?: string | null
           user_id: string
         }
         Update: {
           created_at?: string | null
           id?: string
           onboarding_completed?: boolean
+          telegram_connected?: boolean
+          telegram_id?: number | null
+          telegram_link_code?: string | null
           user_id?: string
         }
         Relationships: []

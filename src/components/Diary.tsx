@@ -1,17 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Trash2, BookOpen, Edit3, Save, X, ChevronLeft, ChevronRight, CheckSquare, FileText, ListFilter, Download, Brain } from "lucide-react";
+import { Plus, Trash2, BookOpen, Edit3, Save, X, ChevronLeft, ChevronRight, CheckSquare, FileText, ListFilter, Download, Brain, Sparkles } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { Checkbox } from "@/components/ui/checkbox";
 import { downloadCsv } from "@/lib/csvExport";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import MindMap from "./MindMap";
 
 const ENTRIES_PER_PAGE = 7;
 
 type DiaryFilter = "all" | "notes" | "tasks";
 
+interface Template {
+  id: string;
+  name: string;
+  name_en: string | null;
+  category: string | null;
+  structure: string[];
+}
+
 const Diary = () => {
-  const { diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry, toggleDiaryTask, t } = useFinance();
+  const { diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry, toggleDiaryTask, t, language } = useFinance();
   const [text, setText] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
@@ -19,22 +29,100 @@ const Diary = () => {
   const [filter, setFilter] = useState<DiaryFilter>("all");
   const [page, setPage] = useState(0);
   const [mindMapNote, setMindMapNote] = useState<{ id: string; text: string } | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [templates, setTemplates] = useState<Template[]>([]);
+
+  useEffect(() => {
+    if (entryType !== "mindmap" || templates.length > 0) return;
+    supabase.from("mindmap_templates").select("*").order("sort_order").then(({ data }) => {
+      if (data) setTemplates(data as any);
+    });
+  }, [entryType, templates.length]);
+
+  const createBranchesFromTemplate = async (rootId: string, branches: string[], uid: string) => {
+    const inserts = branches.map((branchTitle, i) => {
+      const angle = (i / Math.max(1, branches.length)) * Math.PI * 2;
+      const radius = 220;
+      return {
+        user_id: uid,
+        note_id: rootId,
+        parent_id: null as string | null,
+        title: branchTitle,
+        description: "",
+        position_x: Math.cos(angle) * radius,
+        position_y: Math.sin(angle) * radius,
+        is_root: false,
+        color: "green",
+      };
+    });
+    // Need parent_id = root mind_map_nodes.id, not noteId. Caller will set parent_id afterwards.
+    return inserts;
+  };
 
   const handleAdd = async () => {
+    if (entryType === "mindmap" && !text.trim()) {
+      setShowTemplates(true);
+      return;
+    }
     if (!text.trim()) return;
     if (entryType === "task") {
       const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
       lines.forEach(line => addDiaryEntry(line, "task"));
     } else if (entryType === "mindmap") {
       const entry = await addDiaryEntry(text.trim(), "note");
-      if (entry) {
-        setMindMapNote({ id: entry.id, text: entry.text });
-      }
+      if (entry) setMindMapNote({ id: entry.id, text: entry.text });
     } else {
       addDiaryEntry(text.trim(), "note");
     }
     setText("");
     setPage(0);
+  };
+
+  const handleUseTemplate = async (tpl: Template) => {
+    const title = language === "ru" ? tpl.name : (tpl.name_en || tpl.name);
+    const entry = await addDiaryEntry(title, "note");
+    if (!entry) {
+      toast.error(t("Не удалось создать заметку", "Failed to create note"));
+      return;
+    }
+    const { data: userData } = await supabase.auth.getUser();
+    const uid = userData.user?.id;
+    if (!uid) return;
+    // Create root node
+    const { data: rootData, error: rootErr } = await supabase
+      .from("mind_map_nodes")
+      .insert({
+        user_id: uid, note_id: entry.id, parent_id: null,
+        title, description: title,
+        position_x: 0, position_y: 0, is_root: true, color: "green",
+      })
+      .select().single();
+    if (rootErr || !rootData) {
+      toast.error(rootErr?.message || "Error");
+      return;
+    }
+    // Create branches around root
+    const branches = (tpl.structure || []).map((b, i) => {
+      const angle = (i / Math.max(1, tpl.structure.length)) * Math.PI * 2 - Math.PI / 2;
+      const radius = 240;
+      return {
+        user_id: uid,
+        note_id: entry.id,
+        parent_id: rootData.id,
+        title: b,
+        description: "",
+        position_x: Math.cos(angle) * radius,
+        position_y: Math.sin(angle) * radius,
+        is_root: false,
+        color: "green",
+      };
+    });
+    if (branches.length > 0) {
+      await supabase.from("mind_map_nodes").insert(branches);
+    }
+    setShowTemplates(false);
+    setText("");
+    setMindMapNote({ id: entry.id, text: entry.text });
   };
 
   const startEdit = (id: string, currentText: string) => {
@@ -100,7 +188,6 @@ const Diary = () => {
       </div>
 
       <div className="card-glass p-4 space-y-3">
-        {/* Entry type toggle */}
         <div className="flex gap-2">
           <button
             onClick={() => setEntryType("note")}
@@ -132,14 +219,64 @@ const Diary = () => {
           rows={3}
           className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary resize-none"
         />
+        {entryType === "mindmap" && (
+          <button
+            onClick={() => setShowTemplates(true)}
+            className="w-full py-2 rounded-xl text-xs font-semibold bg-secondary text-primary flex items-center justify-center gap-1.5 hover:bg-secondary/70 transition-colors"
+          >
+            <Sparkles size={14} />
+            {t("Создать из шаблона", "Create from template")}
+          </button>
+        )}
         <button onClick={handleAdd}
           className="w-full py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground flex items-center justify-center gap-2">
           <Plus size={16} />
-          {t("Сохранить запись", "Save Entry")}
+          {entryType === "mindmap" ? t("Создать пустую карту", "Create empty map") : t("Сохранить запись", "Save Entry")}
         </button>
       </div>
 
-      {/* Filter */}
+      {/* Templates modal */}
+      {showTemplates && (
+        <div
+          className="fixed inset-0 z-50 bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          onClick={() => setShowTemplates(false)}
+        >
+          <div
+            className="w-full max-w-md bg-card border border-border rounded-2xl p-4 space-y-3 max-h-[80vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles size={18} className="text-primary" />
+                <p className="text-sm font-bold text-foreground">{t("Выберите шаблон", "Choose a template")}</p>
+              </div>
+              <button onClick={() => setShowTemplates(false)} className="text-muted-foreground">
+                <X size={16} />
+              </button>
+            </div>
+            {templates.length === 0 && (
+              <p className="text-xs text-muted-foreground text-center py-6">{t("Загрузка...", "Loading...")}</p>
+            )}
+            <div className="space-y-2">
+              {templates.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  onClick={() => handleUseTemplate(tpl)}
+                  className="w-full text-left p-3 rounded-xl bg-secondary hover:bg-primary/10 hover:ring-1 hover:ring-primary transition-all"
+                >
+                  <p className="text-sm font-semibold text-foreground">
+                    {language === "ru" ? tpl.name : (tpl.name_en || tpl.name)}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground mt-1 line-clamp-2">
+                    {(tpl.structure || []).join(" · ")}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center gap-2">
         <ListFilter size={14} className="text-muted-foreground" />
         {(["all", "notes", "tasks"] as DiaryFilter[]).map((f) => (
@@ -153,7 +290,6 @@ const Diary = () => {
         ))}
       </div>
 
-      {/* Page indicator */}
       {filtered.length > 0 && (
         <div className="flex items-center justify-between">
           <p className="text-[10px] text-muted-foreground">
@@ -240,7 +376,6 @@ const Diary = () => {
         </div>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-3 pt-2">
           <button
