@@ -193,6 +193,37 @@ const Settings = ({ onClose }: SettingsProps) => {
         </div>
       </div>
 
+      {/* Telegram */}
+      <div className="card-glass p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Send size={16} className="text-primary" />
+          <p className="text-sm font-semibold text-foreground">{t("Telegram уведомления", "Telegram notifications")}</p>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("Получайте напоминания о привычках через @cubetracker_bot", "Get habit reminders via @cubetracker_bot")}
+        </p>
+        <div className={`text-xs font-semibold px-3 py-2 rounded-xl ${telegramConnected ? "bg-primary/10 text-primary" : "bg-expense/10 text-expense"}`}>
+          {telegramConnected ? t("🟢 Telegram подключен", "🟢 Telegram connected") : t("🔴 Telegram не подключен", "🔴 Telegram not connected")}
+        </div>
+        {telegramConnected ? (
+          <button
+            onClick={handleDisconnectTelegram}
+            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-secondary text-foreground hover:bg-secondary/70 transition-colors"
+          >
+            {t("Отключить Telegram", "Disconnect Telegram")}
+          </button>
+        ) : (
+          <button
+            onClick={handleConnectTelegram}
+            disabled={telegramLoading}
+            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-primary text-primary-foreground flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            <Send size={14} />
+            {telegramLoading ? t("Загрузка...", "Loading...") : t("Подключить Telegram", "Connect Telegram")}
+          </button>
+        )}
+      </div>
+
       {/* Export All Data */}
       <button
         onClick={() => {
