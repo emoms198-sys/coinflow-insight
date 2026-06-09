@@ -217,6 +217,38 @@ const Settings = ({ onClose }: SettingsProps) => {
         </div>
       </div>
 
+      {/* Timezone */}
+      <div className="card-glass p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Clock size={16} className="text-primary" />
+          <p className="text-sm font-semibold text-foreground">{t("Часовой пояс", "Timezone")}</p>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("Используется для напоминаний и Telegram уведомлений", "Used for reminders and Telegram notifications")}
+        </p>
+        <div className="text-xs text-muted-foreground">
+          {t("Определён автоматически:", "Auto-detected:")} <span className="text-foreground font-semibold">{detectedTz}</span>
+        </div>
+        <select
+          value={timezone}
+          onChange={(e) => handleTimezoneChange(e.target.value)}
+          className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary"
+        >
+          {commonTimezones.map((tz) => (
+            <option key={tz} value={tz}>{tz}</option>
+          ))}
+          {!commonTimezones.includes(timezone) && <option value={timezone}>{timezone}</option>}
+        </select>
+        {timezone !== detectedTz && (
+          <button
+            onClick={() => handleTimezoneChange(detectedTz)}
+            className="w-full py-2 rounded-xl text-xs font-semibold bg-secondary text-primary hover:bg-secondary/70 transition-colors"
+          >
+            {t("Использовать определённый автоматически", "Use auto-detected")}
+          </button>
+        )}
+      </div>
+
       {/* Telegram */}
       <div className="card-glass p-4 space-y-3">
         <div className="flex items-center gap-2">
