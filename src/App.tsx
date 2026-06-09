@@ -2,25 +2,30 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
+import { toast } from "sonner";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
 import AuthPage from "./components/AuthPage";
 import Onboarding from "./components/Onboarding";
 
 const queryClient = new QueryClient();
 
-const AppInner = () => {
+const Gate = () => {
+  const location = useLocation();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       setSession(session);
       setLoading(false);
     });
@@ -33,45 +38,49 @@ const AppInner = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Check onboarding status when session is available
+  // Check onboarding status + timezone auto-detect
   useEffect(() => {
     if (!session?.user?.id) {
       setOnboardingChecked(true);
       return;
     }
 
-    const checkOnboarding = async () => {
+    const run = async () => {
       const uid = session.user.id;
+      const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
-      // Check if user_settings record exists
       const { data: settings } = await supabase
         .from("user_settings")
-        .select("onboarding_completed")
+        .select("onboarding_completed,timezone")
         .eq("user_id", uid)
         .maybeSingle();
 
       if (settings) {
-        // Record exists
         setShowOnboarding(!settings.onboarding_completed);
+        if ((!settings.timezone || settings.timezone === "UTC") && detectedTz !== "UTC") {
+          await supabase.from("user_settings").update({ timezone: detectedTz }).eq("user_id", uid);
+          toast.success(`Часовой пояс определён: ${detectedTz}`, {
+            description: "Изменить можно в настройках",
+          });
+        }
       } else {
-        // No record — check if user has any data (existing user)
         const { count } = await supabase
           .from("transactions")
           .select("id", { count: "exact", head: true })
           .eq("user_id", uid);
 
         if (count && count > 0) {
-          // Existing user — skip onboarding, create record
           await supabase.from("user_settings").insert({
             user_id: uid,
             onboarding_completed: true,
+            timezone: detectedTz,
           });
           setShowOnboarding(false);
         } else {
-          // New user — show onboarding
           await supabase.from("user_settings").insert({
             user_id: uid,
             onboarding_completed: false,
+            timezone: detectedTz,
           });
           setShowOnboarding(true);
         }
@@ -79,8 +88,13 @@ const AppInner = () => {
       setOnboardingChecked(true);
     };
 
-    checkOnboarding();
+    run();
   }, [session?.user?.id]);
+
+  // Public route — always accessible
+  if (location.pathname === "/reset-password" || recoveryMode) {
+    return <ResetPassword />;
+  }
 
   if (loading || !onboardingChecked) {
     return (
@@ -90,26 +104,17 @@ const AppInner = () => {
     );
   }
 
-  if (!session) {
-    return <AuthPage />;
-  }
+  if (!session) return <AuthPage />;
 
   if (showOnboarding) {
-    return (
-      <Onboarding
-        userId={session.user.id}
-        onComplete={() => setShowOnboarding(false)}
-      />
-    );
+    return <Onboarding userId={session.user.id} onComplete={() => setShowOnboarding(false)} />;
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Index />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </BrowserRouter>
+    <Routes>
+      <Route path="/" element={<Index />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   );
 };
 
@@ -118,7 +123,9 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <AppInner />
+      <BrowserRouter>
+        <Gate />
+      </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
 );
