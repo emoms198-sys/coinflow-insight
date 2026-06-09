@@ -31,6 +31,7 @@ const Diary = () => {
   const [mindMapNote, setMindMapNote] = useState<{ id: string; text: string } | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [templateSearch, setTemplateSearch] = useState("");
 
   useEffect(() => {
     if (entryType !== "mindmap" || templates.length > 0) return;
@@ -38,6 +39,22 @@ const Diary = () => {
       if (data) setTemplates(data as any);
     });
   }, [entryType, templates.length]);
+
+  // Lock body scroll when templates modal is open (mobile fix)
+  useEffect(() => {
+    if (!showTemplates) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [showTemplates]);
+
+  const filteredTemplates = templates.filter((tpl) => {
+    const q = templateSearch.trim().toLowerCase();
+    if (!q) return true;
+    const name = (language === "ru" ? tpl.name : (tpl.name_en || tpl.name)).toLowerCase();
+    const struct = (tpl.structure || []).join(" ").toLowerCase();
+    return name.includes(q) || struct.includes(q);
+  });
 
   const createBranchesFromTemplate = async (rootId: string, branches: string[], uid: string) => {
     const inserts = branches.map((branchTitle, i) => {
