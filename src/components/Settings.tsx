@@ -42,6 +42,20 @@ const Settings = ({ onClose }: SettingsProps) => {
   const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility, theme, setTheme, transactions, debts, habits, habitCategories, diaryEntries, learnedWords, categoryLabels } = useFinance();
   const [telegramConnected, setTelegramConnected] = useState(false);
   const [telegramLoading, setTelegramLoading] = useState(false);
+  const [timezone, setTimezoneState] = useState<string>(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+  // Common timezones offered in the picker (always includes the detected one)
+  const commonTimezones = Array.from(new Set([
+    detectedTz,
+    "UTC",
+    "Europe/London", "Europe/Berlin", "Europe/Moscow", "Europe/Kyiv", "Europe/Istanbul",
+    "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles",
+    "America/Sao_Paulo",
+    "Asia/Dubai", "Asia/Tbilisi", "Asia/Yekaterinburg", "Asia/Almaty", "Asia/Tashkent",
+    "Asia/Bangkok", "Asia/Shanghai", "Asia/Tokyo", "Asia/Seoul",
+    "Australia/Sydney",
+  ])).sort();
 
   useEffect(() => {
     (async () => {
@@ -49,12 +63,22 @@ const Settings = ({ onClose }: SettingsProps) => {
       if (!u.user) return;
       const { data } = await supabase
         .from("user_settings")
-        .select("telegram_connected")
+        .select("telegram_connected,timezone")
         .eq("user_id", u.user.id)
         .maybeSingle();
       setTelegramConnected(!!data?.telegram_connected);
+      if (data?.timezone) setTimezoneState(data.timezone);
     })();
   }, []);
+
+  const handleTimezoneChange = async (tz: string) => {
+    setTimezoneState(tz);
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return;
+    const { error } = await supabase.from("user_settings").update({ timezone: tz }).eq("user_id", u.user.id);
+    if (error) toast.error(error.message);
+    else toast.success(t("Часовой пояс обновлён", "Timezone updated"));
+  };
 
   const handleConnectTelegram = async () => {
     setTelegramLoading(true);
