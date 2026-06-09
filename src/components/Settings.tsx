@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette, Download, Send } from "lucide-react";
+import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette, Download, Send, Clock } from "lucide-react";
 import { useFinance, Currency, Language, Screen, AppTheme } from "@/contexts/FinanceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadAllCsvAsZip } from "@/lib/csvExport";
@@ -42,6 +42,20 @@ const Settings = ({ onClose }: SettingsProps) => {
   const { currency, setCurrency, language, setLanguage, t, hiddenScreens, toggleScreenVisibility, theme, setTheme, transactions, debts, habits, habitCategories, diaryEntries, learnedWords, categoryLabels } = useFinance();
   const [telegramConnected, setTelegramConnected] = useState(false);
   const [telegramLoading, setTelegramLoading] = useState(false);
+  const [timezone, setTimezoneState] = useState<string>(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+  // Common timezones offered in the picker (always includes the detected one)
+  const commonTimezones = Array.from(new Set([
+    detectedTz,
+    "UTC",
+    "Europe/London", "Europe/Berlin", "Europe/Moscow", "Europe/Kyiv", "Europe/Istanbul",
+    "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles",
+    "America/Sao_Paulo",
+    "Asia/Dubai", "Asia/Tbilisi", "Asia/Yekaterinburg", "Asia/Almaty", "Asia/Tashkent",
+    "Asia/Bangkok", "Asia/Shanghai", "Asia/Tokyo", "Asia/Seoul",
+    "Australia/Sydney",
+  ])).sort();
 
   useEffect(() => {
     (async () => {
@@ -49,12 +63,22 @@ const Settings = ({ onClose }: SettingsProps) => {
       if (!u.user) return;
       const { data } = await supabase
         .from("user_settings")
-        .select("telegram_connected")
+        .select("telegram_connected,timezone")
         .eq("user_id", u.user.id)
         .maybeSingle();
       setTelegramConnected(!!data?.telegram_connected);
+      if (data?.timezone) setTimezoneState(data.timezone);
     })();
   }, []);
+
+  const handleTimezoneChange = async (tz: string) => {
+    setTimezoneState(tz);
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return;
+    const { error } = await supabase.from("user_settings").update({ timezone: tz }).eq("user_id", u.user.id);
+    if (error) toast.error(error.message);
+    else toast.success(t("Часовой пояс обновлён", "Timezone updated"));
+  };
 
   const handleConnectTelegram = async () => {
     setTelegramLoading(true);
@@ -191,6 +215,38 @@ const Settings = ({ onClose }: SettingsProps) => {
             );
           })}
         </div>
+      </div>
+
+      {/* Timezone */}
+      <div className="card-glass p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Clock size={16} className="text-primary" />
+          <p className="text-sm font-semibold text-foreground">{t("Часовой пояс", "Timezone")}</p>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("Используется для напоминаний и Telegram уведомлений", "Used for reminders and Telegram notifications")}
+        </p>
+        <div className="text-xs text-muted-foreground">
+          {t("Определён автоматически:", "Auto-detected:")} <span className="text-foreground font-semibold">{detectedTz}</span>
+        </div>
+        <select
+          value={timezone}
+          onChange={(e) => handleTimezoneChange(e.target.value)}
+          className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary"
+        >
+          {commonTimezones.map((tz) => (
+            <option key={tz} value={tz}>{tz}</option>
+          ))}
+          {!commonTimezones.includes(timezone) && <option value={timezone}>{timezone}</option>}
+        </select>
+        {timezone !== detectedTz && (
+          <button
+            onClick={() => handleTimezoneChange(detectedTz)}
+            className="w-full py-2 rounded-xl text-xs font-semibold bg-secondary text-primary hover:bg-secondary/70 transition-colors"
+          >
+            {t("Использовать определённый автоматически", "Use auto-detected")}
+          </button>
+        )}
       </div>
 
       {/* Telegram */}

@@ -391,6 +391,7 @@ export type Database = {
           telegram_connected: boolean
           telegram_id: number | null
           telegram_link_code: string | null
+          timezone: string
           user_id: string
         }
         Insert: {
@@ -400,6 +401,7 @@ export type Database = {
           telegram_connected?: boolean
           telegram_id?: number | null
           telegram_link_code?: string | null
+          timezone?: string
           user_id: string
         }
         Update: {
@@ -409,6 +411,7 @@ export type Database = {
           telegram_connected?: boolean
           telegram_id?: number | null
           telegram_link_code?: string | null
+          timezone?: string
           user_id?: string
         }
         Relationships: []

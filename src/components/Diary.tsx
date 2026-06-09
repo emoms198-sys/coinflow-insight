@@ -31,6 +31,7 @@ const Diary = () => {
   const [mindMapNote, setMindMapNote] = useState<{ id: string; text: string } | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [templateSearch, setTemplateSearch] = useState("");
 
   useEffect(() => {
     if (entryType !== "mindmap" || templates.length > 0) return;
@@ -38,6 +39,22 @@ const Diary = () => {
       if (data) setTemplates(data as any);
     });
   }, [entryType, templates.length]);
+
+  // Lock body scroll when templates modal is open (mobile fix)
+  useEffect(() => {
+    if (!showTemplates) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [showTemplates]);
+
+  const filteredTemplates = templates.filter((tpl) => {
+    const q = templateSearch.trim().toLowerCase();
+    if (!q) return true;
+    const name = (language === "ru" ? tpl.name : (tpl.name_en || tpl.name)).toLowerCase();
+    const struct = (tpl.structure || []).join(" ").toLowerCase();
+    return name.includes(q) || struct.includes(q);
+  });
 
   const createBranchesFromTemplate = async (rootId: string, branches: string[], uid: string) => {
     const inserts = branches.map((branchTitle, i) => {
@@ -238,14 +255,14 @@ const Diary = () => {
       {/* Templates modal */}
       {showTemplates && (
         <div
-          className="fixed inset-0 z-50 bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 overscroll-contain"
           onClick={() => setShowTemplates(false)}
         >
           <div
-            className="w-full max-w-md bg-card border border-border rounded-2xl p-4 space-y-3 max-h-[80vh] overflow-y-auto"
+            className="w-full max-w-md bg-card border border-border rounded-2xl flex flex-col max-h-[80vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-4 pb-2 shrink-0">
               <div className="flex items-center gap-2">
                 <Sparkles size={18} className="text-primary" />
                 <p className="text-sm font-bold text-foreground">{t("Выберите шаблон", "Choose a template")}</p>
@@ -254,11 +271,26 @@ const Diary = () => {
                 <X size={16} />
               </button>
             </div>
-            {templates.length === 0 && (
-              <p className="text-xs text-muted-foreground text-center py-6">{t("Загрузка...", "Loading...")}</p>
-            )}
-            <div className="space-y-2">
-              {templates.map((tpl) => (
+            <div className="px-4 pb-2 shrink-0">
+              <input
+                type="text"
+                value={templateSearch}
+                onChange={(e) => setTemplateSearch(e.target.value)}
+                placeholder={t("Поиск шаблонов...", "Search templates...")}
+                className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div
+              className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4 space-y-2"
+              style={{ WebkitOverflowScrolling: "touch" }}
+            >
+              {templates.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-6">{t("Загрузка...", "Loading...")}</p>
+              )}
+              {templates.length > 0 && filteredTemplates.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-6">{t("Ничего не найдено", "Nothing found")}</p>
+              )}
+              {filteredTemplates.map((tpl) => (
                 <button
                   key={tpl.id}
                   onClick={() => handleUseTemplate(tpl)}
