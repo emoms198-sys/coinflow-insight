@@ -18,19 +18,33 @@ async function sendMessage(chatId: number, text: string) {
   if (!r.ok) console.error("send fail", r.status, await r.text());
 }
 
+// Returns { date: 'YYYY-MM-DD', minutes: HH*60+MM } in the given IANA timezone.
+function nowInTz(tz: string) {
+  try {
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+    });
+    const parts = Object.fromEntries(fmt.formatToParts(new Date()).map((p) => [p.type, p.value]));
+    const date = `${parts.year}-${parts.month}-${parts.day}`;
+    const minutes = Number(parts.hour) * 60 + Number(parts.minute);
+    return { date, minutes };
+  } catch {
+    const d = new Date();
+    return {
+      date: d.toISOString().slice(0, 10),
+      minutes: d.getUTCHours() * 60 + d.getUTCMinutes(),
+    };
+  }
+}
+
 serve(async (_req) => {
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
-  const now = new Date();
-  const today = now.toISOString().slice(0, 10);
-  const hh = String(now.getUTCHours()).padStart(2, "0");
-  const mm = String(now.getUTCMinutes()).padStart(2, "0");
-  const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-
-  // Find candidate habits (with notifications on, having a time, not yet sent today)
   const { data: habits, error } = await supabase
     .from("habits")
     .select("id,user_id,name,time,last_notification_sent,telegram_notifications_enabled")
@@ -41,7 +55,6 @@ serve(async (_req) => {
     return new Response(JSON.stringify({ error: error.message }), { status: 500 });
   }
 
-  const toSend: Array<{ habit: any; chat_id: number }> = [];
   const userIds = Array.from(new Set((habits ?? []).map((h) => h.user_id)));
   if (userIds.length === 0) {
     return new Response(JSON.stringify({ ok: true, sent: 0 }));
@@ -49,26 +62,28 @@ serve(async (_req) => {
 
   const { data: settings } = await supabase
     .from("user_settings")
-    .select("user_id,telegram_id,telegram_connected")
+    .select("user_id,telegram_id,telegram_connected,timezone")
     .in("user_id", userIds)
     .eq("telegram_connected", true);
 
-  const chatByUser = new Map<string, number>();
+  const userInfo = new Map<string, { chat_id: number; tz: string }>();
   (settings ?? []).forEach((s) => {
-    if (s.telegram_id) chatByUser.set(s.user_id, Number(s.telegram_id));
+    if (s.telegram_id) {
+      userInfo.set(s.user_id, { chat_id: Number(s.telegram_id), tz: s.timezone || "UTC" });
+    }
   });
 
+  const toSend: Array<{ habit: any; chat_id: number; today: string }> = [];
   for (const h of habits ?? []) {
-    const chat = chatByUser.get(h.user_id);
-    if (!chat) continue;
-    if (h.last_notification_sent === today) continue;
+    const info = userInfo.get(h.user_id);
+    if (!info) continue;
     if (!h.time) continue;
-    // h.time is "HH:MM:SS"
+    const { date: today, minutes: nowMinutes } = nowInTz(info.tz);
+    if (h.last_notification_sent === today) continue;
     const [h1, m1] = String(h.time).split(":").map(Number);
     const habitMinutes = h1 * 60 + m1;
-    // Trigger when current minute is at or just past habit time (within 2 min window)
     if (nowMinutes >= habitMinutes && nowMinutes - habitMinutes <= 2) {
-      toSend.push({ habit: h, chat_id: chat });
+      toSend.push({ habit: h, chat_id: info.chat_id, today });
     }
   }
 
@@ -77,12 +92,12 @@ serve(async (_req) => {
     const text = `🔔 <b>Напоминание</b>\n\nПора выполнить привычку:\n\n📌 ${item.habit.name}`;
     await sendMessage(item.chat_id, text);
     await supabase.from("habits")
-      .update({ last_notification_sent: today })
+      .update({ last_notification_sent: item.today })
       .eq("id", item.habit.id);
     sent++;
   }
 
-  return new Response(JSON.stringify({ ok: true, sent, checked: habits?.length ?? 0, t: `${hh}:${mm}` }), {
+  return new Response(JSON.stringify({ ok: true, sent, checked: habits?.length ?? 0 }), {
     headers: { "Content-Type": "application/json" },
   });
 });
