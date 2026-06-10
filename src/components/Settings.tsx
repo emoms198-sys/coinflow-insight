@@ -256,8 +256,23 @@ const Settings = ({ onClose }: SettingsProps) => {
           <p className="text-sm font-semibold text-foreground">{t("Telegram уведомления", "Telegram notifications")}</p>
         </div>
         <p className="text-xs text-muted-foreground">
-          {t("Получайте напоминания о привычках через @cubetracker_bot", "Get habit reminders via @cubetracker_bot")}
+          {t("Напоминания и быстрый ввод данных через @cubetracker_bot", "Reminders and quick capture via @cubetracker_bot")}
         </p>
+        <details className="text-[11px] text-muted-foreground bg-secondary/50 rounded-xl p-2">
+          <summary className="cursor-pointer font-semibold text-foreground">
+            {t("Быстрые команды (Quick Capture)", "Quick Capture commands")}
+          </summary>
+          <pre className="whitespace-pre-wrap mt-2 leading-relaxed">{`Расход 150
+Расход бензин 3000
+Доход клиент 15000
+Минус из долга 5000
+Закрыл долг 5000
+Добавь в цель 4000
+Минус из цели 1000
+Привычка бег 06:00
+Задача клиент завтра 14:00
+Заметка идея бизнеса`}</pre>
+        </details>
         <div className={`text-xs font-semibold px-3 py-2 rounded-xl ${telegramConnected ? "bg-primary/10 text-primary" : "bg-expense/10 text-expense"}`}>
           {telegramConnected ? t("🟢 Telegram подключен", "🟢 Telegram connected") : t("🔴 Telegram не подключен", "🔴 Telegram not connected")}
         </div>
