@@ -57,13 +57,15 @@ const Gate = () => {
 
       if (settings) {
         setShowOnboarding(!settings.onboarding_completed);
-        if ((!settings.timezone || settings.timezone === "UTC") && detectedTz !== "UTC") {
+        // Always sync detected timezone if stored value is missing/UTC and device says otherwise.
+        if ((!settings.timezone || settings.timezone === "UTC") && detectedTz && detectedTz !== "UTC") {
           await supabase.from("user_settings").update({ timezone: detectedTz }).eq("user_id", uid);
           toast.success(`Часовой пояс определён: ${detectedTz}`, {
             description: "Изменить можно в настройках",
           });
         }
       } else {
+
         const { count } = await supabase
           .from("transactions")
           .select("id", { count: "exact", head: true })
@@ -91,10 +93,18 @@ const Gate = () => {
     run();
   }, [session?.user?.id]);
 
+  // Auto-clear recovery mode if user is no longer on /reset-password
+  useEffect(() => {
+    if (recoveryMode && location.pathname !== "/reset-password") {
+      setRecoveryMode(false);
+    }
+  }, [location.pathname, recoveryMode]);
+
   // Public route — always accessible
   if (location.pathname === "/reset-password" || recoveryMode) {
     return <ResetPassword />;
   }
+
 
   if (loading || !onboardingChecked) {
     return (

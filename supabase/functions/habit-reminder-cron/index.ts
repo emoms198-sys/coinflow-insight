@@ -74,18 +74,26 @@ serve(async (_req) => {
   });
 
   const toSend: Array<{ habit: any; chat_id: number; today: string }> = [];
+  const diagnostics: any[] = [];
   for (const h of habits ?? []) {
     const info = userInfo.get(h.user_id);
     if (!info) continue;
     if (!h.time) continue;
     const { date: today, minutes: nowMinutes } = nowInTz(info.tz);
-    if (h.last_notification_sent === today) continue;
     const [h1, m1] = String(h.time).split(":").map(Number);
     const habitMinutes = h1 * 60 + m1;
+    diagnostics.push({
+      habit: h.name, habit_time: h.time, user_tz: info.tz,
+      local_today: today, local_minutes: nowMinutes, habit_minutes: habitMinutes,
+      last_sent: h.last_notification_sent, utc_now: new Date().toISOString(),
+    });
+    if (h.last_notification_sent === today) continue;
     if (nowMinutes >= habitMinutes && nowMinutes - habitMinutes <= 2) {
       toSend.push({ habit: h, chat_id: info.chat_id, today });
     }
   }
+  console.log("habit-reminder-cron diagnostics", JSON.stringify(diagnostics));
+
 
   let sent = 0;
   for (const item of toSend) {
