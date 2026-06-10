@@ -43,9 +43,11 @@ const ResetPassword = () => {
       setError(error.message);
       return;
     }
-    setInfo("Пароль обновлён. Перенаправление...");
-    setTimeout(() => navigate("/"), 1200);
+    setInfo("Пароль обновлён. Открываем ваш аккаунт...");
+    // Hard reload to clear recovery state in App Gate and restore the normal session view.
+    setTimeout(() => { window.location.replace("/"); }, 800);
   };
+
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-5">
