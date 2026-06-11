@@ -344,7 +344,9 @@ serve(async (req) => {
   }
 
   const cmd = parse(text);
+  console.log("[telegram-webhook]", JSON.stringify({ chat_id: chatId, text, parsed: cmd }));
   await handleCommand(supabase, settings.user_id, chatId, cmd);
+
 
   return new Response(JSON.stringify({ ok: true }));
 });
