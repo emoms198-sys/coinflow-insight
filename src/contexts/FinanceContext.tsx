@@ -221,113 +221,108 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => { saveJSON("fin_theme", theme); document.documentElement.setAttribute("data-theme", theme); }, [theme]);
   useEffect(() => { document.documentElement.setAttribute("data-theme", theme); }, []);
 
-  // === Load from Supabase on mount ===
-  useEffect(() => {
-    const load = async () => {
-      const uid = await getUserId();
-      if (!uid) return;
+  // === Load from Supabase ===
+  const loadAll = useCallback(async () => {
+    const uid = await getUserId();
+    if (!uid) return;
 
-      // Transactions
-      const { data: txData } = await supabase
-        .from("transactions")
-        .select("*")
-        .eq("user_id", uid)
-        .order("created_at", { ascending: false });
-      if (txData) {
-        setTransactions(txData.map((r) => ({
-          id: r.id,
-          title: r.description || "",
-          amount: Number(r.amount),
-          type: r.type as "income" | "expense",
-          category: (r.category || "other") as TransactionCategory,
-          date: r.created_at.split("T")[0],
-          time: r.created_at.split("T")[1]?.substring(0, 5),
-        })));
-      }
+    const [txRes, debtRes, habitRes, diaryRes, wordRes, goalRes] = await Promise.all([
+      supabase.from("transactions").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
+      supabase.from("debts").select("*").eq("user_id", uid),
+      supabase.from("habits").select("*").eq("user_id", uid),
+      supabase.from("diary_entries").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
+      supabase.from("words").select("*").eq("user_id", uid),
+      supabase.from("goals").select("*").eq("user_id", uid),
+    ]);
 
-      // Debts
-      const { data: debtData } = await supabase
-        .from("debts")
-        .select("*")
-        .eq("user_id", uid);
-      if (debtData) {
-        setDebts(debtData.map((r) => ({
-          id: r.id,
-          title: r.name,
-          totalAmount: Number(r.total_amount ?? r.amount),
-          paidAmount: Number(r.paid_amount ?? 0),
-          dueDate: r.deadline || "",
-        })));
-      }
+    if (txRes.data) setTransactions(txRes.data.map((r: any) => ({
+      id: r.id,
+      title: r.description || "",
+      amount: Number(r.amount),
+      type: r.type as "income" | "expense",
+      category: (r.category || "other") as TransactionCategory,
+      date: r.created_at.split("T")[0],
+      time: r.created_at.split("T")[1]?.substring(0, 5),
+    })));
 
-      // Habits
-      const { data: habitData } = await supabase
-        .from("habits")
-        .select("*")
-        .eq("user_id", uid);
-      if (habitData) {
-        setHabits(habitData.map((r: any) => ({
-          id: r.id,
-          title: r.name,
-          time: r.time || "08:00",
-          durationMinutes: r.duration || 0,
-          completedDates: Array.isArray(r.completed_dates) ? r.completed_dates : [],
-          categoryId: r.category_id || r.category || "",
-          weekdays: Array.isArray(r.weekdays) ? r.weekdays : [],
-          repeatCount: r.repeat_count || 1,
-          scheduleType: (r.schedule_type || "daily") as "daily" | "weekly" | "monthly",
-          monthDays: Array.isArray(r.month_days) ? r.month_days : [],
-          notificationEnabled: r.notification_enabled !== false,
-          telegramNotifications: r.telegram_notifications_enabled === true,
-        })));
-      }
+    if (debtRes.data) setDebts(debtRes.data.map((r: any) => ({
+      id: r.id,
+      title: r.name,
+      totalAmount: Number(r.total_amount ?? r.amount),
+      paidAmount: Number(r.paid_amount ?? 0),
+      dueDate: r.deadline || "",
+    })));
 
-      // Diary
-      const { data: diaryData } = await supabase
-        .from("diary_entries")
-        .select("*")
-        .eq("user_id", uid)
-        .order("created_at", { ascending: false });
-      if (diaryData) {
-        setDiaryEntries(diaryData.map((r: any) => ({
-          id: r.id,
-          text: r.content,
-          date: r.created_at,
-          entryType: (r.entry_type || "note") as "note" | "task",
-          completed: r.completed || false,
-        })));
-      }
+    if (habitRes.data) setHabits(habitRes.data.map((r: any) => ({
+      id: r.id,
+      title: r.name,
+      time: r.time || "08:00",
+      durationMinutes: r.duration || 0,
+      completedDates: Array.isArray(r.completed_dates) ? r.completed_dates : [],
+      categoryId: r.category_id || r.category || "",
+      weekdays: Array.isArray(r.weekdays) ? r.weekdays : [],
+      repeatCount: r.repeat_count || 1,
+      scheduleType: (r.schedule_type || "daily") as "daily" | "weekly" | "monthly",
+      monthDays: Array.isArray(r.month_days) ? r.month_days : [],
+      notificationEnabled: r.notification_enabled !== false,
+      telegramNotifications: r.telegram_notifications_enabled === true,
+    })));
 
-      // Words (learned + exams)
-      const { data: wordData } = await supabase
-        .from("words")
-        .select("*")
-        .eq("user_id", uid);
-      if (wordData) {
-        const learned = wordData.filter((w) => w.mastered).map((w) => w.word);
-        const exams = wordData.filter((w) => w.word.startsWith("exam:")).map((w) => w.word.replace("exam:", ""));
-        setLearnedWords(learned);
-        setPassedExams(exams);
-      }
+    if (diaryRes.data) setDiaryEntries(diaryRes.data.map((r: any) => ({
+      id: r.id,
+      text: r.content,
+      date: r.created_at,
+      entryType: (r.entry_type || "note") as "note" | "task",
+      completed: r.completed || false,
+    })));
 
-      // Goals
-      const { data: goalData } = await supabase
-        .from("goals")
-        .select("*")
-        .eq("user_id", uid);
-      if (goalData) {
-        setGoals(goalData.map((r: any) => ({
-          id: r.id,
-          title: r.name,
-          targetAmount: Number(r.target_amount),
-          savedAmount: Number(r.current_amount),
-          dueDate: r.deadline || undefined,
-          category: r.category || "",
-        })));
-      }
-    };
-    load();
+    if (wordRes.data) {
+      setLearnedWords(wordRes.data.filter((w: any) => w.mastered).map((w: any) => w.word));
+      setPassedExams(wordRes.data.filter((w: any) => w.word.startsWith("exam:")).map((w: any) => w.word.replace("exam:", "")));
+    }
+
+    if (goalRes.data) setGoals(goalRes.data.map((r: any) => ({
+      id: r.id,
+      title: r.name,
+      targetAmount: Number(r.target_amount),
+      savedAmount: Number(r.current_amount),
+      dueDate: r.deadline || undefined,
+      category: r.category || "",
+    })));
   }, []);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+
+  // === Realtime: refresh when Telegram bot or other clients change data ===
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+
+    (async () => {
+      const uid = await getUserId();
+      if (!uid || cancelled) return;
+      const filter = `user_id=eq.${uid}`;
+      channel = supabase
+        .channel(`user-data-${uid}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "transactions", filter }, () => loadAll())
+        .on("postgres_changes", { event: "*", schema: "public", table: "debts", filter }, () => loadAll())
+        .on("postgres_changes", { event: "*", schema: "public", table: "goals", filter }, () => loadAll())
+        .on("postgres_changes", { event: "*", schema: "public", table: "habits", filter }, () => loadAll())
+        .on("postgres_changes", { event: "*", schema: "public", table: "diary_entries", filter }, () => loadAll())
+        .subscribe();
+    })();
+
+    // Also refresh when tab regains focus (fallback if realtime is delayed)
+    const onFocus = () => loadAll();
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [loadAll]);
+
 
   const setTheme = (t: AppTheme) => setThemeState(t);
   const toggleScreenVisibility = (screen: Screen) => {
