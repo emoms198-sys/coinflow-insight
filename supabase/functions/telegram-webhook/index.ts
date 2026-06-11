@@ -91,15 +91,18 @@ function parse(raw: string): ParseResult {
 
   if (lower === "/help" || lower === "помощь" || lower === "/start") return { kind: "help" };
 
+  // Helper: word boundary that works with Cyrillic (\b in JS regex is ASCII-only)
+  const WB = "(?=\\s|$)";
+
   // Finance
-  if (/^расход\b/i.test(lower)) {
+  if (new RegExp("^расход" + WB, "i").test(lower)) {
     const body = text.replace(/^расход\s*/i, "");
     const { amount, rest } = extractAmount(body);
     if (amount == null) return { kind: "unknown" };
     const { category, description } = detectCategory(rest, "expense");
     return { kind: "expense", amount, category, description };
   }
-  if (/^доход\b/i.test(lower)) {
+  if (new RegExp("^доход" + WB, "i").test(lower)) {
     const body = text.replace(/^доход\s*/i, "");
     const { amount, rest } = extractAmount(body);
     if (amount == null) return { kind: "unknown" };
@@ -108,7 +111,7 @@ function parse(raw: string): ParseResult {
   }
 
   // Debts
-  if (/^(минус из долга|закрыл долг|оплатил долг)\b/i.test(lower)) {
+  if (new RegExp("^(минус из долга|закрыл долг|оплатил долг)" + WB, "i").test(lower)) {
     const body = text.replace(/^(минус из долга|закрыл долг|оплатил долг)\s*/i, "");
     const { amount, rest } = extractAmount(body);
     if (amount == null) return { kind: "unknown" };
@@ -116,13 +119,13 @@ function parse(raw: string): ParseResult {
   }
 
   // Goals
-  if (/^(добавь в цель|плюс в цель)\b/i.test(lower)) {
+  if (new RegExp("^(добавь в цель|плюс в цель)" + WB, "i").test(lower)) {
     const body = text.replace(/^(добавь в цель|плюс в цель)\s*/i, "");
     const { amount, rest } = extractAmount(body);
     if (amount == null) return { kind: "unknown" };
     return { kind: "goal_add", amount, name: rest || null };
   }
-  if (/^минус из цели\b/i.test(lower)) {
+  if (new RegExp("^минус из цели" + WB, "i").test(lower)) {
     const body = text.replace(/^минус из цели\s*/i, "");
     const { amount, rest } = extractAmount(body);
     if (amount == null) return { kind: "unknown" };
@@ -130,7 +133,7 @@ function parse(raw: string): ParseResult {
   }
 
   // Habit
-  if (/^привычка\b/i.test(lower)) {
+  if (new RegExp("^привычка" + WB, "i").test(lower)) {
     const body = text.replace(/^привычка\s*/i, "");
     const { time, rest } = extractTime(body);
     const name = rest || body.trim();
@@ -139,20 +142,22 @@ function parse(raw: string): ParseResult {
   }
 
   // Task
-  if (/^задача\b/i.test(lower)) {
+  if (new RegExp("^задача" + WB, "i").test(lower)) {
     let body = text.replace(/^задача\s*/i, "");
     const { time, rest: r1 } = extractTime(body);
     body = r1;
     let when: "today" | "tomorrow" | null = null;
-    if (/\bсегодня\b/i.test(body)) { when = "today"; body = body.replace(/\bсегодня\b/i, "").trim(); }
-    else if (/\bзавтра\b/i.test(body)) { when = "tomorrow"; body = body.replace(/\bзавтра\b/i, "").trim(); }
+    const todayRe = /(^|\s)сегодня(\s|$)/i;
+    const tomorrowRe = /(^|\s)завтра(\s|$)/i;
+    if (todayRe.test(body)) { when = "today"; body = body.replace(todayRe, " ").trim(); }
+    else if (tomorrowRe.test(body)) { when = "tomorrow"; body = body.replace(tomorrowRe, " ").trim(); }
     body = body.replace(/\s+/g, " ").trim();
     if (!body) return { kind: "unknown" };
     return { kind: "task", text: body, time, when };
   }
 
   // Note
-  if (/^заметка\b/i.test(lower)) {
+  if (new RegExp("^заметка" + WB, "i").test(lower)) {
     const body = text.replace(/^заметка\s*/i, "").trim();
     if (!body) return { kind: "unknown" };
     return { kind: "note", text: body };
@@ -160,6 +165,7 @@ function parse(raw: string): ParseResult {
 
   return { kind: "unknown" };
 }
+
 
 const HELP_TEXT =
   `🤖 <b>Cube Quick Capture</b>
