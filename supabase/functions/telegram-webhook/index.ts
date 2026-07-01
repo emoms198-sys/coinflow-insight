@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
+const AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
 async function deriveTelegramWebhookSecret(telegramApiKey: string): Promise<string> {
   const data = new TextEncoder().encode(`telegram-webhook:${telegramApiKey}`);
@@ -20,261 +21,208 @@ function safeEqual(a: string | null, b: string): boolean {
 async function sendMessage(chatId: number, text: string) {
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
   const TELEGRAM_API_KEY = Deno.env.get("TELEGRAM_API_KEY")!;
-  await fetch(`${GATEWAY_URL}/sendMessage`, {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${LOVABLE_API_KEY}`,
-      "X-Connection-Api-Key": TELEGRAM_API_KEY,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
-  });
-}
-
-// ---------- Command parser ----------
-
-const CATEGORY_KEYWORDS: Record<string, string[]> = {
-  transport: ["бензин", "такси", "метро", "транспорт", "авто", "машина", "проезд", "топливо"],
-  food: ["еда", "продукты", "кафе", "ресторан", "обед", "ужин", "завтрак", "кофе", "доставка"],
-  shopping: ["покупки", "одежда", "магазин", "обувь", "шопинг"],
-  bills: ["счёт", "счет", "счета", "коммуналка", "аренда", "квартира", "интернет", "связь"],
-  entertainment: ["развлечения", "кино", "игры", "концерт", "клуб", "бар"],
-  health: ["здоровье", "врач", "лекарства", "аптека", "спортзал", "фитнес"],
-  education: ["образование", "курс", "книга", "учеба", "учёба"],
-  salary: ["зарплата", "оклад", "зп"],
-  freelance: ["фриланс", "клиент", "заказ", "продажа", "проект"],
-};
-
-function detectCategory(text: string, type: "income" | "expense"): { category: string; description: string } {
-  const lower = text.toLowerCase();
-  for (const [cat, words] of Object.entries(CATEGORY_KEYWORDS)) {
-    for (const w of words) {
-      if (lower.includes(w)) {
-        return { category: cat, description: text.trim() || cat };
-      }
-    }
+  try {
+    await fetch(`${GATEWAY_URL}/sendMessage`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "X-Connection-Api-Key": TELEGRAM_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
+    });
+  } catch (e) {
+    console.error("sendMessage failed", e);
   }
-  return { category: "other", description: text.trim() || (type === "income" ? "Доход" : "Расход") };
 }
 
-function extractAmount(text: string): { amount: number | null; rest: string } {
-  const m = text.match(/(-?\d+[.,]?\d*)/);
-  if (!m) return { amount: null, rest: text.trim() };
-  const amount = parseFloat(m[1].replace(",", "."));
-  const rest = (text.slice(0, m.index!) + text.slice(m.index! + m[0].length)).replace(/\s+/g, " ").trim();
-  return { amount, rest };
-}
+// ---------- AI-driven intent detection ----------
 
-function extractTime(text: string): { time: string | null; rest: string } {
-  const m = text.match(/(\d{1,2}):(\d{2})/);
-  if (!m) return { time: null, rest: text.trim() };
-  const h = String(Math.min(23, parseInt(m[1]))).padStart(2, "0");
-  const mm = String(Math.min(59, parseInt(m[2]))).padStart(2, "0");
-  const rest = (text.slice(0, m.index!) + text.slice(m.index! + m[0].length)).replace(/\s+/g, " ").trim();
-  return { time: `${h}:${mm}:00`, rest };
-}
-
-type ParseResult =
+type Intent =
   | { kind: "expense" | "income"; amount: number; category: string; description: string }
-  | { kind: "debt_reduce" | "debt_close"; amount: number; name: string | null }
-  | { kind: "goal_add" | "goal_sub"; amount: number; name: string | null }
-  | { kind: "habit"; name: string; time: string | null }
-  | { kind: "task"; text: string; time: string | null; when: "today" | "tomorrow" | null }
+  | { kind: "debt_payment"; amount: number; name?: string | null; close?: boolean }
+  | { kind: "goal_contribution"; amount: number; name?: string | null; sign: "add" | "sub" }
+  | { kind: "habit"; name: string; time?: string | null }
+  | { kind: "task"; text: string; time?: string | null; when?: "today" | "tomorrow" | null }
   | { kind: "note"; text: string }
-  | { kind: "help" }
-  | { kind: "unknown" };
+  | { kind: "unknown"; reason?: string };
 
-function parse(raw: string): ParseResult {
-  const text = raw.trim();
-  if (!text) return { kind: "unknown" };
-  const lower = text.toLowerCase();
+const SYSTEM_PROMPT = `Ты — парсер намерений для приложения Cube (личные финансы, привычки, цели, задачи, дневник).
+Пользователь пишет свободным текстом на русском или английском. Определи одно намерение и верни его через инструмент save_entry.
 
-  if (lower === "/help" || lower === "помощь" || lower === "/start") return { kind: "help" };
+Типы (kind):
+- expense: трата денег. Поля: amount(число>0), category(одно из: transport, food, shopping, bills, entertainment, health, education, other), description(короткое, до 60 симв).
+- income: доход. Поля как у expense, category: salary, freelance, other.
+- debt_payment: погашение долга. Поля: amount, name(имя долга или null), close(true если "закрыл полностью").
+- goal_contribution: изменение накоплений цели. Поля: amount, name(или null), sign("add" пополнение / "sub" снятие).
+- habit: создать привычку. Поля: name(короткое название), time("HH:MM:SS" или null).
+- task: задача. Поля: text, time("HH:MM:SS" или null), when("today" / "tomorrow" / null).
+- note: заметка. Поля: text.
 
-  // Helper: word boundary that works with Cyrillic (\b in JS regex is ASCII-only)
-  const WB = "(?=\\s|$)";
+Правила:
+- Если сообщение — просто число или неоднозначно, попробуй понять контекст; при полной неясности возвращай kind:"unknown" c коротким reason.
+- Не выдумывай суммы. Категорию выбирай по смыслу слов.
+- Один вызов инструмента, без пояснений в тексте.`;
 
-  // Finance
-  if (new RegExp("^расход" + WB, "i").test(lower)) {
-    const body = text.replace(/^расход\s*/i, "");
-    const { amount, rest } = extractAmount(body);
-    if (amount == null) return { kind: "unknown" };
-    const { category, description } = detectCategory(rest, "expense");
-    return { kind: "expense", amount, category, description };
+async function classify(text: string): Promise<Intent> {
+  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  if (!LOVABLE_API_KEY) return { kind: "unknown", reason: "no_ai_key" };
+
+  const tool = {
+    type: "function",
+    function: {
+      name: "save_entry",
+      description: "Сохранить распознанную запись пользователя",
+      parameters: {
+        type: "object",
+        properties: {
+          kind: { type: "string", enum: ["expense","income","debt_payment","goal_contribution","habit","task","note","unknown"] },
+          amount: { type: "number" },
+          category: { type: "string" },
+          description: { type: "string" },
+          name: { type: "string", nullable: true },
+          close: { type: "boolean" },
+          sign: { type: "string", enum: ["add","sub"] },
+          time: { type: "string", nullable: true, description: "HH:MM:SS" },
+          when: { type: "string", enum: ["today","tomorrow"], nullable: true },
+          text: { type: "string" },
+          reason: { type: "string" },
+        },
+        required: ["kind"],
+        additionalProperties: false,
+      },
+    },
+  };
+
+  try {
+    const res = await fetch(AI_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          { role: "user", content: text },
+        ],
+        tools: [tool],
+        tool_choice: { type: "function", function: { name: "save_entry" } },
+      }),
+    });
+    if (!res.ok) {
+      console.error("AI classify failed", res.status, await res.text());
+      return { kind: "unknown", reason: "ai_error" };
+    }
+    const data = await res.json();
+    const call = data?.choices?.[0]?.message?.tool_calls?.[0];
+    if (!call?.function?.arguments) return { kind: "unknown", reason: "no_tool_call" };
+    const args = JSON.parse(call.function.arguments);
+    return args as Intent;
+  } catch (e) {
+    console.error("AI classify exception", e);
+    return { kind: "unknown", reason: "exception" };
   }
-  if (new RegExp("^доход" + WB, "i").test(lower)) {
-    const body = text.replace(/^доход\s*/i, "");
-    const { amount, rest } = extractAmount(body);
-    if (amount == null) return { kind: "unknown" };
-    const { category, description } = detectCategory(rest, "income");
-    return { kind: "income", amount, category, description };
-  }
-
-  // Debts
-  if (new RegExp("^(минус из долга|закрыл долг|оплатил долг)" + WB, "i").test(lower)) {
-    const body = text.replace(/^(минус из долга|закрыл долг|оплатил долг)\s*/i, "");
-    const { amount, rest } = extractAmount(body);
-    if (amount == null) return { kind: "unknown" };
-    return { kind: /закрыл/i.test(lower) ? "debt_close" : "debt_reduce", amount, name: rest || null };
-  }
-
-  // Goals
-  if (new RegExp("^(добавь в цель|плюс в цель)" + WB, "i").test(lower)) {
-    const body = text.replace(/^(добавь в цель|плюс в цель)\s*/i, "");
-    const { amount, rest } = extractAmount(body);
-    if (amount == null) return { kind: "unknown" };
-    return { kind: "goal_add", amount, name: rest || null };
-  }
-  if (new RegExp("^минус из цели" + WB, "i").test(lower)) {
-    const body = text.replace(/^минус из цели\s*/i, "");
-    const { amount, rest } = extractAmount(body);
-    if (amount == null) return { kind: "unknown" };
-    return { kind: "goal_sub", amount, name: rest || null };
-  }
-
-  // Habit
-  if (new RegExp("^привычка" + WB, "i").test(lower)) {
-    const body = text.replace(/^привычка\s*/i, "");
-    const { time, rest } = extractTime(body);
-    const name = rest || body.trim();
-    if (!name) return { kind: "unknown" };
-    return { kind: "habit", name, time };
-  }
-
-  // Task
-  if (new RegExp("^задача" + WB, "i").test(lower)) {
-    let body = text.replace(/^задача\s*/i, "");
-    const { time, rest: r1 } = extractTime(body);
-    body = r1;
-    let when: "today" | "tomorrow" | null = null;
-    const todayRe = /(^|\s)сегодня(\s|$)/i;
-    const tomorrowRe = /(^|\s)завтра(\s|$)/i;
-    if (todayRe.test(body)) { when = "today"; body = body.replace(todayRe, " ").trim(); }
-    else if (tomorrowRe.test(body)) { when = "tomorrow"; body = body.replace(tomorrowRe, " ").trim(); }
-    body = body.replace(/\s+/g, " ").trim();
-    if (!body) return { kind: "unknown" };
-    return { kind: "task", text: body, time, when };
-  }
-
-  // Note
-  if (new RegExp("^заметка" + WB, "i").test(lower)) {
-    const body = text.replace(/^заметка\s*/i, "").trim();
-    if (!body) return { kind: "unknown" };
-    return { kind: "note", text: body };
-  }
-
-  return { kind: "unknown" };
 }
 
+// ---------- Handlers ----------
 
-const HELP_TEXT =
-  `🤖 <b>Cube Quick Capture</b>
-
-💰 <b>Финансы</b>
-• <code>Расход 150</code>
-• <code>Расход бензин 3000</code>
-• <code>Доход 5000</code>
-• <code>Доход клиент 15000</code>
-
-💳 <b>Долги</b>
-• <code>Минус из долга 5000</code>
-• <code>Закрыл долг 5000</code>
-
-🎯 <b>Цели</b>
-• <code>Добавь в цель 4000</code>
-• <code>Плюс в цель 3000</code>
-• <code>Минус из цели 1000</code>
-
-🔥 <b>Привычки</b>
-• <code>Привычка бег 06:00</code>
-
-📝 <b>Задачи и заметки</b>
-• <code>Задача клиент завтра 14:00</code>
-• <code>Заметка идея бизнеса</code>
-
-Категории определяются автоматически по ключевым словам.`;
-
-async function handleCommand(
+async function handle(
   supabase: ReturnType<typeof createClient>,
   userId: string,
   chatId: number,
-  cmd: ParseResult,
+  intent: Intent,
 ) {
-  switch (cmd.kind) {
+  switch (intent.kind) {
     case "expense":
     case "income": {
-      const type = cmd.kind === "expense" ? "expense" : "income";
+      if (!intent.amount || intent.amount <= 0) return sendMessage(chatId, "❌ Не понял сумму.");
+      const type = intent.kind;
+      const category = intent.category || "other";
+      const description = (intent.description || (type === "expense" ? "Расход" : "Доход")).slice(0, 120);
       const { error } = await supabase.from("transactions").insert({
-        user_id: userId, type, amount: cmd.amount,
-        category: cmd.category, description: cmd.description,
+        user_id: userId, type, amount: intent.amount, category, description,
       });
       if (error) return sendMessage(chatId, `❌ Ошибка: ${error.message}`);
       const emoji = type === "expense" ? "💸" : "💰";
-      const verb = type === "expense" ? "Расход" : "Доход";
-      return sendMessage(chatId, `${emoji} <b>${verb}</b> ${cmd.amount} (${cmd.category})\n${cmd.description}`);
+      return sendMessage(chatId, `${emoji} ${intent.amount} · ${category}\n${description}`);
     }
-    case "debt_reduce":
-    case "debt_close": {
-      let query = supabase.from("debts").select("id,name,paid_amount,total_amount").eq("user_id", userId);
-      if (cmd.name) query = query.ilike("name", `%${cmd.name}%`);
-      const { data: debts } = await query.order("created_at", { ascending: false }).limit(1);
-      const debt: any = debts?.[0];
+
+    case "debt_payment": {
+      let q = supabase.from("debts").select("id,name,paid_amount,total_amount").eq("user_id", userId);
+      if (intent.name) q = q.ilike("name", `%${intent.name}%`);
+      const { data } = await q.order("created_at", { ascending: false }).limit(1);
+      const debt: any = data?.[0];
       if (!debt) return sendMessage(chatId, "❌ Долг не найден. Создайте его в приложении.");
-      const newPaid = cmd.kind === "debt_close"
+      const newPaid = intent.close
         ? Number(debt.total_amount)
-        : Math.min(Number(debt.total_amount), Number(debt.paid_amount) + cmd.amount);
-      const { error } = await supabase.from("debts").update({ paid_amount: newPaid, amount: Math.max(0, Number(debt.total_amount) - newPaid) }).eq("id", debt.id);
+        : Math.min(Number(debt.total_amount), Number(debt.paid_amount) + intent.amount);
+      const { error } = await supabase.from("debts").update({
+        paid_amount: newPaid,
+        amount: Math.max(0, Number(debt.total_amount) - newPaid),
+      }).eq("id", debt.id);
       if (error) return sendMessage(chatId, `❌ Ошибка: ${error.message}`);
-      return sendMessage(chatId, `💳 Долг <b>${debt.name}</b>: оплачено ${newPaid} из ${debt.total_amount}`);
+      return sendMessage(chatId, `💳 <b>${debt.name}</b>: ${newPaid} / ${debt.total_amount}`);
     }
-    case "goal_add":
-    case "goal_sub": {
-      let query = supabase.from("goals").select("id,name,current_amount,target_amount").eq("user_id", userId);
-      if (cmd.name) query = query.ilike("name", `%${cmd.name}%`);
-      const { data: goals } = await query.order("created_at", { ascending: false }).limit(1);
-      const goal: any = goals?.[0];
+
+    case "goal_contribution": {
+      let q = supabase.from("goals").select("id,name,current_amount,target_amount").eq("user_id", userId);
+      if (intent.name) q = q.ilike("name", `%${intent.name}%`);
+      const { data } = await q.order("created_at", { ascending: false }).limit(1);
+      const goal: any = data?.[0];
       if (!goal) return sendMessage(chatId, "❌ Цель не найдена. Создайте её в приложении.");
-      const delta = cmd.kind === "goal_add" ? cmd.amount : -cmd.amount;
+      const delta = intent.sign === "sub" ? -intent.amount : intent.amount;
       const newAmount = Math.max(0, Number(goal.current_amount) + delta);
       const { error } = await supabase.from("goals").update({
         current_amount: newAmount,
         is_completed: newAmount >= Number(goal.target_amount),
       }).eq("id", goal.id);
       if (error) return sendMessage(chatId, `❌ Ошибка: ${error.message}`);
-      return sendMessage(chatId, `🎯 Цель <b>${goal.name}</b>: ${newAmount} / ${goal.target_amount}`);
+      return sendMessage(chatId, `🎯 <b>${goal.name}</b>: ${newAmount} / ${goal.target_amount}`);
     }
+
     case "habit": {
+      const name = (intent.name || "").trim();
+      if (!name) return sendMessage(chatId, "❌ Не понял название привычки.");
       const { error } = await supabase.from("habits").insert({
-        user_id: userId, name: cmd.name, time: cmd.time, schedule_type: "daily",
-        notification_enabled: true, telegram_notifications_enabled: !!cmd.time,
+        user_id: userId, name, time: intent.time ?? null, schedule_type: "daily",
+        notification_enabled: true, telegram_notifications_enabled: !!intent.time,
       });
       if (error) return sendMessage(chatId, `❌ Ошибка: ${error.message}`);
-      return sendMessage(chatId, `🔥 Привычка <b>${cmd.name}</b>${cmd.time ? ` в ${cmd.time.slice(0, 5)}` : ""} создана`);
+      return sendMessage(chatId, `🔥 Привычка <b>${name}</b>${intent.time ? ` · ${intent.time.slice(0,5)}` : ""}`);
     }
+
     case "task": {
-      const prefix = cmd.when === "tomorrow" ? "[Завтра" : cmd.when === "today" ? "[Сегодня" : null;
-      const timeStr = cmd.time ? ` ${cmd.time.slice(0, 5)}` : "";
-      const fullText = prefix ? `${prefix}${timeStr}] ${cmd.text}` : `${cmd.text}${timeStr ? ` (${timeStr.trim()})` : ""}`;
+      const body = (intent.text || "").trim();
+      if (!body) return sendMessage(chatId, "❌ Пустая задача.");
+      const prefix = intent.when === "tomorrow" ? "[Завтра" : intent.when === "today" ? "[Сегодня" : null;
+      const timeStr = intent.time ? ` ${intent.time.slice(0, 5)}` : "";
+      const full = prefix ? `${prefix}${timeStr}] ${body}` : `${body}${timeStr ? ` (${timeStr.trim()})` : ""}`;
       const { error } = await supabase.from("diary_entries").insert({
-        user_id: userId, content: fullText, entry_type: "task", completed: false,
+        user_id: userId, content: full, entry_type: "task", completed: false,
       });
       if (error) return sendMessage(chatId, `❌ Ошибка: ${error.message}`);
-      return sendMessage(chatId, `✅ Задача: ${fullText}`);
+      return sendMessage(chatId, `✅ ${full}`);
     }
+
     case "note": {
+      const body = (intent.text || "").trim();
+      if (!body) return sendMessage(chatId, "❌ Пустая заметка.");
       const { error } = await supabase.from("diary_entries").insert({
-        user_id: userId, content: cmd.text, entry_type: "note", completed: false,
+        user_id: userId, content: body, entry_type: "note", completed: false,
       });
       if (error) return sendMessage(chatId, `❌ Ошибка: ${error.message}`);
-      return sendMessage(chatId, `📝 Заметка сохранена: ${cmd.text}`);
+      return sendMessage(chatId, `📝 Сохранено`);
     }
-    case "help":
-      return sendMessage(chatId, HELP_TEXT);
+
     case "unknown":
     default:
-      return sendMessage(chatId, "🤔 Не понял команду. Отправьте <code>помощь</code> для списка команд.");
+      return sendMessage(chatId, "🤔 Не смог распознать. Попробуйте написать иначе — например, что именно нужно сохранить (трата, доход, привычка, задача, заметка).");
   }
 }
+
+// ---------- Webhook entrypoint ----------
 
 serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -304,29 +252,37 @@ serve(async (req) => {
     raw: update,
   }, { onConflict: "update_id" });
 
-  const text: string = message.text ?? "";
+  const text: string = (message.text ?? "").trim();
   const chatId: number = message.chat.id;
 
-  // /start with link code
+  // /start [code] — account linking flow
   if (text.startsWith("/start")) {
     const parts = text.split(/\s+/);
     const code = parts[1]?.trim();
-    if (!code) {
-      await sendMessage(chatId,
-        "👋 Привет! Это <b>Cube</b>.\n\nОткройте Настройки → Telegram в приложении и нажмите «Подключить Telegram», чтобы привязать аккаунт.\n\n" + HELP_TEXT);
+
+    if (code) {
+      const { data: row } = await supabase
+        .from("user_settings").select("user_id").eq("telegram_link_code", code).maybeSingle();
+      if (!row) {
+        await sendMessage(chatId, "❌ Код устарел или недействителен. Сгенерируйте новый в приложении: Настройки → Telegram.");
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      await supabase.from("user_settings").update({
+        telegram_id: chatId, telegram_connected: true, telegram_link_code: null,
+      }).eq("user_id", row.user_id);
+      await sendMessage(chatId, "✅ <b>Telegram подключён.</b>\n\nПросто пишите боту что угодно — трату, доход, задачу, привычку, заметку, погашение долга или пополнение цели. Я сам всё пойму и сохраню в ваш аккаунт Cube.");
       return new Response(JSON.stringify({ ok: true }));
     }
-    const { data: row } = await supabase
-      .from("user_settings").select("user_id").eq("telegram_link_code", code).maybeSingle();
-    if (!row) {
-      await sendMessage(chatId, "❌ Код устарел или недействителен. Сгенерируйте новый в приложении.");
-      return new Response(JSON.stringify({ ok: true }));
+
+    // /start without code — check if already linked
+    const { data: existing } = await supabase
+      .from("user_settings").select("user_id")
+      .eq("telegram_id", chatId).eq("telegram_connected", true).maybeSingle();
+    if (existing?.user_id) {
+      await sendMessage(chatId, "👋 Аккаунт уже привязан. Просто напишите что нужно сохранить.");
+    } else {
+      await sendMessage(chatId, "👋 Это <b>Cube</b>. Чтобы привязать аккаунт, откройте приложение → Настройки → Telegram → «Подключить Telegram».");
     }
-    await supabase.from("user_settings").update({
-      telegram_id: chatId, telegram_connected: true, telegram_link_code: null,
-    }).eq("user_id", row.user_id);
-    await sendMessage(chatId,
-      "✅ <b>Telegram подключен!</b>\nТеперь вы можете отправлять команды для добавления данных в Cube.\n\n" + HELP_TEXT);
     return new Response(JSON.stringify({ ok: true }));
   }
 
@@ -339,14 +295,17 @@ serve(async (req) => {
     .maybeSingle();
 
   if (!settings?.user_id) {
-    await sendMessage(chatId, "🔒 Аккаунт не привязан. Откройте Cube → Настройки → Telegram и подключите бота.");
+    await sendMessage(chatId, "🔒 Аккаунт не привязан. Откройте Cube → Настройки → Telegram и нажмите «Подключить Telegram».");
     return new Response(JSON.stringify({ ok: true }));
   }
 
-  const cmd = parse(text);
-  console.log("[telegram-webhook]", JSON.stringify({ chat_id: chatId, text, parsed: cmd }));
-  await handleCommand(supabase, settings.user_id, chatId, cmd);
+  if (!text) {
+    return new Response(JSON.stringify({ ok: true }));
+  }
 
+  const intent = await classify(text);
+  console.log("[telegram-webhook]", JSON.stringify({ chat_id: chatId, text, intent }));
+  await handle(supabase, settings.user_id as string, chatId, intent);
 
   return new Response(JSON.stringify({ ok: true }));
 });
