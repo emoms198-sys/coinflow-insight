@@ -276,11 +276,17 @@ const Diary = () => {
         </button>
       </div>
 
-      {/* Templates modal */}
-      {showTemplates && (
+      {/* Templates modal — rendered via portal so ancestor transforms
+          (framer-motion) don't break position:fixed on mobile. */}
+      {showTemplates && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 overscroll-contain"
+          className="fixed inset-0 z-[100] bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          style={{ touchAction: "none", overscrollBehavior: "contain" }}
           onClick={() => setShowTemplates(false)}
+          onTouchMove={(e) => {
+            // Prevent background scroll on iOS when touching the backdrop.
+            if (e.target === e.currentTarget) e.preventDefault();
+          }}
         >
           <div
             className="w-full max-w-md bg-card border border-border rounded-2xl flex flex-col max-h-[80vh] overflow-hidden"
@@ -305,8 +311,8 @@ const Diary = () => {
               />
             </div>
             <div
-              className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4 space-y-2"
-              style={{ WebkitOverflowScrolling: "touch" }}
+              className="flex-1 overflow-y-auto px-4 pb-4 space-y-2"
+              style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y", overscrollBehavior: "contain" }}
             >
               {templates.length === 0 && (
                 <p className="text-xs text-muted-foreground text-center py-6">{t("Загрузка...", "Loading...")}</p>
@@ -330,8 +336,10 @@ const Diary = () => {
               ))}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
+
 
       <div className="flex items-center gap-2">
         <ListFilter size={14} className="text-muted-foreground" />
