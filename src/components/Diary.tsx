@@ -83,29 +83,13 @@ const Diary = () => {
     const q = templateSearch.trim().toLowerCase();
     if (!q) return true;
     const name = (language === "ru" ? tpl.name : (tpl.name_en || tpl.name)).toLowerCase();
-    const struct = (tpl.structure || []).join(" ").toLowerCase();
+    const branches = normalizeBranches(tpl.structure);
+    const struct = branches
+      .flatMap((b) => [b.title, ...(b.children || [])])
+      .join(" ")
+      .toLowerCase();
     return name.includes(q) || struct.includes(q);
   });
-
-  const createBranchesFromTemplate = async (rootId: string, branches: string[], uid: string) => {
-    const inserts = branches.map((branchTitle, i) => {
-      const angle = (i / Math.max(1, branches.length)) * Math.PI * 2;
-      const radius = 220;
-      return {
-        user_id: uid,
-        note_id: rootId,
-        parent_id: null as string | null,
-        title: branchTitle,
-        description: "",
-        position_x: Math.cos(angle) * radius,
-        position_y: Math.sin(angle) * radius,
-        is_root: false,
-        color: "green",
-      };
-    });
-    // Need parent_id = root mind_map_nodes.id, not noteId. Caller will set parent_id afterwards.
-    return inserts;
-  };
 
   const handleAdd = async () => {
     if (entryType === "mindmap" && !text.trim()) {
