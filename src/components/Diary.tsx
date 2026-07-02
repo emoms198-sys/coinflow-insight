@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Plus, Trash2, BookOpen, Edit3, Save, X, ChevronLeft, ChevronRight, CheckSquare, FileText, ListFilter, Download, Brain, Sparkles } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
@@ -40,12 +41,35 @@ const Diary = () => {
     });
   }, [entryType, templates.length]);
 
-  // Lock body scroll when templates modal is open (mobile fix)
+  // Lock page scroll while templates modal is open. Uses position:fixed on body
+  // to prevent iOS Safari rubber-band scrolling behind the modal.
   useEffect(() => {
     if (!showTemplates) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    const scrollY = window.scrollY;
+    const body = document.body;
+    const prev = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+    return () => {
+      body.style.position = prev.position;
+      body.style.top = prev.top;
+      body.style.left = prev.left;
+      body.style.right = prev.right;
+      body.style.width = prev.width;
+      body.style.overflow = prev.overflow;
+      window.scrollTo(0, scrollY);
+    };
   }, [showTemplates]);
 
   const filteredTemplates = templates.filter((tpl) => {
@@ -252,11 +276,17 @@ const Diary = () => {
         </button>
       </div>
 
-      {/* Templates modal */}
-      {showTemplates && (
+      {/* Templates modal — rendered via portal so ancestor transforms
+          (framer-motion) don't break position:fixed on mobile. */}
+      {showTemplates && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 overscroll-contain"
+          className="fixed inset-0 z-[100] bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          style={{ touchAction: "none", overscrollBehavior: "contain" }}
           onClick={() => setShowTemplates(false)}
+          onTouchMove={(e) => {
+            // Prevent background scroll on iOS when touching the backdrop.
+            if (e.target === e.currentTarget) e.preventDefault();
+          }}
         >
           <div
             className="w-full max-w-md bg-card border border-border rounded-2xl flex flex-col max-h-[80vh] overflow-hidden"
@@ -281,8 +311,8 @@ const Diary = () => {
               />
             </div>
             <div
-              className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4 space-y-2"
-              style={{ WebkitOverflowScrolling: "touch" }}
+              className="flex-1 overflow-y-auto px-4 pb-4 space-y-2"
+              style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y", overscrollBehavior: "contain" }}
             >
               {templates.length === 0 && (
                 <p className="text-xs text-muted-foreground text-center py-6">{t("Загрузка...", "Loading...")}</p>
@@ -306,8 +336,10 @@ const Diary = () => {
               ))}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
+
 
       <div className="flex items-center gap-2">
         <ListFilter size={14} className="text-muted-foreground" />
