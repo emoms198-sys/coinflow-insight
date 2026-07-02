@@ -133,24 +133,59 @@ const Diary = () => {
       toast.error(rootErr?.message || "Error");
       return;
     }
-    // Create branches around root
-    const branches = (tpl.structure || []).map((b, i) => {
-      const angle = (i / Math.max(1, tpl.structure.length)) * Math.PI * 2 - Math.PI / 2;
-      const radius = 240;
+    // Create branches around root (level 1) with distinct colors
+    const palette = ["green", "blue", "purple", "orange", "pink", "cyan", "yellow"];
+    const branchDefs = normalizeBranches(tpl.structure);
+    const branchInserts = branchDefs.map((b, i) => {
+      const angle = (i / Math.max(1, branchDefs.length)) * Math.PI * 2 - Math.PI / 2;
+      const radius = 280;
       return {
         user_id: uid,
         note_id: entry.id,
         parent_id: rootData.id,
-        title: b,
+        title: b.title,
         description: "",
         position_x: Math.cos(angle) * radius,
         position_y: Math.sin(angle) * radius,
         is_root: false,
-        color: "green",
+        color: palette[i % palette.length],
       };
     });
-    if (branches.length > 0) {
-      await supabase.from("mind_map_nodes").insert(branches);
+    if (branchInserts.length > 0) {
+      const { data: branchRows } = await supabase
+        .from("mind_map_nodes")
+        .insert(branchInserts)
+        .select();
+      // Create sub-children (level 2) around each branch
+      if (branchRows) {
+        const subInserts: any[] = [];
+        branchRows.forEach((branchRow: any, i: number) => {
+          const children = branchDefs[i]?.children || [];
+          if (children.length === 0) return;
+          const parentAngle =
+            (i / Math.max(1, branchDefs.length)) * Math.PI * 2 - Math.PI / 2;
+          const subRadius = 170;
+          const spread = Math.PI / 2; // fan out 90° facing away from center
+          children.forEach((childTitle, j) => {
+            const t = children.length === 1 ? 0 : j / (children.length - 1) - 0.5;
+            const angle = parentAngle + t * spread;
+            subInserts.push({
+              user_id: uid,
+              note_id: entry.id,
+              parent_id: branchRow.id,
+              title: childTitle,
+              description: "",
+              position_x: branchRow.position_x + Math.cos(angle) * subRadius,
+              position_y: branchRow.position_y + Math.sin(angle) * subRadius,
+              is_root: false,
+              color: palette[i % palette.length],
+            });
+          });
+        });
+        if (subInserts.length > 0) {
+          await supabase.from("mind_map_nodes").insert(subInserts);
+        }
+      }
     }
     setShowTemplates(false);
     setText("");
