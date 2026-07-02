@@ -306,7 +306,7 @@ const Diary = () => {
           (framer-motion) don't break position:fixed on mobile. */}
       {showTemplates && createPortal(
         <div
-          className="fixed inset-0 z-[100] bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-background/90 backdrop-blur-sm flex items-stretch sm:items-center justify-center sm:p-4"
           style={{ touchAction: "none", overscrollBehavior: "contain" }}
           onClick={() => setShowTemplates(false)}
           onTouchMove={(e) => {
@@ -315,19 +315,19 @@ const Diary = () => {
           }}
         >
           <div
-            className="w-full max-w-md bg-card border border-border rounded-2xl flex flex-col max-h-[80vh] overflow-hidden"
+            className="w-full sm:max-w-md bg-card border border-border sm:rounded-2xl rounded-none flex flex-col h-full sm:h-[85vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between p-4 pb-2 shrink-0">
+            <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
               <div className="flex items-center gap-2">
                 <Sparkles size={18} className="text-primary" />
                 <p className="text-sm font-bold text-foreground">{t("Выберите шаблон", "Choose a template")}</p>
               </div>
-              <button onClick={() => setShowTemplates(false)} className="text-muted-foreground">
-                <X size={16} />
+              <button onClick={() => setShowTemplates(false)} className="text-muted-foreground p-1 -m-1">
+                <X size={18} />
               </button>
             </div>
-            <div className="px-4 pb-2 shrink-0">
+            <div className="px-4 pb-3 shrink-0">
               <input
                 type="text"
                 value={templateSearch}
@@ -337,7 +337,7 @@ const Diary = () => {
               />
             </div>
             <div
-              className="flex-1 overflow-y-auto px-4 pb-4 space-y-2"
+              className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 space-y-2"
               style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y", overscrollBehavior: "contain" }}
             >
               {templates.length === 0 && (
@@ -346,20 +346,41 @@ const Diary = () => {
               {templates.length > 0 && filteredTemplates.length === 0 && (
                 <p className="text-xs text-muted-foreground text-center py-6">{t("Ничего не найдено", "Nothing found")}</p>
               )}
-              {filteredTemplates.map((tpl) => (
-                <button
-                  key={tpl.id}
-                  onClick={() => handleUseTemplate(tpl)}
-                  className="w-full text-left p-3 rounded-xl bg-secondary hover:bg-primary/10 hover:ring-1 hover:ring-primary transition-all"
-                >
-                  <p className="text-sm font-semibold text-foreground">
-                    {language === "ru" ? tpl.name : (tpl.name_en || tpl.name)}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground mt-1 line-clamp-2">
-                    {(tpl.structure || []).join(" · ")}
-                  </p>
-                </button>
-              ))}
+              {filteredTemplates.map((tpl) => {
+                const branches = normalizeBranches(tpl.structure);
+                const totalChildren = branches.reduce((acc, b) => acc + (b.children?.length || 0), 0);
+                return (
+                  <button
+                    key={tpl.id}
+                    onClick={() => handleUseTemplate(tpl)}
+                    className="w-full text-left p-3 rounded-xl bg-secondary hover:bg-primary/10 hover:ring-1 hover:ring-primary transition-all"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <p className="text-sm font-semibold text-foreground">
+                        {language === "ru" ? tpl.name : (tpl.name_en || tpl.name)}
+                      </p>
+                      <span className="text-[9px] font-semibold text-muted-foreground shrink-0">
+                        {branches.length} · {totalChildren}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {branches.slice(0, 8).map((b, i) => (
+                        <span
+                          key={i}
+                          className="text-[10px] px-2 py-0.5 rounded-full bg-background text-muted-foreground"
+                        >
+                          {b.title}
+                        </span>
+                      ))}
+                      {branches.length > 8 && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-background text-muted-foreground">
+                          +{branches.length - 8}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>,
