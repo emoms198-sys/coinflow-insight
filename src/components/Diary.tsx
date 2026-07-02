@@ -13,13 +13,20 @@ const ENTRIES_PER_PAGE = 7;
 
 type DiaryFilter = "all" | "notes" | "tasks";
 
+interface TemplateBranch {
+  title: string;
+  children?: string[];
+}
 interface Template {
   id: string;
   name: string;
   name_en: string | null;
   category: string | null;
-  structure: string[];
+  structure: (TemplateBranch | string)[];
 }
+
+const normalizeBranches = (structure: (TemplateBranch | string)[]): TemplateBranch[] =>
+  (structure || []).map((s) => (typeof s === "string" ? { title: s } : s));
 
 const Diary = () => {
   const { diaryEntries, addDiaryEntry, removeDiaryEntry, updateDiaryEntry, toggleDiaryTask, t, language } = useFinance();
