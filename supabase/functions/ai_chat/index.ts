@@ -26,9 +26,9 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
-    if (!OPENROUTER_API_KEY) {
-      throw new Error("OPENROUTER_API_KEY is not configured");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!ANTHROPIC_API_KEY) {
+      throw new Error("ANTHROPIC_API_KEY is not configured");
     }
 
     // Get last 5 messages for context
@@ -39,45 +39,46 @@ serve(async (req) => {
       .order("created_at", { ascending: false })
       .limit(5);
 
+    const systemPrompt =
+      "Ты дружелюбный ассистент приложения Cube. Твоя задача — помогать пользователям с финансами, привычками, английским языком, ведением дневника и использованием приложения. Отвечай кратко, по делу, поддерживай, не пиши длинные тексты. Всегда обращайся на \"ты\".";
+
     const messages = [
-      {
-        role: "system",
-        content: "Ты дружелюбный ассистент приложения Cube. Твоя задача — помогать пользователям с финансами, привычками, английским языком, ведением дневника и использованием приложения. Отвечай кратко, по делу, поддерживай, не пиши длинные тексты. Всегда обращайся на \"ты\".",
-      },
       ...(history || []).reverse().map((m: any) => ({
-        role: m.role as string,
+        role: m.role === "assistant" ? "assistant" : "user",
         content: m.content as string,
       })),
       { role: "user", content: message },
     ];
 
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+        "x-api-key": ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "deepseek/deepseek-chat",
-        messages,
-        temperature: 0.7,
+        model: "claude-haiku-4-5",
         max_tokens: 500,
+        temperature: 0.7,
+        system: systemPrompt,
+        messages,
       }),
     });
 
     if (!response.ok) {
       const errText = await response.text();
-      console.error("OpenRouter API error:", response.status, errText);
+      console.error("Anthropic API error:", response.status, errText);
 
       if (response.status === 401) {
         return new Response(
-          JSON.stringify({ error: "Неверный OpenRouter API key." }),
+          JSON.stringify({ error: "Неверный Anthropic API key." }),
           { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
       if (response.status === 402) {
         return new Response(
-          JSON.stringify({ error: "Недостаточно средств на аккаунте OpenRouter." }),
+          JSON.stringify({ error: "Недостаточно средств на аккаунте Anthropic." }),
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
@@ -89,13 +90,16 @@ serve(async (req) => {
       }
 
       return new Response(
-        JSON.stringify({ error: `OpenRouter API error (${response.status})` }),
+        JSON.stringify({ error: `Anthropic API error (${response.status})` }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const data = await response.json();
-    const reply = data?.choices?.[0]?.message?.content || "Извини, не удалось получить ответ.";
+    const reply =
+      data?.content?.find((c: any) => c.type === "text")?.text ||
+      data?.content?.[0]?.text ||
+      "Извини, не удалось получить ответ.";
 
     // Save messages
     await supabase.from("chat_messages").insert([
