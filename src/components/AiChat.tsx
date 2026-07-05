@@ -109,13 +109,31 @@ const AiChat = () => {
         </h1>
       </div>
 
+      <div className="flex flex-wrap gap-2 mb-3">
+        {[
+          { label: t("Дай отчёт", "Full report"), prompt: "Дай полный отчёт по всем разделам с цифрами и рекомендациями." },
+          { label: t("Финансы", "Finance"), prompt: "Проанализируй мои финансы: долги, расходы, кассовый разрыв. Сколько откладывать в день?" },
+          { label: t("Привычки", "Habits"), prompt: "Проанализируй мои привычки за последний месяц: что работает, а что нет." },
+          { label: t("Английский", "English"), prompt: "Как у меня дела с английским и что учить дальше?" },
+        ].map((q) => (
+          <button
+            key={q.label}
+            disabled={loading}
+            onClick={() => { setInput(q.prompt); setTimeout(sendMessage, 0); }}
+            className="text-xs px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-foreground disabled:opacity-50"
+          >
+            {q.label}
+          </button>
+        ))}
+      </div>
+
       <ScrollArea className="flex-1 pr-2 -mr-2">
         <div className="space-y-3 pb-2">
           {messages.length === 0 && (
             <div className="text-center text-muted-foreground text-sm mt-16">
               {t(
-                "Привет! Я AI-ассистент Cube 👋\nСпроси меня о финансах, привычках, английском или дневнике.",
-                "Hi! I'm the Cube AI assistant 👋\nAsk me about finances, habits, English, or diary."
+                "Привет! Я AI-ассистент Cube 👋\nЯ вижу все твои данные — спроси про финансы, привычки, английский или дневник, или нажми «Дай отчёт».",
+                "Hi! I'm the Cube AI assistant 👋\nI see all your data — ask about finances, habits, English, diary, or tap “Full report”."
               )}
             </div>
           )}
