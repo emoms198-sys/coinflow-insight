@@ -47,10 +47,11 @@ const AiChat = () => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const sendMessage = async () => {
-    if (!input.trim() || !userId || loading) return;
-    const text = input.trim();
-    setInput("");
+  const sendMessage = async (overrideText?: string) => {
+    const raw = overrideText ?? input;
+    if (!raw.trim() || !userId || loading) return;
+    const text = raw.trim();
+    if (!overrideText) setInput("");
     setLoading(true);
 
     // Optimistic user message
