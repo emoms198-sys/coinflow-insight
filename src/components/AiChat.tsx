@@ -120,7 +120,7 @@ const AiChat = () => {
           <button
             key={q.label}
             disabled={loading}
-            onClick={() => { setInput(q.prompt); setTimeout(sendMessage, 0); }}
+            onClick={() => sendMessage(q.prompt)}
             className="text-xs px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-foreground disabled:opacity-50"
           >
             {q.label}
