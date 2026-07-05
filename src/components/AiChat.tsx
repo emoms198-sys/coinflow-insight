@@ -205,7 +205,7 @@ const AiChat = () => {
           />
           <Button
             size="icon"
-            onClick={sendMessage}
+            onClick={() => sendMessage()}
             disabled={!input.trim() || loading}
             className="rounded-full shrink-0"
           >
