@@ -330,8 +330,11 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
             <button onClick={() => handleToggle(habit.id)} className="shrink-0">
               {isDone ? <CheckCircle2 size={22} className="text-income" /> : <Circle size={22} className="text-muted-foreground" />}
             </button>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm font-semibold ${isDone ? "line-through text-muted-foreground" : "text-foreground"}`}>{habit.title}</p>
+            <button onClick={() => handleHabitClick(habit.title)} className="flex-1 min-w-0 text-left">
+              <p className={`text-sm font-semibold flex items-center gap-1 ${isDone ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                {habit.title}
+                <Sparkles size={10} className="text-primary/70" />
+              </p>
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
                 <span className="flex items-center gap-0.5"><Clock size={10} /> {habit.time} · {habit.durationMinutes} {t("мин", "min")}</span>
                 {habit.repeatCount > 1 && <span>×{habit.repeatCount}</span>}
@@ -340,7 +343,7 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
                 {!habit.notificationEnabled && <Bell size={8} className="text-muted-foreground/40" />}
                 {habit.telegramNotifications && <span className="text-primary text-[10px]">✈️</span>}
               </div>
-            </div>
+            </button>
             <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0"><Trash2 size={14} /></button>
           </motion.div>
         );
