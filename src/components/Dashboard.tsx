@@ -117,8 +117,21 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {/* AI Finance Analysis */}
+      <button
+        onClick={() => setShowAiFinance(true)}
+        className="w-full card-glass p-3.5 flex items-center gap-3 border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
+      >
+        <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={18} className="text-primary" /></div>
+        <div className="flex-1 text-left">
+          <p className="text-sm font-bold text-foreground">{t("AI Анализ финансов", "AI Finance Analysis")}</p>
+          <p className="text-[11px] text-muted-foreground">{t("Инсайты по долгам, расходам и целям", "Insights on debts, spend and goals")}</p>
+        </div>
+      </button>
+
       {/* Add Operation */}
       <AddOperationDialog />
+
 
       {/* Savings Detail Modal */}
       <AnimatePresence>
