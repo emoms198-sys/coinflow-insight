@@ -1,10 +1,11 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3, Volume2, Download } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3, Volume2, Download, Bot, Sparkles } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import { useMemo, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { downloadCsv } from "@/lib/csvExport";
+import { EnglishLevelTestModal, WordAskAiModal } from "@/components/ai/EnglishAiModals";
 
 interface Word {
   en: string;
@@ -4247,6 +4248,9 @@ const EnglishWords = () => {
   const [showChart, setShowChart] = useState(false);
   const [showLesson, setShowLesson] = useState(false);
   const [expandedExample, setExpandedExample] = useState<string | null>(null);
+  const [showLevelTest, setShowLevelTest] = useState(false);
+  const [askWord, setAskWord] = useState<string | null>(null);
+  const testDone = (() => { try { return localStorage.getItem("english_level_test_done") === "1"; } catch { return false; } })();
   const [examState, setExamState] = useState<{
     level: number;
     batchIndex: number;
@@ -4494,6 +4498,27 @@ const EnglishWords = () => {
         </div>
       </div>
 
+      {!testDone && (
+        <button
+          onClick={() => setShowLevelTest(true)}
+          className="w-full card-glass p-3.5 flex items-center gap-3 border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
+        >
+          <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={18} className="text-primary" /></div>
+          <div className="flex-1 text-left">
+            <p className="text-sm font-bold text-foreground">Пройти AI тест уровня</p>
+            <p className="text-[11px] text-muted-foreground">25 вопросов · определим твой уровень A1-C1</p>
+          </div>
+        </button>
+      )}
+      {testDone && (
+        <button
+          onClick={() => setShowLevelTest(true)}
+          className="text-[11px] text-primary font-semibold self-start"
+        >
+          🔁 Пройти тест уровня снова
+        </button>
+      )}
+
       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />
       </div>
@@ -4683,6 +4708,13 @@ const EnglishWords = () => {
                                               {t("Пример", "Example")}
                                             </button>
                                           ) : null}
+                                          <button
+                                            onClick={() => setAskWord(w.en)}
+                                            className="p-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                                            title="Спросить AI"
+                                          >
+                                            <Sparkles size={12} />
+                                          </button>
                                           <button onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)}>
                                             {isLearned ? <CheckCircle2 size={20} className="text-primary" /> : <Circle size={20} className="text-muted-foreground" />}
                                           </button>
@@ -4772,6 +4804,8 @@ const EnglishWords = () => {
           );
         })}
       </div>
+      <EnglishLevelTestModal open={showLevelTest} onClose={() => setShowLevelTest(false)} />
+      <WordAskAiModal open={!!askWord} onClose={() => setAskWord(null)} word={askWord || ""} />
     </div>
   );
 };

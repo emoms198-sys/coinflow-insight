@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight, Download, ChevronRight as ChevronRightIcon } from "lucide-react";
+import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight, Download, ChevronRight as ChevronRightIcon, Bot, AlertTriangle, Sparkles } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { downloadCsv } from "@/lib/csvExport";
 import DailyQuote from "@/components/DailyQuote";
+import { HabitAnalyzeModal, HabitCoachModal } from "@/components/ai/HabitAiModals";
+import { supabase } from "@/integrations/supabase/client";
 
 const WEEKDAY_LABELS_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 const WEEKDAY_LABELS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -28,8 +30,41 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [notificationEnabled, setNotificationEnabled] = useState(true);
   const [telegramNotifications, setTelegramNotifications] = useState(false);
+  const [aiCoachOpen, setAiCoachOpen] = useState(false);
+  const [coachHabit, setCoachHabit] = useState<string | null>(null);
+  const [daysSinceStart, setDaysSinceStart] = useState<number>(0);
+  const [show14dCard, setShow14dCard] = useState(false);
 
   const weekdayLabels = language === "ru" ? WEEKDAY_LABELS_RU : WEEKDAY_LABELS_EN;
+
+  // Read account creation date to unlock 14-day AI card
+  useEffect(() => {
+    (async () => {
+      const { data: userData } = await supabase.auth.getUser();
+      const uid = userData.user?.id;
+      if (!uid) return;
+      const { data } = await supabase.from("user_settings").select("created_at").eq("user_id", uid).maybeSingle();
+      if (data?.created_at) {
+        const days = Math.floor((Date.now() - new Date(data.created_at).getTime()) / 86400_000);
+        setDaysSinceStart(days);
+      }
+    })();
+  }, []);
+
+  const englishKeywords = ["английск", "english", "язык", "слов"];
+  const isEnglishHabit = (title: string) => {
+    const t = title.toLowerCase();
+    return englishKeywords.some((k) => t.includes(k));
+  };
+
+  const handleHabitClick = (title: string) => {
+    if (isEnglishHabit(title) && onOpenEnglish) {
+      onOpenEnglish();
+      return;
+    }
+    setCoachHabit(title);
+  };
+
 
   // Navigate date
   const changeDate = (delta: number) => {
@@ -191,9 +226,13 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
           >
             <Download size={16} />
           </button>
-          <div className="p-2 rounded-xl bg-secondary text-muted-foreground">
-            <Zap size={20} />
-          </div>
+          <button
+            onClick={() => setAiCoachOpen(true)}
+            className="p-2 rounded-xl bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
+            title="AI Coach"
+          >
+            <Bot size={18} />
+          </button>
         </div>
       </div>
 
@@ -212,6 +251,31 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
           </div>
           <ChevronRightIcon size={18} className="text-muted-foreground" />
         </button>
+      )}
+
+      {daysSinceStart >= 14 && (
+        <button
+          onClick={() => setAiCoachOpen(true)}
+          className="w-full card-glass p-4 flex items-center gap-3 border border-primary/30 bg-primary/5 text-left"
+        >
+          <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={20} className="text-primary" /></div>
+          <div className="flex-1">
+            <p className="text-sm font-bold text-foreground">Cube AI изучил тебя</p>
+            <p className="text-[11px] text-muted-foreground">Персональный анализ за {daysSinceStart} дней — открыть</p>
+          </div>
+          <ChevronRightIcon size={16} className="text-primary" />
+        </button>
+      )}
+
+      {habits.length >= 7 && (
+        <div className="card-glass p-3 border border-warning/40 bg-warning/5 flex items-start gap-2">
+          <AlertTriangle size={16} className="text-warning shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-xs font-bold text-foreground">Слишком много привычек ({habits.length})</p>
+            <p className="text-[11px] text-muted-foreground mb-1.5">Риск бросить ~{Math.min(90, 40 + (habits.length - 6) * 10)}%. Оставь 5-6 главных.</p>
+            <button onClick={() => setAiCoachOpen(true)} className="text-[11px] font-semibold text-primary">Оптимизировать →</button>
+          </div>
+        </div>
       )}
 
       {/* Daily Quote */}
@@ -291,8 +355,11 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
             <button onClick={() => handleToggle(habit.id)} className="shrink-0">
               {isDone ? <CheckCircle2 size={22} className="text-income" /> : <Circle size={22} className="text-muted-foreground" />}
             </button>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm font-semibold ${isDone ? "line-through text-muted-foreground" : "text-foreground"}`}>{habit.title}</p>
+            <button onClick={() => handleHabitClick(habit.title)} className="flex-1 min-w-0 text-left">
+              <p className={`text-sm font-semibold flex items-center gap-1 ${isDone ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                {habit.title}
+                <Sparkles size={10} className="text-primary/70" />
+              </p>
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
                 <span className="flex items-center gap-0.5"><Clock size={10} /> {habit.time} · {habit.durationMinutes} {t("мин", "min")}</span>
                 {habit.repeatCount > 1 && <span>×{habit.repeatCount}</span>}
@@ -301,7 +368,7 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
                 {!habit.notificationEnabled && <Bell size={8} className="text-muted-foreground/40" />}
                 {habit.telegramNotifications && <span className="text-primary text-[10px]">✈️</span>}
               </div>
-            </div>
+            </button>
             <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0"><Trash2 size={14} /></button>
           </motion.div>
         );
@@ -432,6 +499,9 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
           ))}
         </div>
       )}
+
+      <HabitAnalyzeModal open={aiCoachOpen} onClose={() => setAiCoachOpen(false)} />
+      <HabitCoachModal open={!!coachHabit} onClose={() => setCoachHabit(null)} habitName={coachHabit || ""} />
     </div>
   );
 };

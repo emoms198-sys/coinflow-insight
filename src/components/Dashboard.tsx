@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins, Trophy, Download, ChevronLeft, ChevronRight } from "lucide-react";
+import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins, Trophy, Download, ChevronLeft, ChevronRight, Bot } from "lucide-react";
 import Achievements from "./Achievements";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
@@ -11,6 +11,7 @@ import SettingsComponent from "./Settings";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
 import { downloadCsv } from "@/lib/csvExport";
+import { FinanceAnalyzeModal } from "./ai/FinanceAiModals";
 
 const Dashboard = () => {
   const {
@@ -24,6 +25,7 @@ const Dashboard = () => {
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showSavingsDetail, setShowSavingsDetail] = useState(false);
+  const [showAiFinance, setShowAiFinance] = useState(false);
 
   if (showSettings) return <SettingsComponent onClose={() => setShowSettings(false)} />;
   if (showAchievements) return <Achievements onClose={() => setShowAchievements(false)} />;
@@ -115,8 +117,21 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {/* AI Finance Analysis */}
+      <button
+        onClick={() => setShowAiFinance(true)}
+        className="w-full card-glass p-3.5 flex items-center gap-3 border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
+      >
+        <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={18} className="text-primary" /></div>
+        <div className="flex-1 text-left">
+          <p className="text-sm font-bold text-foreground">{t("AI Анализ финансов", "AI Finance Analysis")}</p>
+          <p className="text-[11px] text-muted-foreground">{t("Инсайты по долгам, расходам и целям", "Insights on debts, spend and goals")}</p>
+        </div>
+      </button>
+
       {/* Add Operation */}
       <AddOperationDialog />
+
 
       {/* Savings Detail Modal */}
       <AnimatePresence>
@@ -298,6 +313,8 @@ const Dashboard = () => {
       <AnimatePresence>
         {editType && <TransactionEditor type={editType} onClose={() => setEditType(null)} />}
       </AnimatePresence>
+
+      <FinanceAnalyzeModal open={showAiFinance} onClose={() => setShowAiFinance(false)} />
     </div>
   );
 };
