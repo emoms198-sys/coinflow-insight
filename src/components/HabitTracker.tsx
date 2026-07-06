@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight, Download, ChevronRight as ChevronRightIcon } from "lucide-react";
+import { Plus, Trash2, X, CheckCircle2, Circle, Clock, Zap, Tag, Bell, ChevronLeft, ChevronRight, Download, ChevronRight as ChevronRightIcon, Bot, AlertTriangle, Sparkles } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { downloadCsv } from "@/lib/csvExport";
 import DailyQuote from "@/components/DailyQuote";
+import { HabitAnalyzeModal, HabitCoachModal } from "@/components/ai/HabitAiModals";
+import { supabase } from "@/integrations/supabase/client";
 
 const WEEKDAY_LABELS_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 const WEEKDAY_LABELS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
