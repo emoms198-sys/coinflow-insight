@@ -4804,6 +4804,8 @@ const EnglishWords = () => {
           );
         })}
       </div>
+      <EnglishLevelTestModal open={showLevelTest} onClose={() => setShowLevelTest(false)} />
+      <WordAskAiModal open={!!askWord} onClose={() => setAskWord(null)} word={askWord || ""} />
     </div>
   );
 };
