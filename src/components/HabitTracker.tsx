@@ -30,8 +30,41 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [notificationEnabled, setNotificationEnabled] = useState(true);
   const [telegramNotifications, setTelegramNotifications] = useState(false);
+  const [aiCoachOpen, setAiCoachOpen] = useState(false);
+  const [coachHabit, setCoachHabit] = useState<string | null>(null);
+  const [daysSinceStart, setDaysSinceStart] = useState<number>(0);
+  const [show14dCard, setShow14dCard] = useState(false);
 
   const weekdayLabels = language === "ru" ? WEEKDAY_LABELS_RU : WEEKDAY_LABELS_EN;
+
+  // Read account creation date to unlock 14-day AI card
+  useEffect(() => {
+    (async () => {
+      const { data: userData } = await supabase.auth.getUser();
+      const uid = userData.user?.id;
+      if (!uid) return;
+      const { data } = await supabase.from("user_settings").select("created_at").eq("user_id", uid).maybeSingle();
+      if (data?.created_at) {
+        const days = Math.floor((Date.now() - new Date(data.created_at).getTime()) / 86400_000);
+        setDaysSinceStart(days);
+      }
+    })();
+  }, []);
+
+  const englishKeywords = ["английск", "english", "язык", "слов"];
+  const isEnglishHabit = (title: string) => {
+    const t = title.toLowerCase();
+    return englishKeywords.some((k) => t.includes(k));
+  };
+
+  const handleHabitClick = (title: string) => {
+    if (isEnglishHabit(title) && onOpenEnglish) {
+      onOpenEnglish();
+      return;
+    }
+    setCoachHabit(title);
+  };
+
 
   // Navigate date
   const changeDate = (delta: number) => {
