@@ -4708,6 +4708,13 @@ const EnglishWords = () => {
                                               {t("Пример", "Example")}
                                             </button>
                                           ) : null}
+                                          <button
+                                            onClick={() => setAskWord(w.en)}
+                                            className="p-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                                            title="Спросить AI"
+                                          >
+                                            <Sparkles size={12} />
+                                          </button>
                                           <button onClick={() => isLearned ? unmarkWordLearned(w.en) : markWordLearned(w.en)}>
                                             {isLearned ? <CheckCircle2 size={20} className="text-primary" /> : <Circle size={20} className="text-muted-foreground" />}
                                           </button>
