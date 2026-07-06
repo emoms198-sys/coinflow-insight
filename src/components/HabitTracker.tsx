@@ -226,9 +226,13 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
           >
             <Download size={16} />
           </button>
-          <div className="p-2 rounded-xl bg-secondary text-muted-foreground">
-            <Zap size={20} />
-          </div>
+          <button
+            onClick={() => setAiCoachOpen(true)}
+            className="p-2 rounded-xl bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
+            title="AI Coach"
+          >
+            <Bot size={18} />
+          </button>
         </div>
       </div>
 
