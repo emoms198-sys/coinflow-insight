@@ -102,8 +102,26 @@ const AiChat = () => {
     }
   };
 
+  const [savedMindmaps, setSavedMindmaps] = useState<Record<string, boolean>>({});
+
+  const saveMindmapToDiary = async (msgId: string, content: string) => {
+    if (!userId) return;
+    const cleaned = content.replace(/\[\[MINDMAP\]\]/g, "").trim();
+    const { error } = await supabase.from("diary_entries").insert({
+      user_id: userId,
+      content: cleaned,
+      entry_type: "note",
+    });
+    if (error) {
+      toast({ title: t("Ошибка", "Error"), description: error.message, variant: "destructive" });
+      return;
+    }
+    setSavedMindmaps((p) => ({ ...p, [msgId]: true }));
+    toast({ title: t("Сохранено в дневник", "Saved to diary") });
+  };
+
   return (
-    <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)]">
+    <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)] overflow-x-hidden">
       <div className="flex items-center gap-2 mb-4">
         <Bot className="w-6 h-6 text-primary" />
         <h1 className="text-xl font-bold text-foreground">
@@ -129,10 +147,10 @@ const AiChat = () => {
         ))}
       </div>
 
-      <ScrollArea className="flex-1 pr-2 -mr-2">
+      <ScrollArea className="flex-1 pr-2 -mr-2 overflow-x-hidden">
         <div className="space-y-3 pb-2">
           {messages.length === 0 && (
-            <div className="text-center text-muted-foreground text-sm mt-16">
+            <div className="text-center text-muted-foreground text-sm mt-16 whitespace-pre-line">
               {t(
                 "Привет! Я AI-ассистент Cube 👋\nЯ вижу все твои данные — спроси про финансы, привычки, английский или дневник, или нажми «Дай отчёт».",
                 "Hi! I'm the Cube AI assistant 👋\nI see all your data — ask about finances, habits, English, diary, or tap “Full report”."
@@ -140,7 +158,10 @@ const AiChat = () => {
             </div>
           )}
           <AnimatePresence initial={false}>
-            {messages.map((msg) => (
+            {messages.map((msg) => {
+              const isMindmap = msg.role === "assistant" && msg.content.includes("[[MINDMAP]]");
+              const displayContent = isMindmap ? msg.content.replace(/\[\[MINDMAP\]\]/g, "").trim() : msg.content;
+              return (
               <motion.div
                 key={msg.id}
                 initial={{ opacity: 0, y: 10 }}
@@ -154,18 +175,33 @@ const AiChat = () => {
                   </div>
                 )}
                 <div
-                  className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words [overflow-wrap:anywhere] ${
                     msg.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-br-md"
+                      ? "bg-primary text-primary-foreground rounded-br-md whitespace-pre-wrap"
                       : "bg-muted text-foreground rounded-bl-md"
                   }`}
                 >
                   {msg.role === "assistant" ? (
-                    <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:m-0">
-                      <ReactMarkdown>{msg.content}</ReactMarkdown>
-                    </div>
+                    <>
+                      <div className="prose prose-sm dark:prose-invert max-w-none break-words [overflow-wrap:anywhere] [&>p]:m-0 [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:break-words">
+                        <ReactMarkdown>{displayContent}</ReactMarkdown>
+                      </div>
+                      {isMindmap && (
+                        <button
+                          onClick={() => saveMindmapToDiary(msg.id, displayContent)}
+                          disabled={savedMindmaps[msg.id]}
+                          className="mt-2 inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full bg-primary text-primary-foreground disabled:opacity-70"
+                        >
+                          {savedMindmaps[msg.id] ? (
+                            <><Check className="w-3.5 h-3.5" />{t("Сохранено", "Saved")}</>
+                          ) : (
+                            <><BookmarkPlus className="w-3.5 h-3.5" />{t("Сохранить в дневник", "Save to diary")}</>
+                          )}
+                        </button>
+                      )}
+                    </>
                   ) : (
-                    msg.content
+                    displayContent
                   )}
                 </div>
                 {msg.role === "user" && (
@@ -174,7 +210,8 @@ const AiChat = () => {
                   </div>
                 )}
               </motion.div>
-            ))}
+              );
+            })}
           </AnimatePresence>
           {loading && (
             <motion.div
@@ -193,6 +230,7 @@ const AiChat = () => {
           <div ref={bottomRef} />
         </div>
       </ScrollArea>
+
 
       <div className="fixed bottom-16 left-0 right-0 z-40 px-4 pb-3 pt-2 bg-background/95 backdrop-blur-sm">
         <div className="max-w-md mx-auto flex gap-2">
