@@ -253,6 +253,31 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
         </button>
       )}
 
+      {daysSinceStart >= 14 && (
+        <button
+          onClick={() => setAiCoachOpen(true)}
+          className="w-full card-glass p-4 flex items-center gap-3 border border-primary/30 bg-primary/5 text-left"
+        >
+          <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={20} className="text-primary" /></div>
+          <div className="flex-1">
+            <p className="text-sm font-bold text-foreground">Cube AI изучил тебя</p>
+            <p className="text-[11px] text-muted-foreground">Персональный анализ за {daysSinceStart} дней — открыть</p>
+          </div>
+          <ChevronRightIcon size={16} className="text-primary" />
+        </button>
+      )}
+
+      {habits.length >= 7 && (
+        <div className="card-glass p-3 border border-warning/40 bg-warning/5 flex items-start gap-2">
+          <AlertTriangle size={16} className="text-warning shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-xs font-bold text-foreground">Слишком много привычек ({habits.length})</p>
+            <p className="text-[11px] text-muted-foreground mb-1.5">Риск бросить ~{Math.min(90, 40 + (habits.length - 6) * 10)}%. Оставь 5-6 главных.</p>
+            <button onClick={() => setAiCoachOpen(true)} className="text-[11px] font-semibold text-primary">Оптимизировать →</button>
+          </div>
+        </div>
+      )}
+
       {/* Daily Quote */}
       <DailyQuote />
 
