@@ -8,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import { toast } from "@/hooks/use-toast";
+import { consumeAiChatPrefill } from "@/lib/aiChatBridge";
 
 interface ChatMessage {
   id: string;
