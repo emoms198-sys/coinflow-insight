@@ -4497,26 +4497,6 @@ const EnglishWords = () => {
         </div>
       </div>
 
-      {!testDone && (
-        <button
-          onClick={() => setShowLevelTest(true)}
-          className="w-full card-glass p-3.5 flex items-center gap-3 border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
-        >
-          <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={18} className="text-primary" /></div>
-          <div className="flex-1 text-left">
-            <p className="text-sm font-bold text-foreground">Пройти AI тест уровня</p>
-            <p className="text-[11px] text-muted-foreground">25 вопросов · определим твой уровень A1-C1</p>
-          </div>
-        </button>
-      )}
-      {testDone && (
-        <button
-          onClick={() => setShowLevelTest(true)}
-          className="text-[11px] text-primary font-semibold self-start"
-        >
-          🔁 Пройти тест уровня снова
-        </button>
-      )}
 
       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />
