@@ -31,7 +31,6 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [notificationEnabled, setNotificationEnabled] = useState(true);
   const [telegramNotifications, setTelegramNotifications] = useState(false);
-  const [aiCoachOpen, setAiCoachOpen] = useState(false);
   const [coachHabit, setCoachHabit] = useState<string | null>(null);
   const [daysSinceStart, setDaysSinceStart] = useState<number>(0);
   const [show14dCard, setShow14dCard] = useState(false);
