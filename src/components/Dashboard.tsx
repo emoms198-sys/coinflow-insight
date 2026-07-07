@@ -25,7 +25,7 @@ const Dashboard = () => {
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showSavingsDetail, setShowSavingsDetail] = useState(false);
-  const [showAiFinance, setShowAiFinance] = useState(false);
+  
 
   if (showSettings) return <SettingsComponent onClose={() => setShowSettings(false)} />;
   if (showAchievements) return <Achievements onClose={() => setShowAchievements(false)} />;
