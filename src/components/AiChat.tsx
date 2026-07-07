@@ -49,6 +49,18 @@ const AiChat = () => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Prefill: if another screen queued a prompt via openAiChat, auto-send it.
+  const prefillSentRef = useRef(false);
+  useEffect(() => {
+    if (!userId || prefillSentRef.current) return;
+    const prefill = consumeAiChatPrefill();
+    if (!prefill) return;
+    prefillSentRef.current = true;
+    // Defer so history load completes first
+    setTimeout(() => sendMessage(prefill), 200);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
   const sendMessage = async (overrideText?: string) => {
     const raw = overrideText ?? input;
     if (!raw.trim() || !userId || loading) return;
