@@ -11,7 +11,7 @@ import SettingsComponent from "./Settings";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
 import { downloadCsv } from "@/lib/csvExport";
-import { FinanceAnalyzeModal } from "./ai/FinanceAiModals";
+import { openAiChat } from "@/lib/aiChatBridge";
 
 const Dashboard = () => {
   const {
