@@ -314,7 +314,7 @@ const Dashboard = () => {
         {editType && <TransactionEditor type={editType} onClose={() => setEditType(null)} />}
       </AnimatePresence>
 
-      <FinanceAnalyzeModal open={showAiFinance} onClose={() => setShowAiFinance(false)} />
+      
     </div>
   );
 };
