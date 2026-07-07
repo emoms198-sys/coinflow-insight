@@ -4247,9 +4247,6 @@ const EnglishWords = () => {
   const [showChart, setShowChart] = useState(false);
   const [showLesson, setShowLesson] = useState(false);
   const [expandedExample, setExpandedExample] = useState<string | null>(null);
-  const [showLevelTest, setShowLevelTest] = useState(false);
-  const [askWord, setAskWord] = useState<string | null>(null);
-  const testDone = (() => { try { return localStorage.getItem("english_level_test_done") === "1"; } catch { return false; } })();
   const [examState, setExamState] = useState<{
     level: number;
     batchIndex: number;
