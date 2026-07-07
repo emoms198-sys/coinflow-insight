@@ -8,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import { toast } from "@/hooks/use-toast";
+import { consumeAiChatPrefill } from "@/lib/aiChatBridge";
 
 interface ChatMessage {
   id: string;
@@ -47,6 +48,18 @@ const AiChat = () => {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Prefill: if another screen queued a prompt via openAiChat, auto-send it.
+  const prefillSentRef = useRef(false);
+  useEffect(() => {
+    if (!userId || prefillSentRef.current) return;
+    const prefill = consumeAiChatPrefill();
+    if (!prefill) return;
+    prefillSentRef.current = true;
+    // Defer so history load completes first
+    setTimeout(() => sendMessage(prefill), 200);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   const sendMessage = async (overrideText?: string) => {
     const raw = overrideText ?? input;

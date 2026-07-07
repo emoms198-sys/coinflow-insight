@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette, Download, Send, Clock } from "lucide-react";
+import { ArrowLeft, Globe, DollarSign, EyeOff, LogOut, Palette, Download, Send, Clock, PlayCircle } from "lucide-react";
 import { useFinance, Currency, Language, Screen, AppTheme } from "@/contexts/FinanceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadAllCsvAsZip } from "@/lib/csvExport";
@@ -323,6 +323,24 @@ const Settings = ({ onClose }: SettingsProps) => {
       >
         <Download size={16} />
         {t("Экспорт всех данных (ZIP)", "Export all data (ZIP)")}
+      </button>
+
+      {/* Replay onboarding */}
+      <button
+        onClick={async () => {
+          const { data: u } = await supabase.auth.getUser();
+          if (!u?.user) return;
+          const { error } = await supabase
+            .from("user_settings")
+            .update({ onboarding_completed: false })
+            .eq("user_id", u.user.id);
+          if (error) { toast.error(error.message); return; }
+          toast.success(t("Обучение запущено", "Onboarding restarted"));
+          window.location.reload();
+        }}
+        className="w-full flex items-center justify-center gap-2 p-3 bg-primary/10 text-primary rounded-2xl text-sm font-semibold hover:bg-primary/20 transition-colors">
+        <PlayCircle size={16} />
+        {t("Повторить обучение", "Replay onboarding")}
       </button>
 
       {/* Logout */}

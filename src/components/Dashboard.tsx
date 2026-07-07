@@ -11,7 +11,7 @@ import SettingsComponent from "./Settings";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
 import { downloadCsv } from "@/lib/csvExport";
-import { FinanceAnalyzeModal } from "./ai/FinanceAiModals";
+import { openAiChat } from "@/lib/aiChatBridge";
 
 const Dashboard = () => {
   const {
@@ -25,7 +25,7 @@ const Dashboard = () => {
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showSavingsDetail, setShowSavingsDetail] = useState(false);
-  const [showAiFinance, setShowAiFinance] = useState(false);
+  
 
   if (showSettings) return <SettingsComponent onClose={() => setShowSettings(false)} />;
   if (showAchievements) return <Achievements onClose={() => setShowAchievements(false)} />;
@@ -117,15 +117,15 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* AI Finance Analysis */}
+      {/* Ask AI (opens AI Chat with prefilled prompt) */}
       <button
-        onClick={() => setShowAiFinance(true)}
+        onClick={() => openAiChat("Проанализируй мои финансы")}
         className="w-full card-glass p-3.5 flex items-center gap-3 border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
       >
         <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={18} className="text-primary" /></div>
         <div className="flex-1 text-left">
-          <p className="text-sm font-bold text-foreground">{t("AI Анализ финансов", "AI Finance Analysis")}</p>
-          <p className="text-[11px] text-muted-foreground">{t("Инсайты по долгам, расходам и целям", "Insights on debts, spend and goals")}</p>
+          <p className="text-sm font-bold text-foreground">{t("Спросить AI", "Ask AI")}</p>
+          <p className="text-[11px] text-muted-foreground">{t("Полный анализ финансов в AI Чате", "Full finance analysis in AI Chat")}</p>
         </div>
       </button>
 
@@ -314,7 +314,7 @@ const Dashboard = () => {
         {editType && <TransactionEditor type={editType} onClose={() => setEditType(null)} />}
       </AnimatePresence>
 
-      <FinanceAnalyzeModal open={showAiFinance} onClose={() => setShowAiFinance(false)} />
+      
     </div>
   );
 };
