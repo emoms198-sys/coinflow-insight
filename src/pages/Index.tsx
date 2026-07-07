@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { FinanceProvider, Screen, useFinance } from "@/contexts/FinanceContext";
@@ -8,10 +8,17 @@ import HabitTracker from "@/components/HabitTracker";
 import EnglishWords from "@/components/EnglishWords";
 import Diary from "@/components/Diary";
 import AiChat from "@/components/AiChat";
+import { AI_CHAT_NAVIGATE_EVENT } from "@/lib/aiChatBridge";
 
 const IndexInner = () => {
   const [active, setActive] = useState<Screen>("dashboard");
   const { t } = useFinance();
+
+  useEffect(() => {
+    const handler = () => setActive("ai_chat");
+    window.addEventListener(AI_CHAT_NAVIGATE_EVENT, handler);
+    return () => window.removeEventListener(AI_CHAT_NAVIGATE_EVENT, handler);
+  }, []);
 
   const renderScreen = () => {
     switch (active) {
