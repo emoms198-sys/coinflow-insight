@@ -325,6 +325,24 @@ const Settings = ({ onClose }: SettingsProps) => {
         {t("Экспорт всех данных (ZIP)", "Export all data (ZIP)")}
       </button>
 
+      {/* Replay onboarding */}
+      <button
+        onClick={async () => {
+          const { data: u } = await supabase.auth.getUser();
+          if (!u?.user) return;
+          const { error } = await supabase
+            .from("user_settings")
+            .update({ onboarding_completed: false })
+            .eq("user_id", u.user.id);
+          if (error) { toast.error(error.message); return; }
+          toast.success(t("Обучение запущено", "Onboarding restarted"));
+          window.location.reload();
+        }}
+        className="w-full flex items-center justify-center gap-2 p-3 bg-primary/10 text-primary rounded-2xl text-sm font-semibold hover:bg-primary/20 transition-colors">
+        <PlayCircle size={16} />
+        {t("Повторить обучение", "Replay onboarding")}
+      </button>
+
       {/* Logout */}
       <button onClick={handleLogout}
         className="w-full flex items-center justify-center gap-2 p-3 bg-expense/10 text-expense rounded-2xl text-sm font-semibold hover:bg-expense/20 transition-colors">
