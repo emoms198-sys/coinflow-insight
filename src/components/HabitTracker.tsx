@@ -500,7 +500,6 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
         </div>
       )}
 
-      <HabitAnalyzeModal open={aiCoachOpen} onClose={() => setAiCoachOpen(false)} />
       <HabitCoachModal open={!!coachHabit} onClose={() => setCoachHabit(null)} habitName={coachHabit || ""} />
     </div>
   );
