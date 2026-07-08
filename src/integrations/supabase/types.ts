@@ -362,6 +362,57 @@ export type Database = {
         }
         Relationships: []
       }
+      shared_debts: {
+        Row: {
+          amount: number
+          closed_at: string | null
+          created_at: string
+          creditor_debt_id: string | null
+          creditor_user_id: string
+          deadline: string | null
+          debtor_debt_id: string | null
+          debtor_user_id: string | null
+          description: string
+          id: string
+          invite_expires_at: string | null
+          invite_token: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          closed_at?: string | null
+          created_at?: string
+          creditor_debt_id?: string | null
+          creditor_user_id: string
+          deadline?: string | null
+          debtor_debt_id?: string | null
+          debtor_user_id?: string | null
+          description: string
+          id?: string
+          invite_expires_at?: string | null
+          invite_token?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          closed_at?: string | null
+          created_at?: string
+          creditor_debt_id?: string | null
+          creditor_user_id?: string
+          deadline?: string | null
+          debtor_debt_id?: string | null
+          debtor_user_id?: string | null
+          description?: string
+          id?: string
+          invite_expires_at?: string | null
+          invite_token?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       telegram_updates: {
         Row: {
           chat_id: number | null
@@ -522,7 +573,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      accept_shared_debt: { Args: { _token: string }; Returns: string }
+      get_shared_debt_by_token: {
+        Args: { _token: string }
+        Returns: {
+          amount: number
+          creditor_name: string
+          deadline: string
+          description: string
+          has_debtor: boolean
+          id: string
+          invite_expires_at: string
+          status: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

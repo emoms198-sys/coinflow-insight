@@ -10,8 +10,10 @@ import { toast } from "sonner";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import DebtInvite from "./pages/DebtInvite";
 import AuthPage from "./components/AuthPage";
 import Onboarding from "./components/Onboarding";
+
 
 const queryClient = new QueryClient();
 
@@ -100,10 +102,18 @@ const Gate = () => {
     }
   }, [location.pathname, recoveryMode]);
 
-  // Public route — always accessible
+  // Public routes — always accessible
   if (location.pathname === "/reset-password" || recoveryMode) {
     return <ResetPassword />;
   }
+  if (location.pathname.startsWith("/debt-invite/")) {
+    return (
+      <Routes>
+        <Route path="/debt-invite/:token" element={<DebtInvite />} />
+      </Routes>
+    );
+  }
+
 
 
   if (loading || !onboardingChecked) {
