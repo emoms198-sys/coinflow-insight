@@ -9,6 +9,7 @@ interface SharedDebt {
   creditor_user_id: string;
   debtor_user_id: string | null;
   amount: number;
+  paid_amount: number;
   description: string;
   deadline: string | null;
   status: "active" | "pending_confirmation" | "completed" | "revoked";
@@ -25,6 +26,9 @@ const SharedDebts = () => {
   const [debts, setDebts] = useState<SharedDebt[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  const [customPayId, setCustomPayId] = useState<string | null>(null);
+  const [customPayAmount, setCustomPayAmount] = useState("");
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
   const [deadline, setDeadline] = useState("");
