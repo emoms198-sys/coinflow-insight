@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban } from "lucide-react";
+import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, Edit3, CalendarDays } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -9,6 +9,7 @@ interface SharedDebt {
   creditor_user_id: string;
   debtor_user_id: string | null;
   amount: number;
+  paid_amount: number;
   description: string;
   deadline: string | null;
   status: "active" | "pending_confirmation" | "completed" | "revoked";
@@ -25,6 +26,9 @@ const SharedDebts = () => {
   const [debts, setDebts] = useState<SharedDebt[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  const [customPayId, setCustomPayId] = useState<string | null>(null);
+  const [customPayAmount, setCustomPayAmount] = useState("");
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -110,6 +114,25 @@ const SharedDebts = () => {
     load();
   };
 
+  const payShared = async (d: SharedDebt, amount: number) => {
+    if (amount <= 0) return;
+    const remaining = Math.max(0, Number(d.amount) - Number(d.paid_amount || 0));
+    const pay = Math.min(remaining, amount);
+    const newPaid = Number(d.paid_amount || 0) + pay;
+    const willFullyPay = newPaid >= Number(d.amount);
+    const updates: any = { paid_amount: newPaid };
+    if (willFullyPay) updates.status = "pending_confirmation";
+    const { error } = await supabase.from("shared_debts").update(updates).eq("id", d.id);
+    if (error) { toast.error(error.message); return; }
+    if (willFullyPay) {
+      await supabase.functions.invoke("shared-debt-notify", { body: { debtId: d.id, event: "marked_paid" } });
+      toast.success("🎉 Долг полностью погашен! Ждём подтверждения кредитора");
+    } else {
+      toast.success(`Отлично! Отложено ${pay.toLocaleString("ru-RU")} ₽`);
+    }
+    load();
+  };
+
   const confirmPayment = async (id: string) => {
     const { error } = await supabase.from("shared_debts").update({
       status: "completed", closed_at: new Date().toISOString(),
@@ -139,13 +162,42 @@ const SharedDebts = () => {
   const active = debts.filter(d => d.status === "active" || d.status === "pending_confirmation");
   const archived = debts.filter(d => d.status === "completed" || d.status === "revoked");
 
+  const totalOwedToMe = active
+    .filter((d) => d.creditor_user_id === uid)
+    .reduce((s, d) => s + Math.max(0, Number(d.amount) - Number(d.paid_amount || 0)), 0);
+  const totalIOwe = active
+    .filter((d) => d.debtor_user_id === uid)
+    .reduce((s, d) => s + Math.max(0, Number(d.amount) - Number(d.paid_amount || 0)), 0);
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Users size={16} className="text-primary" />
-          <h3 className="text-sm font-bold text-foreground">Социальные долги</h3>
+      {/* Prominent banner */}
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full card-glass p-3.5 flex items-center justify-between border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center">
+            <Users size={18} className="text-primary" />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-bold text-foreground">Социальные долги</p>
+            <p className="text-[11px] text-muted-foreground">
+              {active.length > 0
+                ? `${active.length} активных · мне ${totalOwedToMe.toLocaleString("ru-RU")} ₽ · я ${totalIOwe.toLocaleString("ru-RU")} ₽`
+                : "Разделите долги с друзьями"}
+            </p>
+          </div>
         </div>
+        <motion.div animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
+          <ChevronDown size={16} className="text-muted-foreground" />
+        </motion.div>
+      </button>
+
+      <AnimatePresence>
+        {expanded && (
+      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="space-y-3 overflow-hidden">
+      <div className="flex justify-end">
         <button
           onClick={() => setShowAdd(!showAdd)}
           className="text-xs font-semibold text-primary"
@@ -209,16 +261,95 @@ const SharedDebts = () => {
                 <p className={`text-[11px] font-semibold ${st.color}`}>{st.text}</p>
               </div>
               <div className="text-right">
-                <p className="text-base font-extrabold text-expense">{d.amount.toLocaleString("ru-RU")} ₽</p>
+                <p className="text-base font-extrabold text-expense">{Number(d.amount).toLocaleString("ru-RU")} ₽</p>
+                {Number(d.paid_amount || 0) > 0 && (
+                  <p className="text-[10px] text-income">Оплачено: {Number(d.paid_amount).toLocaleString("ru-RU")} ₽</p>
+                )}
                 {d.deadline && (
-                  <p className="text-[10px] text-muted-foreground">
-                    до {new Date(d.deadline).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}
+                  <p className="text-[10px] text-muted-foreground flex items-center justify-end gap-1">
+                    <CalendarDays size={10} /> до {new Date(d.deadline).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Creditor actions */}
+            {/* Progress + daily payment (like regular debts/goals) */}
+            {(() => {
+              const remaining = Math.max(0, Number(d.amount) - Number(d.paid_amount || 0));
+              const progress = Number(d.amount) > 0 ? (Number(d.paid_amount || 0) / Number(d.amount)) * 100 : 0;
+              const daysLeft = d.deadline
+                ? Math.max(1, Math.ceil((new Date(d.deadline).getTime() - Date.now()) / 86400000))
+                : null;
+              const dailyPayment = daysLeft && remaining > 0 ? Math.round(remaining / daysLeft) : 0;
+              const showDebtorPay = !isCreditor && d.status === "active" && remaining > 0;
+              return (
+                <>
+                  {Number(d.amount) > 0 && (
+                    <>
+                      <div className="flex justify-between text-[11px] text-muted-foreground">
+                        <span>Осталось: {remaining.toLocaleString("ru-RU")} ₽</span>
+                        <span>{progress.toFixed(0)}%</span>
+                      </div>
+                      <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+                        <div className="h-full bg-income rounded-full transition-all" style={{ width: `${progress}%` }} />
+                      </div>
+                      {d.deadline && dailyPayment > 0 && (
+                        <p className="text-[10px] text-muted-foreground text-right">
+                          Рекомендую: {dailyPayment.toLocaleString("ru-RU")} ₽/день
+                        </p>
+                      )}
+                    </>
+                  )}
+
+                  {showDebtorPay && (
+                    <div className="pt-1 space-y-1.5">
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => payShared(d, dailyPayment > 0 ? dailyPayment : Math.min(remaining, Math.round(remaining * 0.1)))}
+                          className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold"
+                        >
+                          Отложил {(dailyPayment > 0 ? dailyPayment : Math.min(remaining, Math.round(remaining * 0.1))).toLocaleString("ru-RU")} ₽
+                        </button>
+                        <button
+                          onClick={() => { setCustomPayId(customPayId === d.id ? null : d.id); setCustomPayAmount(""); }}
+                          className="px-3 py-2 rounded-xl bg-secondary text-muted-foreground text-[11px] font-semibold"
+                        >
+                          <Edit3 size={12} className="inline mr-1" /> Другая
+                        </button>
+                      </div>
+                      <AnimatePresence>
+                        {customPayId === d.id && (
+                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex gap-2">
+                            <input
+                              type="number" value={customPayAmount} onChange={(e) => setCustomPayAmount(e.target.value)} placeholder="Сумма"
+                              className="flex-1 bg-secondary text-foreground text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <button
+                              onClick={() => { const v = Number(customPayAmount); if (v > 0) { payShared(d, v); setCustomPayId(null); setCustomPayAmount(""); } }}
+                              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold"
+                            >OK</button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                      <button
+                        onClick={() => markPaid(d.id)}
+                        className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1"
+                      >
+                        <CheckCircle2 size={10} /> Отметить полностью погашенным
+                      </button>
+                    </div>
+                  )}
+
+                  {!isCreditor && d.status === "pending_confirmation" && (
+                    <div className="text-[11px] text-warning text-center py-1 flex items-center justify-center gap-1">
+                      <Clock size={12} /> Ждём подтверждения кредитора
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+
+            {/* Creditor: invite share */}
             {isCreditor && d.status === "active" && !d.debtor_user_id && d.invite_token && (
               <div className="space-y-1.5 pt-1">
                 <div className="flex gap-1.5">
@@ -238,6 +369,7 @@ const SharedDebts = () => {
               </div>
             )}
 
+            {/* Creditor: confirm/reject */}
             {isCreditor && d.status === "pending_confirmation" && (
               <div className="flex gap-1.5 pt-1">
                 <button onClick={() => confirmPayment(d.id)}
@@ -248,19 +380,6 @@ const SharedDebts = () => {
                   className="flex-1 py-2 rounded-xl bg-expense/15 text-expense text-[11px] font-semibold flex items-center justify-center gap-1">
                   <XCircle size={12} /> Отклонить
                 </button>
-              </div>
-            )}
-
-            {/* Debtor actions */}
-            {!isCreditor && d.status === "active" && (
-              <button onClick={() => markPaid(d.id)}
-                className="w-full py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1">
-                <CheckCircle2 size={12} /> Отметить как погашенный
-              </button>
-            )}
-            {!isCreditor && d.status === "pending_confirmation" && (
-              <div className="text-[11px] text-warning text-center py-1 flex items-center justify-center gap-1">
-                <Clock size={12} /> Ждём подтверждения кредитора
               </div>
             )}
 
@@ -307,6 +426,9 @@ const SharedDebts = () => {
           </AnimatePresence>
         </>
       )}
+      </motion.div>
+      )}
+      </AnimatePresence>
     </div>
   );
 };
