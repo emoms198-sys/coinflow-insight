@@ -113,24 +113,42 @@ serve(async (req) => {
 
   if (text.startsWith("/start")) {
     const parts = text.split(/\s+/);
-    const code = parts[1]?.trim();
+    const payload = parts[1]?.trim();
 
-    if (code) {
-      const { data: row } = await supabase
-        .from("user_settings").select("user_id").eq("telegram_link_code", code).maybeSingle();
-      if (!row) {
-        await sendMessage(chatId, "❌ Код устарел или недействителен. Сгенерируйте новый в приложении: Настройки → Telegram.");
+    if (payload) {
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let userId: string | null = null;
+
+      if (uuidRe.test(payload)) {
+        // New format: /start <supabase user_id>
+        const { data: authUser } = await supabase.auth.admin.getUserById(payload);
+        if (authUser?.user?.id) userId = authUser.user.id;
+      } else {
+        // Legacy format: /start <random link code>
+        const { data: row } = await supabase
+          .from("user_settings").select("user_id")
+          .eq("telegram_link_code", payload).maybeSingle();
+        if (row?.user_id) userId = row.user_id;
+      }
+
+      if (!userId) {
+        await sendMessage(chatId, "❌ Ссылка недействительна. Откройте приложение → Настройки → Telegram → «Подключить Telegram» и нажмите заново.");
         return new Response(JSON.stringify({ ok: true }));
       }
-      await supabase.from("user_settings").update({
-        telegram_id: chatId, telegram_connected: true, telegram_link_code: null,
-      }).eq("user_id", row.user_id);
-      await sendMessage(chatId, "✅ <b>Telegram подключён.</b>\n\nТеперь вы будете получать уведомления Cube: напоминания о привычках, задачах, целях, долгах и других событиях.");
 
-      // Send confirmation test message ~10s later
+      await supabase.from("user_settings").upsert({
+        user_id: userId,
+        telegram_id: chatId,
+        telegram_connected: true,
+        telegram_link_code: null,
+      }, { onConflict: "user_id" });
+
+      await sendMessage(chatId, "✅ <b>Telegram подключён к твоему аккаунту Cube!</b>\n\nТеперь будешь получать напоминания о привычках вовремя.");
+
+      // Optional follow-up confirmation ~10s later
       const testPromise = (async () => {
         await new Promise((r) => setTimeout(r, 10000));
-        await sendMessage(chatId, "✅ Отлично! Cube подключён к Telegram. Теперь ты будешь получать напоминания о привычках вовремя.");
+        await sendMessage(chatId, "✅ Всё работает! Cube на связи.");
       })();
       if (runtime?.waitUntil) runtime.waitUntil(testPromise); else await testPromise;
 
