@@ -70,6 +70,7 @@ export async function buildUserContext(supabase: SupabaseClient, userId: string)
     english: {
       total: words.length, mastered: masteredWords, active: activeWords,
       recent: words.slice(-15),
+      plan: (lessonsR.data ?? []),
     },
     diary: {
       recent: diary,
