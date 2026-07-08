@@ -337,9 +337,19 @@ const Diary = () => {
           </button>
         )}
         <button onClick={handleAdd}
-          className="w-full py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground flex items-center justify-center gap-2">
-          <Plus size={16} />
-          {entryType === "mindmap" ? t("Создать пустую карту", "Create empty map") : t("Сохранить запись", "Save Entry")}
+          disabled={generatingMap}
+          className="w-full py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground flex items-center justify-center gap-2 disabled:opacity-60">
+          {entryType === "mindmap" && generatingMap ? (
+            <>
+              <Sparkles size={16} className="animate-pulse" />
+              {t("AI строит карту...", "AI is building the map...")}
+            </>
+          ) : (
+            <>
+              <Plus size={16} />
+              {entryType === "mindmap" ? t("Создать карту", "Create map") : t("Сохранить запись", "Save Entry")}
+            </>
+          )}
         </button>
       </div>
 
