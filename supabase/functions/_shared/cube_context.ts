@@ -101,6 +101,21 @@ export function contextToPromptBlock(ctx: any): string {
     h.items.map((x: any) => `  - ${x.name} [${x.category || "-"}]: ${x.rate}% за 30 дн (${x.last30} выполнений)`).join("\n") || "  — нет привычек",
     "",
     `АНГЛИЙСКИЙ: всего ${e.total} слов, выучено ${e.mastered}, в работе ${e.active}`,
+    (() => {
+      const plan = e.plan || [];
+      if (!plan.length) return "  План 30 дней: не создан";
+      const done = plan.filter((l: any) => l.completed).length;
+      const today = plan.find((l: any) => !l.completed);
+      const lastDone = plan.filter((l: any) => l.completed).slice(-1)[0];
+      const daysSinceLast = lastDone?.completed_at
+        ? Math.floor((Date.now() - new Date(lastDone.completed_at).getTime()) / 86400_000)
+        : null;
+      return [
+        `  План 30 дней: уровень ${plan[0]?.level}, выполнено ${done}/${plan.length}`,
+        today ? `  Сегодня день ${today.day_number}: ${today.title} [${today.lesson_type}]` : "  План завершён 🎉",
+        daysSinceLast !== null ? `  Дней с последнего урока: ${daysSinceLast}` : "",
+      ].filter(Boolean).join("\n");
+    })(),
     "",
     `ДНЕВНИК (последние ${d.recent.length}):`,
     d.recent.slice(0, 5).map((x: any) => `  [${x.entry_type}${x.mood ? "/" + x.mood : ""}] ${String(x.content).slice(0, 120)}`).join("\n") || "  — пусто",
