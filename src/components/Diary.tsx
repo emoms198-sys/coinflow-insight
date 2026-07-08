@@ -40,6 +40,7 @@ const Diary = () => {
   const [showTemplates, setShowTemplates] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [templateSearch, setTemplateSearch] = useState("");
+  const [generatingMap, setGeneratingMap] = useState(false);
 
   useEffect(() => {
     if (entryType !== "mindmap" || templates.length > 0) return;
