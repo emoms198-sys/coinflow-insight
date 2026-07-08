@@ -220,6 +220,69 @@
     --sidebar-border: 195 20% 18%;
     --sidebar-ring: 195 85% 50%;
   }
+
+  [data-theme="glass"] {
+    --background: 220 40% 8%;
+    --foreground: 210 30% 96%;
+
+    --card: 220 40% 14%;
+    --card-foreground: 210 30% 96%;
+
+    --popover: 220 40% 14%;
+    --popover-foreground: 210 30% 96%;
+
+    --primary: 200 90% 65%;
+    --primary-foreground: 220 40% 10%;
+
+    --secondary: 220 30% 20%;
+    --secondary-foreground: 210 20% 85%;
+
+    --muted: 220 30% 18%;
+    --muted-foreground: 210 15% 65%;
+
+    --accent: 280 70% 70%;
+    --accent-foreground: 220 40% 10%;
+
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --income: 160 84% 55%;
+    --expense: 0 80% 65%;
+    --warning: 38 92% 60%;
+
+    --border: 210 40% 60%;
+    --input: 210 40% 60%;
+    --ring: 200 90% 65%;
+
+    --sidebar-background: 220 40% 10%;
+    --sidebar-foreground: 210 30% 96%;
+    --sidebar-primary: 200 90% 65%;
+    --sidebar-primary-foreground: 220 40% 10%;
+    --sidebar-accent: 220 30% 20%;
+    --sidebar-accent-foreground: 210 30% 96%;
+    --sidebar-border: 210 40% 60%;
+    --sidebar-ring: 200 90% 65%;
+  }
+
+  [data-theme="glass"] body {
+    background:
+      radial-gradient(ellipse at 20% 10%, hsl(210 90% 60% / 0.35), transparent 50%),
+      radial-gradient(ellipse at 80% 20%, hsl(280 80% 60% / 0.30), transparent 55%),
+      radial-gradient(ellipse at 50% 90%, hsl(180 80% 55% / 0.28), transparent 55%),
+      linear-gradient(160deg, hsl(220 45% 8%), hsl(240 45% 12%));
+    background-attachment: fixed;
+  }
+
+  [data-theme="glass"] .card-glass,
+  [data-theme="glass"] .card-glass-highlight {
+    background: linear-gradient(135deg, hsl(210 60% 90% / 0.12), hsl(280 60% 90% / 0.06));
+    border: 1px solid hsl(210 80% 95% / 0.18);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    box-shadow:
+      0 8px 32px -8px hsl(220 60% 5% / 0.5),
+      inset 0 1px 0 hsl(210 100% 100% / 0.15);
+  }
 }
 
 @layer base {

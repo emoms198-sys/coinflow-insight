@@ -16,6 +16,7 @@ const currencies: { value: Currency; label: string }[] = [
   { value: "₽", label: "RUB (₽)" },
   { value: "£", label: "GBP (£)" },
   { value: "¥", label: "JPY (¥)" },
+  { value: "SM", label: "TJS (SM)" },
 ];
 
 const languages: { value: Language; label: string }[] = [
@@ -36,6 +37,7 @@ const themeOptions: { value: AppTheme; labelRu: string; labelEn: string; color: 
   { value: "purple", labelRu: "Фиолетовый", labelEn: "Purple", color: "hsl(270, 70%, 60%)" },
   { value: "blue", labelRu: "Синий", labelEn: "Blue", color: "hsl(220, 80%, 55%)" },
   { value: "cyan", labelRu: "Голубой", labelEn: "Cyan", color: "hsl(195, 85%, 50%)" },
+  { value: "glass", labelRu: "Liquid Glass", labelEn: "Liquid Glass", color: "linear-gradient(135deg, hsl(210 80% 70%), hsl(280 70% 70%))" },
 ];
 
 const Settings = ({ onClose }: SettingsProps) => {
@@ -199,13 +201,13 @@ const Settings = ({ onClose }: SettingsProps) => {
           <Palette size={16} className="text-primary" />
           <p className="text-sm font-semibold text-foreground">{t("Тема оформления", "App Theme")}</p>
         </div>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {themeOptions.map((th) => (
             <button key={th.value} onClick={() => setTheme(th.value)}
               className={`flex flex-col items-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                 theme === th.value ? "bg-primary/20 ring-2 ring-primary" : "bg-secondary"
               }`}>
-              <div className="w-6 h-6 rounded-full border-2 border-border" style={{ backgroundColor: th.color }} />
+              <div className="w-6 h-6 rounded-full border-2 border-border" style={{ background: th.color }} />
               <span className="text-muted-foreground text-[10px]">{t(th.labelRu, th.labelEn)}</span>
             </button>
           ))}

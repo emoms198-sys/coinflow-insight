@@ -75,9 +75,9 @@ export interface DiaryEntry {
   completed: boolean;
 }
 
-export type Currency = "$" | "₽" | "€" | "£" | "¥";
+export type Currency = "$" | "₽" | "€" | "£" | "¥" | "SM";
 export type Language = "ru" | "en";
-export type AppTheme = "dark" | "light" | "purple" | "blue" | "cyan";
+export type AppTheme = "dark" | "light" | "purple" | "blue" | "cyan" | "glass";
 
 const CATEGORY_LABELS: Record<Language, Record<TransactionCategory, string>> = {
   ru: {
