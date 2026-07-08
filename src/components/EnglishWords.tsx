@@ -4247,6 +4247,7 @@ const EnglishWords = () => {
   const [expandedLevel, setExpandedLevel] = useState<number | null>(null);
   const [showChart, setShowChart] = useState(false);
   const [showLesson, setShowLesson] = useState(false);
+  const [showLevelTest, setShowLevelTest] = useState(false);
   const [expandedExample, setExpandedExample] = useState<string | null>(null);
   const [examState, setExamState] = useState<{
     level: number;
