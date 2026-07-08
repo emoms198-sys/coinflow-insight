@@ -104,6 +104,18 @@ const Dashboard = () => {
       {/* Debts & Goals Section */}
       <DebtManager />
 
+      {/* Ask AI (opens AI Chat with prefilled prompt) */}
+      <button
+        onClick={() => openAiChat("Проанализируй мои финансы")}
+        className="w-full card-glass p-3.5 flex items-center gap-3 border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
+      >
+        <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={18} className="text-primary" /></div>
+        <div className="flex-1 text-left">
+          <p className="text-sm font-bold text-foreground">{t("Спросить AI", "Ask AI")}</p>
+          <p className="text-[11px] text-muted-foreground">{t("Полный анализ финансов в AI Чате", "Full finance analysis in AI Chat")}</p>
+        </div>
+      </button>
+
       {/* Stats Grid - clickable */}
       <div className="flex gap-3">
         <div className="flex-1 cursor-pointer" onClick={() => setEditType("income")}>
@@ -117,17 +129,6 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Ask AI (opens AI Chat with prefilled prompt) */}
-      <button
-        onClick={() => openAiChat("Проанализируй мои финансы")}
-        className="w-full card-glass p-3.5 flex items-center gap-3 border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
-      >
-        <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={18} className="text-primary" /></div>
-        <div className="flex-1 text-left">
-          <p className="text-sm font-bold text-foreground">{t("Спросить AI", "Ask AI")}</p>
-          <p className="text-[11px] text-muted-foreground">{t("Полный анализ финансов в AI Чате", "Full finance analysis in AI Chat")}</p>
-        </div>
-      </button>
 
       {/* Add Operation */}
       <AddOperationDialog />
@@ -183,6 +184,9 @@ const Dashboard = () => {
         )}
       </AnimatePresence>
 
+      {/* Monthly Expenses */}
+      <MonthlyExpenses />
+
       {/* Allocation Summary */}
       <div className="card-glass p-4 space-y-2">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
@@ -206,8 +210,6 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Monthly Expenses */}
-      <MonthlyExpenses />
 
 
       {/* Insights */}
