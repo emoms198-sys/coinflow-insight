@@ -4501,6 +4501,26 @@ const EnglishWords = () => {
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />
       </div>
 
+      <button
+        onClick={() => setShowLevelTest(true)}
+        className="w-full p-4 rounded-2xl bg-gradient-to-br from-primary/15 to-primary/5 border border-primary/20 flex items-center justify-between text-left hover:from-primary/20 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-primary/20 text-primary">
+            <Sparkles size={18} />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-foreground">{t("AI тест уровня", "AI Level Test")}</p>
+            <p className="text-[11px] text-muted-foreground">{t("25 вопросов · определим твой уровень", "25 questions · find your level")}</p>
+          </div>
+        </div>
+        <ChevronDown size={18} className="text-muted-foreground -rotate-90" />
+      </button>
+
+      <EnglishLevelTestModal open={showLevelTest} onClose={() => setShowLevelTest(false)} />
+
+
+
 
 
       <motion.div className="card-glass overflow-hidden">
