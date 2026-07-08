@@ -16,6 +16,7 @@ const currencies: { value: Currency; label: string }[] = [
   { value: "₽", label: "RUB (₽)" },
   { value: "£", label: "GBP (£)" },
   { value: "¥", label: "JPY (¥)" },
+  { value: "SM", label: "TJS (SM)" },
 ];
 
 const languages: { value: Language; label: string }[] = [
@@ -36,6 +37,7 @@ const themeOptions: { value: AppTheme; labelRu: string; labelEn: string; color: 
   { value: "purple", labelRu: "Фиолетовый", labelEn: "Purple", color: "hsl(270, 70%, 60%)" },
   { value: "blue", labelRu: "Синий", labelEn: "Blue", color: "hsl(220, 80%, 55%)" },
   { value: "cyan", labelRu: "Голубой", labelEn: "Cyan", color: "hsl(195, 85%, 50%)" },
+  { value: "glass", labelRu: "Liquid Glass", labelEn: "Liquid Glass", color: "linear-gradient(135deg, hsl(210 80% 70%), hsl(280 70% 70%))" },
 ];
 
 const Settings = ({ onClose }: SettingsProps) => {
