@@ -201,6 +201,34 @@ const Achievements = ({ onClose }: AchievementsProps) => {
         </div>
       </div>
 
+      {/* English stats */}
+      {(engStats.level || engStats.done > 0) && (
+        <div className="card-glass p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            {t("🇬🇧 Английский — статистика", "🇬🇧 English — stats")}
+          </p>
+          <div className="grid grid-cols-4 gap-2 text-center">
+            <div>
+              <p className="text-lg font-extrabold text-primary">{engStats.streak}</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{t("Серия", "Streak")}</p>
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-foreground">{engStats.done}</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{t("Уроков", "Lessons")}</p>
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-foreground">{engStats.words}</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{t("Слов", "Words")}</p>
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-primary">{engStats.level ?? "—"}</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{t("Уровень", "Level")}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+
       {/* Categories */}
       {(["english", "habits", "finance"] as const).map(cat => (
         <div key={cat} className="space-y-3">
