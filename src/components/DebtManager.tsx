@@ -422,8 +422,13 @@ const DebtManager = () => {
           </motion.button>
         )}
       </AnimatePresence>
+
+      <div className="pt-2 border-t border-border">
+        <SharedDebts />
+      </div>
     </div>
   );
 };
+
 
 export default DebtManager;
