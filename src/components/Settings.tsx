@@ -57,19 +57,46 @@ const Settings = ({ onClose }: SettingsProps) => {
     "Australia/Sydney",
   ])).sort();
 
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      const { data } = await supabase
-        .from("user_settings")
-        .select("telegram_connected,timezone")
-        .eq("user_id", u.user.id)
-        .maybeSingle();
-      setTelegramConnected(!!data?.telegram_connected);
-      if (data?.timezone) setTimezoneState(data.timezone);
-    })();
+  const refreshTelegramStatus = useCallback(async () => {
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return null;
+    const { data } = await supabase
+      .from("user_settings")
+      .select("telegram_connected,telegram_id,timezone")
+      .eq("user_id", u.user.id)
+      .maybeSingle();
+    const connected = !!(data?.telegram_connected && data?.telegram_id);
+    setTelegramConnected(connected);
+    if (data?.timezone) setTimezoneState(data.timezone);
+    return { userId: u.user.id, connected };
   }, []);
+
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    (async () => {
+      const res = await refreshTelegramStatus();
+      if (!res) return;
+      channel = supabase
+        .channel(`user_settings_${res.userId}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "user_settings", filter: `user_id=eq.${res.userId}` },
+          (payload) => {
+            const row = (payload.new ?? payload.old) as { telegram_connected?: boolean; telegram_id?: number | null } | null;
+            if (!row) return;
+            setTelegramConnected(!!(row.telegram_connected && row.telegram_id));
+          },
+        )
+        .subscribe();
+    })();
+    return () => { if (channel) supabase.removeChannel(channel); };
+  }, [refreshTelegramStatus]);
+
+  const handleCheckConnection = async () => {
+    const res = await refreshTelegramStatus();
+    if (res?.connected) toast.success(t("Telegram подключён", "Telegram connected"));
+    else toast.info(t("Telegram не подключён", "Telegram not connected"));
+  };
 
   const handleTimezoneChange = async (tz: string) => {
     setTimezoneState(tz);
