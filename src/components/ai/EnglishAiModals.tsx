@@ -47,12 +47,18 @@ export const EnglishLevelTestModal = ({ open, onClose }: { open: boolean; onClos
       answers: finalAnswers,
       questions: questions?.map((q) => ({ q: q.q, correct: q.correct, level: q.level })),
     });
-    setEvaluating(false);
     if (r?.text) {
       const parsed = extractJson<EvalResult>(r.text);
-      if (parsed) setResult(parsed);
-      else setError("Не удалось разобрать результат");
+      if (parsed) {
+        setResult(parsed);
+        try { localStorage.setItem("english_level", parsed.level); } catch {}
+        // fire-and-forget: create personalized 30-day plan
+        invoke("english", "plan_create", { level: parsed.level }).finally(() => {
+          window.dispatchEvent(new CustomEvent("english-plan-ready"));
+        });
+      } else setError("Не удалось разобрать результат");
     }
+    setEvaluating(false);
   };
 
   const submit = () => {
