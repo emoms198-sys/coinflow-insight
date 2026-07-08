@@ -349,6 +349,40 @@ const SharedDebts = () => {
               );
             })()}
 
+            {/* Creditor: invite share */}
+            {isCreditor && d.status === "active" && !d.debtor_user_id && d.invite_token && (
+              <div className="space-y-1.5 pt-1">
+                <div className="flex gap-1.5">
+                  <button onClick={() => copyLink(d.invite_token!)}
+                    className="flex-1 py-2 rounded-xl bg-secondary text-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <Copy size={12} /> Скопировать
+                  </button>
+                  <button onClick={() => sendToTelegram(d.invite_token!, d.description, d.amount)}
+                    className="flex-1 py-2 rounded-xl bg-primary/10 text-primary text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <Send size={12} /> В Telegram
+                  </button>
+                </div>
+                <button onClick={() => revokeInvite(d.id)}
+                  className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1">
+                  <Ban size={10} /> Отозвать ссылку
+                </button>
+              </div>
+            )}
+
+            {/* Creditor: confirm/reject */}
+            {isCreditor && d.status === "pending_confirmation" && (
+              <div className="flex gap-1.5 pt-1">
+                <button onClick={() => confirmPayment(d.id)}
+                  className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1">
+                  <CheckCircle2 size={12} /> Подтвердить
+                </button>
+                <button onClick={() => rejectPayment(d.id)}
+                  className="flex-1 py-2 rounded-xl bg-expense/15 text-expense text-[11px] font-semibold flex items-center justify-center gap-1">
+                  <XCircle size={12} /> Отклонить
+                </button>
+              </div>
+            )}
+
             {isCreditor && (
               <button onClick={() => deleteDebt(d.id)}
                 className="text-[10px] text-muted-foreground hover:text-expense flex items-center gap-1 mt-1">
@@ -392,6 +426,9 @@ const SharedDebts = () => {
           </AnimatePresence>
         </>
       )}
+      </motion.div>
+      )}
+      </AnimatePresence>
     </div>
   );
 };
