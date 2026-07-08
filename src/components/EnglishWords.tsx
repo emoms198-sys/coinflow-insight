@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3, Volume2, Download } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, CheckCircle2, Circle, GraduationCap, Lock, Trophy, X, BarChart3, Volume2, Download, Sparkles } from "lucide-react";
+import { EnglishLevelTestModal } from "@/components/ai/EnglishAiModals";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import { useMemo, useState, useCallback } from "react";
@@ -4246,6 +4247,7 @@ const EnglishWords = () => {
   const [expandedLevel, setExpandedLevel] = useState<number | null>(null);
   const [showChart, setShowChart] = useState(false);
   const [showLesson, setShowLesson] = useState(false);
+  const [showLevelTest, setShowLevelTest] = useState(false);
   const [expandedExample, setExpandedExample] = useState<string | null>(null);
   const [examState, setExamState] = useState<{
     level: number;
@@ -4498,6 +4500,26 @@ const EnglishWords = () => {
       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(learnedCount / totalCount) * 100}%` }} />
       </div>
+
+      <button
+        onClick={() => setShowLevelTest(true)}
+        className="w-full p-4 rounded-2xl bg-gradient-to-br from-primary/15 to-primary/5 border border-primary/20 flex items-center justify-between text-left hover:from-primary/20 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-primary/20 text-primary">
+            <Sparkles size={18} />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-foreground">{t("AI тест уровня", "AI Level Test")}</p>
+            <p className="text-[11px] text-muted-foreground">{t("25 вопросов · определим твой уровень", "25 questions · find your level")}</p>
+          </div>
+        </div>
+        <ChevronDown size={18} className="text-muted-foreground -rotate-90" />
+      </button>
+
+      <EnglishLevelTestModal open={showLevelTest} onClose={() => setShowLevelTest(false)} />
+
+
 
 
 
