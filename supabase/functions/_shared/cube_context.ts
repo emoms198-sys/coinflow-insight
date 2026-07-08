@@ -18,7 +18,7 @@ function habitCompletion30d(h: any) {
 }
 
 export async function buildUserContext(supabase: SupabaseClient, userId: string) {
-  const [debtsR, goalsR, txR, habitsR, wordsR, diaryR, settingsR] = await Promise.all([
+  const [debtsR, goalsR, txR, habitsR, wordsR, diaryR, settingsR, lessonsR] = await Promise.all([
     supabase.from("debts").select("name,amount,total_amount,paid_amount,daily_payment,deadline,interest_rate").eq("user_id", userId),
     supabase.from("goals").select("name,target_amount,current_amount,daily_contribution,deadline,is_completed,category").eq("user_id", userId),
     supabase.from("transactions").select("type,category,amount,description,created_at").eq("user_id", userId).gte("created_at", daysAgoISO(30)).order("created_at", { ascending: false }).limit(200),
@@ -26,6 +26,7 @@ export async function buildUserContext(supabase: SupabaseClient, userId: string)
     supabase.from("words").select("word,translation,level,mastered").eq("user_id", userId),
     supabase.from("diary_entries").select("content,mood,entry_type,completed,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(15),
     supabase.from("user_settings").select("created_at,timezone").eq("user_id", userId).maybeSingle(),
+    supabase.from("english_daily_lessons").select("day_number,level,lesson_type,title,topic,completed,completed_at").eq("user_id", userId).order("day_number"),
   ]);
 
   const debts = debtsR.data ?? [];
