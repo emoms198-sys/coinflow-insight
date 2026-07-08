@@ -18,7 +18,7 @@ function habitCompletion30d(h: any) {
 }
 
 export async function buildUserContext(supabase: SupabaseClient, userId: string) {
-  const [debtsR, goalsR, txR, habitsR, wordsR, diaryR, settingsR] = await Promise.all([
+  const [debtsR, goalsR, txR, habitsR, wordsR, diaryR, settingsR, lessonsR] = await Promise.all([
     supabase.from("debts").select("name,amount,total_amount,paid_amount,daily_payment,deadline,interest_rate").eq("user_id", userId),
     supabase.from("goals").select("name,target_amount,current_amount,daily_contribution,deadline,is_completed,category").eq("user_id", userId),
     supabase.from("transactions").select("type,category,amount,description,created_at").eq("user_id", userId).gte("created_at", daysAgoISO(30)).order("created_at", { ascending: false }).limit(200),
@@ -26,6 +26,7 @@ export async function buildUserContext(supabase: SupabaseClient, userId: string)
     supabase.from("words").select("word,translation,level,mastered").eq("user_id", userId),
     supabase.from("diary_entries").select("content,mood,entry_type,completed,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(15),
     supabase.from("user_settings").select("created_at,timezone").eq("user_id", userId).maybeSingle(),
+    supabase.from("english_daily_lessons").select("day_number,level,lesson_type,title,topic,completed,completed_at").eq("user_id", userId).order("day_number"),
   ]);
 
   const debts = debtsR.data ?? [];
@@ -69,6 +70,7 @@ export async function buildUserContext(supabase: SupabaseClient, userId: string)
     english: {
       total: words.length, mastered: masteredWords, active: activeWords,
       recent: words.slice(-15),
+      plan: (lessonsR.data ?? []),
     },
     diary: {
       recent: diary,
@@ -99,6 +101,21 @@ export function contextToPromptBlock(ctx: any): string {
     h.items.map((x: any) => `  - ${x.name} [${x.category || "-"}]: ${x.rate}% за 30 дн (${x.last30} выполнений)`).join("\n") || "  — нет привычек",
     "",
     `АНГЛИЙСКИЙ: всего ${e.total} слов, выучено ${e.mastered}, в работе ${e.active}`,
+    (() => {
+      const plan = e.plan || [];
+      if (!plan.length) return "  План 30 дней: не создан";
+      const done = plan.filter((l: any) => l.completed).length;
+      const today = plan.find((l: any) => !l.completed);
+      const lastDone = plan.filter((l: any) => l.completed).slice(-1)[0];
+      const daysSinceLast = lastDone?.completed_at
+        ? Math.floor((Date.now() - new Date(lastDone.completed_at).getTime()) / 86400_000)
+        : null;
+      return [
+        `  План 30 дней: уровень ${plan[0]?.level}, выполнено ${done}/${plan.length}`,
+        today ? `  Сегодня день ${today.day_number}: ${today.title} [${today.lesson_type}]` : "  План завершён 🎉",
+        daysSinceLast !== null ? `  Дней с последнего урока: ${daysSinceLast}` : "",
+      ].filter(Boolean).join("\n");
+    })(),
     "",
     `ДНЕВНИК (последние ${d.recent.length}):`,
     d.recent.slice(0, 5).map((x: any) => `  [${x.entry_type}${x.mood ? "/" + x.mood : ""}] ${String(x.content).slice(0, 120)}`).join("\n") || "  — пусто",

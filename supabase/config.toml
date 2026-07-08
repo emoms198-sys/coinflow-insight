@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.habit-reminder-cron]
 verify_jwt = false
+
+[functions.english-lesson-cron]
+verify_jwt = false

@@ -161,6 +161,60 @@ export type Database = {
         }
         Relationships: []
       }
+      english_daily_lessons: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          content: string | null
+          created_at: string
+          day_number: number
+          exercise: string | null
+          grammar: string | null
+          id: string
+          lesson_type: string
+          level: string
+          title: string
+          topic: string | null
+          updated_at: string
+          user_id: string
+          words: Json | null
+        }
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          content?: string | null
+          created_at?: string
+          day_number: number
+          exercise?: string | null
+          grammar?: string | null
+          id?: string
+          lesson_type: string
+          level: string
+          title: string
+          topic?: string | null
+          updated_at?: string
+          user_id: string
+          words?: Json | null
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          content?: string | null
+          created_at?: string
+          day_number?: number
+          exercise?: string | null
+          grammar?: string | null
+          id?: string
+          lesson_type?: string
+          level?: string
+          title?: string
+          topic?: string | null
+          updated_at?: string
+          user_id?: string
+          words?: Json | null
+        }
+        Relationships: []
+      }
       goals: {
         Row: {
           category: string | null

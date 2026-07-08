@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import { Trophy, BookOpen, Target, CreditCard, Flame, ArrowLeft, Lock } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Achievement {
   id: string;
@@ -21,6 +23,33 @@ const Achievements = ({ onClose }: AchievementsProps) => {
   const totalCompletions = habits.reduce((sum, h) => sum + h.completedDates.length, 0);
   const paidDebts = debts.filter(d => d.paidAmount >= d.totalAmount);
   const completedGoals = goals.filter(g => g.savedAmount >= g.targetAmount);
+
+  const [engStats, setEngStats] = useState<{ streak: number; done: number; level: string | null; words: number }>({
+    streak: 0, done: 0, level: null, words: 0,
+  });
+  useEffect(() => {
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      const uid = u.user?.id;
+      if (!uid) return;
+      const { data } = await supabase
+        .from("english_daily_lessons")
+        .select("day_number,level,words,completed,completed_at")
+        .eq("user_id", uid)
+        .order("day_number");
+      if (!data?.length) return;
+      const doneRows = data.filter((l: any) => l.completed && l.completed_at);
+      const done = doneRows.length;
+      const wordsTotal = doneRows.reduce((s: number, l: any) => s + (Array.isArray(l.words) ? l.words.length : 0), 0);
+      // Streak: consecutive days ending today
+      const dates = new Set(doneRows.map((l: any) => l.completed_at.slice(0, 10)));
+      let streak = 0;
+      const d = new Date();
+      while (dates.has(d.toISOString().slice(0, 10))) { streak++; d.setDate(d.getDate() - 1); }
+      setEngStats({ streak, done, level: data[0]?.level ?? null, words: wordsTotal });
+    })();
+  }, []);
+
 
   // Count words per level learned
   const wordsPerLevel = [100, 100, 100, 100, 100, 100];
@@ -171,6 +200,34 @@ const Achievements = ({ onClose }: AchievementsProps) => {
           />
         </div>
       </div>
+
+      {/* English stats */}
+      {(engStats.level || engStats.done > 0) && (
+        <div className="card-glass p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            {t("🇬🇧 Английский — статистика", "🇬🇧 English — stats")}
+          </p>
+          <div className="grid grid-cols-4 gap-2 text-center">
+            <div>
+              <p className="text-lg font-extrabold text-primary">{engStats.streak}</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{t("Серия", "Streak")}</p>
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-foreground">{engStats.done}</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{t("Уроков", "Lessons")}</p>
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-foreground">{engStats.words}</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{t("Слов", "Words")}</p>
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-primary">{engStats.level ?? "—"}</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{t("Уровень", "Level")}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
 
       {/* Categories */}
       {(["english", "habits", "finance"] as const).map(cat => (
