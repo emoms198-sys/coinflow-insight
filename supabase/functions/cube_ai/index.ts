@@ -167,6 +167,40 @@ serve(async (req) => {
       }
     }
 
+    // Side-effects for english plan actions
+    try {
+      if (section === "english" && action === "plan_create") {
+        const parsed = safeJson(text);
+        const days = parsed?.days ?? [];
+        const level = data?.level || "A1";
+        if (Array.isArray(days) && days.length) {
+          // wipe & seed
+          await supabase.from("english_daily_lessons").delete().eq("user_id", user_id);
+          const rows = days.slice(0, 30).map((d: any, i: number) => ({
+            user_id,
+            day_number: Number(d.day) || i + 1,
+            level,
+            lesson_type: d.lesson_type || "vocabulary",
+            title: String(d.title || `День ${i + 1}`).slice(0, 200),
+            topic: String(d.topic || "").slice(0, 500),
+          }));
+          await supabase.from("english_daily_lessons").insert(rows);
+        }
+      } else if (section === "english" && action === "lesson_generate") {
+        const parsed = safeJson(text);
+        if (parsed && data?.day_number) {
+          await supabase.from("english_daily_lessons").update({
+            content: parsed.content ?? null,
+            words: parsed.words ?? [],
+            grammar: parsed.grammar ?? null,
+            exercise: parsed.exercise ?? null,
+          }).eq("user_id", user_id).eq("day_number", Number(data.day_number));
+        }
+      }
+    } catch (sideErr) {
+      console.error("side-effect error", sideErr);
+    }
+
     // Save
     await supabase.from("ai_insights").insert({
       user_id, section, insight_type: action, content: text,
