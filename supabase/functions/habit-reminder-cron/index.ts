@@ -3,9 +3,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
 
-async function sendMessage(chatId: number, text: string) {
+async function sendMessage(chatId: number, text: string, habitId?: string) {
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
   const TELEGRAM_API_KEY = Deno.env.get("TELEGRAM_API_KEY")!;
+  const body: Record<string, unknown> = {
+    chat_id: chatId,
+    text,
+    parse_mode: "HTML",
+  };
+  if (habitId) {
+    body.reply_markup = {
+      inline_keyboard: [[
+        { text: "✅ Выполнено", callback_data: `habit_done:${habitId}` },
+      ]],
+    };
+  }
   const r = await fetch(`${GATEWAY_URL}/sendMessage`, {
     method: "POST",
     headers: {
@@ -13,9 +25,13 @@ async function sendMessage(chatId: number, text: string) {
       "X-Connection-Api-Key": TELEGRAM_API_KEY,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
+    body: JSON.stringify(body),
   });
-  if (!r.ok) console.error("send fail", r.status, await r.text());
+  if (!r.ok) {
+    const errText = await r.text();
+    console.error("send fail", r.status, errText);
+    throw new Error(`Telegram ${r.status}: ${errText}`);
+  }
 }
 
 // Returns { date: 'YYYY-MM-DD', minutes: HH*60+MM } in the given IANA timezone.
@@ -47,7 +63,7 @@ serve(async (_req) => {
 
   const { data: habits, error } = await supabase
     .from("habits")
-    .select("id,user_id,name,time,last_notification_sent,telegram_notifications_enabled")
+    .select("id,user_id,name,time,last_notification_sent,telegram_notifications_enabled,completed_dates")
     .eq("telegram_notifications_enabled", true)
     .not("time", "is", null);
 
@@ -73,39 +89,56 @@ serve(async (_req) => {
     }
   });
 
-  const toSend: Array<{ habit: any; chat_id: number; today: string }> = [];
-  const diagnostics: any[] = [];
+  let sent = 0;
+  let skipped = 0;
+  let failed = 0;
+
   for (const h of habits ?? []) {
     const info = userInfo.get(h.user_id);
-    if (!info) continue;
-    if (!h.time) continue;
+    if (!info || !h.time) { skipped++; continue; }
+
     const { date: today, minutes: nowMinutes } = nowInTz(info.tz);
     const [h1, m1] = String(h.time).split(":").map(Number);
     const habitMinutes = h1 * 60 + m1;
-    diagnostics.push({
-      habit: h.name, habit_time: h.time, user_tz: info.tz,
-      local_today: today, local_minutes: nowMinutes, habit_minutes: habitMinutes,
-      last_sent: h.last_notification_sent, utc_now: new Date().toISOString(),
-    });
-    if (h.last_notification_sent === today) continue;
-    if (nowMinutes >= habitMinutes && nowMinutes - habitMinutes <= 2) {
-      toSend.push({ habit: h, chat_id: info.chat_id, today });
+
+    // Skip if already sent today or already completed today
+    const completedToday = Array.isArray(h.completed_dates) && h.completed_dates.includes(today);
+    if (h.last_notification_sent === today || completedToday) {
+      skipped++;
+      continue;
+    }
+
+    // Fire when we're within 0..2 minutes past scheduled time (cron runs every minute)
+    if (nowMinutes < habitMinutes || nowMinutes - habitMinutes > 2) {
+      continue;
+    }
+
+    const text = `⚡ <b>Время для привычки «${h.name}»!</b>\n\nТы можешь это сделать. Открой Cube и отметь выполнение.`;
+    try {
+      await sendMessage(info.chat_id, text, h.id);
+      await supabase.from("habits")
+        .update({ last_notification_sent: today })
+        .eq("id", h.id);
+      await supabase.from("notification_logs").insert({
+        user_id: h.user_id,
+        habit_id: h.id,
+        scheduled_time: new Date().toISOString(),
+        status: "sent",
+      });
+      sent++;
+    } catch (e) {
+      failed++;
+      await supabase.from("notification_logs").insert({
+        user_id: h.user_id,
+        habit_id: h.id,
+        scheduled_time: new Date().toISOString(),
+        status: "failed",
+        error_message: String(e),
+      });
     }
   }
-  console.log("habit-reminder-cron diagnostics", JSON.stringify(diagnostics));
 
-
-  let sent = 0;
-  for (const item of toSend) {
-    const text = `🔔 <b>Напоминание</b>\n\nПора выполнить привычку:\n\n📌 ${item.habit.name}`;
-    await sendMessage(item.chat_id, text);
-    await supabase.from("habits")
-      .update({ last_notification_sent: item.today })
-      .eq("id", item.habit.id);
-    sent++;
-  }
-
-  return new Response(JSON.stringify({ ok: true, sent, checked: habits?.length ?? 0 }), {
+  return new Response(JSON.stringify({ ok: true, sent, skipped, failed, checked: habits?.length ?? 0 }), {
     headers: { "Content-Type": "application/json" },
   });
 });
