@@ -6,7 +6,7 @@ import { useFinance, TransactionCategory, CATEGORY_EMOJIS } from "@/contexts/Fin
 const MonthlyExpenses = () => {
   const { recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense, categoryLabels, currency, t, fmt } = useFinance();
   const [showAdd, setShowAdd] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<TransactionCategory>("bills");
@@ -25,16 +25,25 @@ const MonthlyExpenses = () => {
     <div className="space-y-3">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between"
+        className="w-full card-glass p-3.5 flex items-center justify-between border border-warning/30 bg-warning/5 hover:bg-warning/10 transition-colors"
       >
-        <div className="flex items-center gap-2">
-          <Repeat size={14} className="text-warning" />
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {t("Ежемесячные расходы", "Monthly Expenses")}
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-warning/20 flex items-center justify-center">
+            <Repeat size={18} className="text-warning" />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-bold text-foreground">
+              {t("Ежемесячные расходы", "Monthly Expenses")}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {recurringExpenses.length > 0
+                ? t(`${recurringExpenses.length} постоянных платежей`, `${recurringExpenses.length} recurring payments`)
+                : t("Добавьте регулярные счета", "Add regular bills")}
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
-          <p className="text-sm font-bold text-foreground">{currency}{fmt(totalRecurring)}</p>
+          <p className="text-base font-extrabold text-warning">{currency}{fmt(totalRecurring)}</p>
           <motion.div animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
             <ChevronDown size={16} className="text-muted-foreground" />
           </motion.div>

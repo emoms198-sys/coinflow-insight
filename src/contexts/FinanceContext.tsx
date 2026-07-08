@@ -683,11 +683,26 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [monthlyTxs, categoryLabels]);
 
   const monthlyBalanceData = useMemo(() => {
-    const b = monthlyIncome - monthlyExpenses;
-    return [
-      { month: t("Фев", "Feb"), balance: b, income: monthlyIncome, expenses: monthlyExpenses },
-    ];
-  }, [monthlyIncome, monthlyExpenses, t]);
+    // Per-day running balance for the selected month — shows real ups/downs.
+    const days = daysInMonth;
+    const perDay: { income: number; expenses: number }[] = Array.from({ length: days }, () => ({ income: 0, expenses: 0 }));
+    monthlyTxs.forEach((tx) => {
+      const d = new Date(tx.date).getDate() - 1;
+      if (d < 0 || d >= days) return;
+      if (tx.type === "income") perDay[d].income += tx.amount;
+      else perDay[d].expenses += tx.amount;
+    });
+    let running = 0;
+    return perDay.map((p, i) => {
+      running += p.income - p.expenses;
+      return {
+        month: String(i + 1),
+        balance: Math.round(running),
+        income: Math.round(p.income),
+        expenses: Math.round(p.expenses),
+      };
+    });
+  }, [monthlyTxs, daysInMonth]);
 
   const healthScore = useMemo(() => {
     let score = 50;
