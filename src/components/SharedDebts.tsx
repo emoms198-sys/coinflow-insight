@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban } from "lucide-react";
+import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, Edit3, CalendarDays } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -162,13 +162,42 @@ const SharedDebts = () => {
   const active = debts.filter(d => d.status === "active" || d.status === "pending_confirmation");
   const archived = debts.filter(d => d.status === "completed" || d.status === "revoked");
 
+  const totalOwedToMe = active
+    .filter((d) => d.creditor_user_id === uid)
+    .reduce((s, d) => s + Math.max(0, Number(d.amount) - Number(d.paid_amount || 0)), 0);
+  const totalIOwe = active
+    .filter((d) => d.debtor_user_id === uid)
+    .reduce((s, d) => s + Math.max(0, Number(d.amount) - Number(d.paid_amount || 0)), 0);
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Users size={16} className="text-primary" />
-          <h3 className="text-sm font-bold text-foreground">Социальные долги</h3>
+      {/* Prominent banner */}
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full card-glass p-3.5 flex items-center justify-between border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center">
+            <Users size={18} className="text-primary" />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-bold text-foreground">Социальные долги</p>
+            <p className="text-[11px] text-muted-foreground">
+              {active.length > 0
+                ? `${active.length} активных · мне ${totalOwedToMe.toLocaleString("ru-RU")} ₽ · я ${totalIOwe.toLocaleString("ru-RU")} ₽`
+                : "Разделите долги с друзьями"}
+            </p>
+          </div>
         </div>
+        <motion.div animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
+          <ChevronDown size={16} className="text-muted-foreground" />
+        </motion.div>
+      </button>
+
+      <AnimatePresence>
+        {expanded && (
+      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="space-y-3 overflow-hidden">
+      <div className="flex justify-end">
         <button
           onClick={() => setShowAdd(!showAdd)}
           className="text-xs font-semibold text-primary"
