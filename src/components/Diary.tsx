@@ -92,57 +92,33 @@ const Diary = () => {
     return name.includes(q) || struct.includes(q);
   });
 
-  const handleAdd = async () => {
-    if (entryType === "mindmap" && !text.trim()) {
-      setShowTemplates(true);
-      return;
-    }
-    if (!text.trim()) return;
-    if (entryType === "task") {
-      const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
-      lines.forEach(line => addDiaryEntry(line, "task"));
-    } else if (entryType === "mindmap") {
-      const entry = await addDiaryEntry(text.trim(), "note");
-      if (entry) setMindMapNote({ id: entry.id, text: entry.text });
-    } else {
-      addDiaryEntry(text.trim(), "note");
-    }
-    setText("");
-    setPage(0);
-  };
-
-  const handleUseTemplate = async (tpl: Template) => {
-    const title = language === "ru" ? tpl.name : (tpl.name_en || tpl.name);
-    const entry = await addDiaryEntry(title, "note");
-    if (!entry) {
-      toast.error(t("Не удалось создать заметку", "Failed to create note"));
-      return;
-    }
+  const buildMindMapNodes = async (
+    entryId: string,
+    rootTitle: string,
+    branchDefs: TemplateBranch[],
+  ) => {
     const { data: userData } = await supabase.auth.getUser();
     const uid = userData.user?.id;
-    if (!uid) return;
-    // Create root node
+    if (!uid) return false;
     const { data: rootData, error: rootErr } = await supabase
       .from("mind_map_nodes")
       .insert({
-        user_id: uid, note_id: entry.id, parent_id: null,
-        title, description: title,
+        user_id: uid, note_id: entryId, parent_id: null,
+        title: rootTitle, description: rootTitle,
         position_x: 0, position_y: 0, is_root: true, color: "green",
       })
       .select().single();
     if (rootErr || !rootData) {
       toast.error(rootErr?.message || "Error");
-      return;
+      return false;
     }
-    // Create branches around root (level 1) with distinct colors
     const palette = ["green", "blue", "purple", "orange", "pink", "cyan", "yellow"];
-    const branchDefs = normalizeBranches(tpl.structure);
     const branchInserts = branchDefs.map((b, i) => {
       const angle = (i / Math.max(1, branchDefs.length)) * Math.PI * 2 - Math.PI / 2;
       const radius = 280;
       return {
         user_id: uid,
-        note_id: entry.id,
+        note_id: entryId,
         parent_id: rootData.id,
         title: b.title,
         description: "",
@@ -157,7 +133,6 @@ const Diary = () => {
         .from("mind_map_nodes")
         .insert(branchInserts)
         .select();
-      // Create sub-children (level 2) around each branch
       if (branchRows) {
         const subInserts: any[] = [];
         branchRows.forEach((branchRow: any, i: number) => {
@@ -166,13 +141,13 @@ const Diary = () => {
           const parentAngle =
             (i / Math.max(1, branchDefs.length)) * Math.PI * 2 - Math.PI / 2;
           const subRadius = 170;
-          const spread = Math.PI / 2; // fan out 90° facing away from center
+          const spread = Math.PI / 2;
           children.forEach((childTitle, j) => {
-            const t = children.length === 1 ? 0 : j / (children.length - 1) - 0.5;
-            const angle = parentAngle + t * spread;
+            const tt = children.length === 1 ? 0 : j / (children.length - 1) - 0.5;
+            const angle = parentAngle + tt * spread;
             subInserts.push({
               user_id: uid,
-              note_id: entry.id,
+              note_id: entryId,
               parent_id: branchRow.id,
               title: childTitle,
               description: "",
@@ -188,6 +163,71 @@ const Diary = () => {
         }
       }
     }
+    return true;
+  };
+
+  const handleAdd = async () => {
+    if (entryType === "mindmap") {
+      if (!text.trim()) {
+        setShowTemplates(true);
+        return;
+      }
+      const idea = text.trim();
+      setGeneratingMap(true);
+      try {
+        const entry = await addDiaryEntry(idea, "note");
+        if (!entry) {
+          toast.error(t("Не удалось создать заметку", "Failed to create note"));
+          return;
+        }
+        const { data, error } = await supabase.functions.invoke("cube_ai", {
+          body: { user_id: (await supabase.auth.getUser()).data.user?.id, section: "diary", action: "mindmap", data: { note: idea } },
+        });
+        let parsed: { title?: string; branches?: TemplateBranch[] } | null = null;
+        if (!error && data?.text) {
+          const raw = String(data.text);
+          const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+          const jsonStr = fenced ? fenced[1] : raw;
+          const start = jsonStr.indexOf("{");
+          if (start !== -1) {
+            try { parsed = JSON.parse(jsonStr.slice(start)); } catch {}
+          }
+        }
+        const branches = Array.isArray(parsed?.branches) ? parsed!.branches! : [];
+        const rootTitle = parsed?.title?.trim() || idea;
+        if (branches.length === 0) {
+          toast.error(t("AI не смог построить карту, попробуй ещё раз", "AI couldn't build the map, try again"));
+        }
+        await buildMindMapNodes(entry.id, rootTitle, branches);
+        setText("");
+        setMindMapNote({ id: entry.id, text: entry.text });
+      } catch (e: any) {
+        toast.error(e?.message || "Error");
+      } finally {
+        setGeneratingMap(false);
+      }
+      return;
+    }
+    if (!text.trim()) return;
+    if (entryType === "task") {
+      const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
+      lines.forEach(line => addDiaryEntry(line, "task"));
+    } else {
+      addDiaryEntry(text.trim(), "note");
+    }
+    setText("");
+    setPage(0);
+  };
+
+  const handleUseTemplate = async (tpl: Template) => {
+    const title = language === "ru" ? tpl.name : (tpl.name_en || tpl.name);
+    const entry = await addDiaryEntry(title, "note");
+    if (!entry) {
+      toast.error(t("Не удалось создать заметку", "Failed to create note"));
+      return;
+    }
+    const ok = await buildMindMapNodes(entry.id, title, normalizeBranches(tpl.structure));
+    if (!ok) return;
     setShowTemplates(false);
     setText("");
     setMindMapNote({ id: entry.id, text: entry.text });
