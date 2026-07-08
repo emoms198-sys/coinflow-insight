@@ -261,60 +261,93 @@ const SharedDebts = () => {
                 <p className={`text-[11px] font-semibold ${st.color}`}>{st.text}</p>
               </div>
               <div className="text-right">
-                <p className="text-base font-extrabold text-expense">{d.amount.toLocaleString("ru-RU")} ₽</p>
+                <p className="text-base font-extrabold text-expense">{Number(d.amount).toLocaleString("ru-RU")} ₽</p>
+                {Number(d.paid_amount || 0) > 0 && (
+                  <p className="text-[10px] text-income">Оплачено: {Number(d.paid_amount).toLocaleString("ru-RU")} ₽</p>
+                )}
                 {d.deadline && (
-                  <p className="text-[10px] text-muted-foreground">
-                    до {new Date(d.deadline).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}
+                  <p className="text-[10px] text-muted-foreground flex items-center justify-end gap-1">
+                    <CalendarDays size={10} /> до {new Date(d.deadline).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Creditor actions */}
-            {isCreditor && d.status === "active" && !d.debtor_user_id && d.invite_token && (
-              <div className="space-y-1.5 pt-1">
-                <div className="flex gap-1.5">
-                  <button onClick={() => copyLink(d.invite_token!)}
-                    className="flex-1 py-2 rounded-xl bg-secondary text-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
-                    <Copy size={12} /> Скопировать
-                  </button>
-                  <button onClick={() => sendToTelegram(d.invite_token!, d.description, d.amount)}
-                    className="flex-1 py-2 rounded-xl bg-primary/10 text-primary text-[11px] font-semibold flex items-center justify-center gap-1">
-                    <Send size={12} /> В Telegram
-                  </button>
-                </div>
-                <button onClick={() => revokeInvite(d.id)}
-                  className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1">
-                  <Ban size={10} /> Отозвать ссылку
-                </button>
-              </div>
-            )}
+            {/* Progress + daily payment (like regular debts/goals) */}
+            {(() => {
+              const remaining = Math.max(0, Number(d.amount) - Number(d.paid_amount || 0));
+              const progress = Number(d.amount) > 0 ? (Number(d.paid_amount || 0) / Number(d.amount)) * 100 : 0;
+              const daysLeft = d.deadline
+                ? Math.max(1, Math.ceil((new Date(d.deadline).getTime() - Date.now()) / 86400000))
+                : null;
+              const dailyPayment = daysLeft && remaining > 0 ? Math.round(remaining / daysLeft) : 0;
+              const showDebtorPay = !isCreditor && d.status === "active" && remaining > 0;
+              return (
+                <>
+                  {Number(d.amount) > 0 && (
+                    <>
+                      <div className="flex justify-between text-[11px] text-muted-foreground">
+                        <span>Осталось: {remaining.toLocaleString("ru-RU")} ₽</span>
+                        <span>{progress.toFixed(0)}%</span>
+                      </div>
+                      <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+                        <div className="h-full bg-income rounded-full transition-all" style={{ width: `${progress}%` }} />
+                      </div>
+                      {d.deadline && dailyPayment > 0 && (
+                        <p className="text-[10px] text-muted-foreground text-right">
+                          Рекомендую: {dailyPayment.toLocaleString("ru-RU")} ₽/день
+                        </p>
+                      )}
+                    </>
+                  )}
 
-            {isCreditor && d.status === "pending_confirmation" && (
-              <div className="flex gap-1.5 pt-1">
-                <button onClick={() => confirmPayment(d.id)}
-                  className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1">
-                  <CheckCircle2 size={12} /> Подтвердить
-                </button>
-                <button onClick={() => rejectPayment(d.id)}
-                  className="flex-1 py-2 rounded-xl bg-expense/15 text-expense text-[11px] font-semibold flex items-center justify-center gap-1">
-                  <XCircle size={12} /> Отклонить
-                </button>
-              </div>
-            )}
+                  {showDebtorPay && (
+                    <div className="pt-1 space-y-1.5">
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => payShared(d, dailyPayment > 0 ? dailyPayment : Math.min(remaining, Math.round(remaining * 0.1)))}
+                          className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold"
+                        >
+                          Отложил {(dailyPayment > 0 ? dailyPayment : Math.min(remaining, Math.round(remaining * 0.1))).toLocaleString("ru-RU")} ₽
+                        </button>
+                        <button
+                          onClick={() => { setCustomPayId(customPayId === d.id ? null : d.id); setCustomPayAmount(""); }}
+                          className="px-3 py-2 rounded-xl bg-secondary text-muted-foreground text-[11px] font-semibold"
+                        >
+                          <Edit3 size={12} className="inline mr-1" /> Другая
+                        </button>
+                      </div>
+                      <AnimatePresence>
+                        {customPayId === d.id && (
+                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex gap-2">
+                            <input
+                              type="number" value={customPayAmount} onChange={(e) => setCustomPayAmount(e.target.value)} placeholder="Сумма"
+                              className="flex-1 bg-secondary text-foreground text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <button
+                              onClick={() => { const v = Number(customPayAmount); if (v > 0) { payShared(d, v); setCustomPayId(null); setCustomPayAmount(""); } }}
+                              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold"
+                            >OK</button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                      <button
+                        onClick={() => markPaid(d.id)}
+                        className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1"
+                      >
+                        <CheckCircle2 size={10} /> Отметить полностью погашенным
+                      </button>
+                    </div>
+                  )}
 
-            {/* Debtor actions */}
-            {!isCreditor && d.status === "active" && (
-              <button onClick={() => markPaid(d.id)}
-                className="w-full py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1">
-                <CheckCircle2 size={12} /> Отметить как погашенный
-              </button>
-            )}
-            {!isCreditor && d.status === "pending_confirmation" && (
-              <div className="text-[11px] text-warning text-center py-1 flex items-center justify-center gap-1">
-                <Clock size={12} /> Ждём подтверждения кредитора
-              </div>
-            )}
+                  {!isCreditor && d.status === "pending_confirmation" && (
+                    <div className="text-[11px] text-warning text-center py-1 flex items-center justify-center gap-1">
+                      <Clock size={12} /> Ждём подтверждения кредитора
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             {isCreditor && (
               <button onClick={() => deleteDebt(d.id)}
