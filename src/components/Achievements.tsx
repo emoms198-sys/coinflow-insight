@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import { Trophy, BookOpen, Target, CreditCard, Flame, ArrowLeft, Lock } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Achievement {
   id: string;
