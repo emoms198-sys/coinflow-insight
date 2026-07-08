@@ -1,0 +1,314 @@
+import { useEffect, useState, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface SharedDebt {
+  id: string;
+  creditor_user_id: string;
+  debtor_user_id: string | null;
+  amount: number;
+  description: string;
+  deadline: string | null;
+  status: "active" | "pending_confirmation" | "completed" | "revoked";
+  invite_token: string | null;
+  invite_expires_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+}
+
+const APP_URL = "https://coinflow-insight.lovable.app";
+
+const SharedDebts = () => {
+  const [uid, setUid] = useState<string | null>(null);
+  const [debts, setDebts] = useState<SharedDebt[]>([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const [showArchive, setShowArchive] = useState(false);
+  const [desc, setDesc] = useState("");
+  const [amount, setAmount] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [sendLink, setSendLink] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [names, setNames] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    const { data: sess } = await supabase.auth.getUser();
+    const userId = sess.user?.id;
+    if (!userId) return;
+    setUid(userId);
+    const { data } = await supabase
+      .from("shared_debts")
+      .select("*")
+      .or(`creditor_user_id.eq.${userId},debtor_user_id.eq.${userId}`)
+      .order("created_at", { ascending: false });
+    if (data) setDebts(data as SharedDebt[]);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  // Realtime updates
+  useEffect(() => {
+    if (!uid) return;
+    const ch = supabase
+      .channel("shared_debts_" + uid)
+      .on("postgres_changes", { event: "*", schema: "public", table: "shared_debts" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [uid, load]);
+
+  const handleAdd = async () => {
+    if (!desc.trim() || !amount || Number(amount) <= 0 || !uid) return;
+    setSaving(true);
+    const payload: any = {
+      creditor_user_id: uid,
+      amount: Number(amount),
+      description: desc.trim(),
+      deadline: deadline || null,
+      status: "active",
+    };
+    if (!sendLink) payload.invite_token = null;
+    const { error } = await supabase.from("shared_debts").insert(payload);
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(sendLink ? "Долг создан! Отправьте ссылку должнику." : "Долг создан.");
+    setDesc(""); setAmount(""); setDeadline(""); setShowAdd(false);
+    load();
+  };
+
+  const inviteUrl = (token: string) => `${APP_URL}/debt-invite/${token}`;
+
+  const copyLink = (token: string) => {
+    navigator.clipboard.writeText(inviteUrl(token));
+    toast.success("Ссылка скопирована!");
+  };
+
+  const sendToTelegram = (token: string, desc: string, amount: number) => {
+    const text = `Привет! Отправляю тебе долг через приложение Cube:\n\n${desc}\nСумма: ${amount} ₽\n\nОткрой ссылку, чтобы принять: ${inviteUrl(token)}`;
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(inviteUrl(token))}&text=${encodeURIComponent(text)}`, "_blank");
+  };
+
+  const revokeInvite = async (id: string) => {
+    if (!confirm("Отозвать ссылку? Должник больше не сможет её открыть.")) return;
+    await supabase.from("shared_debts").update({ status: "revoked", invite_token: null }).eq("id", id);
+    toast.success("Ссылка отозвана");
+    load();
+  };
+
+  const deleteDebt = async (id: string) => {
+    if (!confirm("Удалить долг?")) return;
+    await supabase.from("shared_debts").delete().eq("id", id);
+    load();
+  };
+
+  const markPaid = async (id: string) => {
+    if (!confirm("Отметить долг как погашенный? Кредитор должен подтвердить.")) return;
+    const { error } = await supabase.from("shared_debts").update({ status: "pending_confirmation" }).eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    await supabase.functions.invoke("shared-debt-notify", { body: { debtId: id, event: "marked_paid" } });
+    toast.success("Отправлено кредитору на подтверждение");
+    load();
+  };
+
+  const confirmPayment = async (id: string) => {
+    const { error } = await supabase.from("shared_debts").update({
+      status: "completed", closed_at: new Date().toISOString(),
+    }).eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    await supabase.functions.invoke("shared-debt-notify", { body: { debtId: id, event: "confirmed" } });
+    toast.success("🎉 Долг закрыт!");
+    load();
+  };
+
+  const rejectPayment = async (id: string) => {
+    const { error } = await supabase.from("shared_debts").update({ status: "active" }).eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    await supabase.functions.invoke("shared-debt-notify", { body: { debtId: id, event: "rejected" } });
+    toast.success("Долг возвращён в активные");
+    load();
+  };
+
+  const statusLabel = (d: SharedDebt) => {
+    if (d.status === "completed") return { text: "Закрыт", color: "text-income" };
+    if (d.status === "revoked") return { text: "Отозван", color: "text-muted-foreground" };
+    if (d.status === "pending_confirmation") return { text: "Ожидает подтверждения", color: "text-warning" };
+    if (!d.debtor_user_id) return { text: "Ожидает регистрации должника", color: "text-warning" };
+    return { text: "Активен", color: "text-primary" };
+  };
+
+  const active = debts.filter(d => d.status === "active" || d.status === "pending_confirmation");
+  const archived = debts.filter(d => d.status === "completed" || d.status === "revoked");
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Users size={16} className="text-primary" />
+          <h3 className="text-sm font-bold text-foreground">Социальные долги</h3>
+        </div>
+        <button
+          onClick={() => setShowAdd(!showAdd)}
+          className="text-xs font-semibold text-primary"
+        >
+          {showAdd ? "Отмена" : "+ Добавить"}
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {showAdd && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+            className="card-glass p-4 space-y-2.5"
+          >
+            <input
+              value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Описание (за что долг)"
+              className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary"
+            />
+            <input
+              type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Сумма ₽"
+              className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary"
+            />
+            <div>
+              <label className="text-[10px] text-muted-foreground mb-1 block">Срок (необязательно)</label>
+              <input
+                type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)}
+                className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <label className="flex items-center gap-2 p-2 bg-secondary rounded-xl cursor-pointer">
+              <input
+                type="checkbox" checked={sendLink} onChange={(e) => setSendLink(e.target.checked)}
+                className="w-4 h-4 accent-primary"
+              />
+              <span className="text-xs text-foreground">Отправить должнику ссылку-приглашение</span>
+            </label>
+            <button
+              onClick={handleAdd} disabled={saving}
+              className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50"
+            >
+              {saving ? "..." : "Создать долг"}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {active.map((d) => {
+        const isCreditor = d.creditor_user_id === uid;
+        const st = statusLabel(d);
+        return (
+          <motion.div key={d.id} layout className="card-glass p-3 space-y-2 border border-primary/20">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold uppercase">
+                    {isCreditor ? "Мне должны" : "Я должен"}
+                  </span>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">Совместный</span>
+                </div>
+                <p className="text-sm font-semibold text-foreground truncate">{d.description}</p>
+                <p className={`text-[11px] font-semibold ${st.color}`}>{st.text}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-base font-extrabold text-expense">{d.amount.toLocaleString("ru-RU")} ₽</p>
+                {d.deadline && (
+                  <p className="text-[10px] text-muted-foreground">
+                    до {new Date(d.deadline).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Creditor actions */}
+            {isCreditor && d.status === "active" && !d.debtor_user_id && d.invite_token && (
+              <div className="space-y-1.5 pt-1">
+                <div className="flex gap-1.5">
+                  <button onClick={() => copyLink(d.invite_token!)}
+                    className="flex-1 py-2 rounded-xl bg-secondary text-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <Copy size={12} /> Скопировать
+                  </button>
+                  <button onClick={() => sendToTelegram(d.invite_token!, d.description, d.amount)}
+                    className="flex-1 py-2 rounded-xl bg-primary/10 text-primary text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <Send size={12} /> В Telegram
+                  </button>
+                </div>
+                <button onClick={() => revokeInvite(d.id)}
+                  className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1">
+                  <Ban size={10} /> Отозвать ссылку
+                </button>
+              </div>
+            )}
+
+            {isCreditor && d.status === "pending_confirmation" && (
+              <div className="flex gap-1.5 pt-1">
+                <button onClick={() => confirmPayment(d.id)}
+                  className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1">
+                  <CheckCircle2 size={12} /> Подтвердить
+                </button>
+                <button onClick={() => rejectPayment(d.id)}
+                  className="flex-1 py-2 rounded-xl bg-expense/15 text-expense text-[11px] font-semibold flex items-center justify-center gap-1">
+                  <XCircle size={12} /> Отклонить
+                </button>
+              </div>
+            )}
+
+            {/* Debtor actions */}
+            {!isCreditor && d.status === "active" && (
+              <button onClick={() => markPaid(d.id)}
+                className="w-full py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1">
+                <CheckCircle2 size={12} /> Отметить как погашенный
+              </button>
+            )}
+            {!isCreditor && d.status === "pending_confirmation" && (
+              <div className="text-[11px] text-warning text-center py-1 flex items-center justify-center gap-1">
+                <Clock size={12} /> Ждём подтверждения кредитора
+              </div>
+            )}
+
+            {isCreditor && (
+              <button onClick={() => deleteDebt(d.id)}
+                className="text-[10px] text-muted-foreground hover:text-expense flex items-center gap-1 mt-1">
+                <Trash2 size={10} /> Удалить
+              </button>
+            )}
+          </motion.div>
+        );
+      })}
+
+      {archived.length > 0 && (
+        <>
+          <button
+            onClick={() => setShowArchive(!showArchive)}
+            className="w-full card-glass p-2.5 flex items-center justify-between text-xs font-semibold text-muted-foreground"
+          >
+            <span className="flex items-center gap-2">
+              <Archive size={14} /> Архив ({archived.length})
+            </span>
+            <span>{showArchive ? "▲" : "▼"}</span>
+          </button>
+          <AnimatePresence>
+            {showArchive && archived.map((d) => (
+              <motion.div
+                key={d.id}
+                initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                className="card-glass p-3 border border-border opacity-70"
+              >
+                <div className="flex justify-between items-start">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-foreground truncate">{d.description}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {d.status === "completed" ? "Закрыт" : "Отозван"}
+                      {d.closed_at && ` · ${new Date(d.closed_at).toLocaleDateString("ru-RU")}`}
+                    </p>
+                  </div>
+                  <p className="text-sm font-bold text-foreground">{d.amount.toLocaleString("ru-RU")} ₽</p>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default SharedDebts;
