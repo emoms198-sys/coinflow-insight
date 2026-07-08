@@ -1,0 +1,1 @@
+ALTER TABLE public.shared_debts ADD COLUMN IF NOT EXISTS paid_amount NUMERIC NOT NULL DEFAULT 0;

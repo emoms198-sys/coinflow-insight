@@ -430,6 +430,7 @@ export type Database = {
           id: string
           invite_expires_at: string | null
           invite_token: string | null
+          paid_amount: number
           status: string
           updated_at: string
         }
@@ -446,6 +447,7 @@ export type Database = {
           id?: string
           invite_expires_at?: string | null
           invite_token?: string | null
+          paid_amount?: number
           status?: string
           updated_at?: string
         }
@@ -462,6 +464,7 @@ export type Database = {
           id?: string
           invite_expires_at?: string | null
           invite_token?: string | null
+          paid_amount?: number
           status?: string
           updated_at?: string
         }
