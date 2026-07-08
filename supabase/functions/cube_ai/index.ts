@@ -5,6 +5,21 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { buildUserContext, contextToPromptBlock, callClaude, makeAdminClient } from "../_shared/cube_context.ts";
 
+function safeJson(t: string): any {
+  if (!t) return null;
+  const fenced = t.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const raw = (fenced ? fenced[1] : t).trim();
+  const s = Math.min(...[raw.indexOf("{"), raw.indexOf("[")].filter((n) => n !== -1).concat([Infinity]));
+  if (!Number.isFinite(s)) return null;
+  const cand = raw.slice(s);
+  try { return JSON.parse(cand); } catch {}
+  for (let i = cand.length; i > 0; i--) {
+    const c = cand[i - 1];
+    if (c === "}" || c === "]") { try { return JSON.parse(cand.slice(0, i)); } catch {} }
+  }
+  return null;
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
