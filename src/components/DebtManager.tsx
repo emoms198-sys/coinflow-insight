@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins, Edit3, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
+import SharedDebts from "./SharedDebts";
 
 const DebtManager = () => {
   const { debts, totalDebt, addDebt, removeDebt, payDebt, updateDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, fmt, allocation } = useFinance();
