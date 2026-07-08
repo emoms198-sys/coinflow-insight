@@ -24,6 +24,33 @@ const Achievements = ({ onClose }: AchievementsProps) => {
   const paidDebts = debts.filter(d => d.paidAmount >= d.totalAmount);
   const completedGoals = goals.filter(g => g.savedAmount >= g.targetAmount);
 
+  const [engStats, setEngStats] = useState<{ streak: number; done: number; level: string | null; words: number }>({
+    streak: 0, done: 0, level: null, words: 0,
+  });
+  useEffect(() => {
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      const uid = u.user?.id;
+      if (!uid) return;
+      const { data } = await supabase
+        .from("english_daily_lessons")
+        .select("day_number,level,words,completed,completed_at")
+        .eq("user_id", uid)
+        .order("day_number");
+      if (!data?.length) return;
+      const doneRows = data.filter((l: any) => l.completed && l.completed_at);
+      const done = doneRows.length;
+      const wordsTotal = doneRows.reduce((s: number, l: any) => s + (Array.isArray(l.words) ? l.words.length : 0), 0);
+      // Streak: consecutive days ending today
+      const dates = new Set(doneRows.map((l: any) => l.completed_at.slice(0, 10)));
+      let streak = 0;
+      const d = new Date();
+      while (dates.has(d.toISOString().slice(0, 10))) { streak++; d.setDate(d.getDate() - 1); }
+      setEngStats({ streak, done, level: data[0]?.level ?? null, words: wordsTotal });
+    })();
+  }, []);
+
+
   // Count words per level learned
   const wordsPerLevel = [100, 100, 100, 100, 100, 100];
   const levelExamKeys = Array.from({ length: 6 }, (_, i) => {
