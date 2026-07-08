@@ -56,15 +56,15 @@ serve(async (req) => {
       });
     }
 
-    // Generate or reuse a link code
-    const code = randomCode(10);
+    // Ensure a user_settings row exists so the webhook can update it.
     await supabase.from("user_settings").upsert({
       user_id: userId,
-      telegram_link_code: code,
+      telegram_link_code: null,
     }, { onConflict: "user_id" });
 
-    const url = `https://t.me/${BOT_USERNAME}?start=${code}`;
-    return new Response(JSON.stringify({ url, code, bot: BOT_USERNAME }), {
+    // Deep-link the Telegram bot with the Supabase user id directly.
+    const url = `https://t.me/${BOT_USERNAME}?start=${userId}`;
+    return new Response(JSON.stringify({ url, bot: BOT_USERNAME }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
