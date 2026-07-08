@@ -114,6 +114,25 @@ const SharedDebts = () => {
     load();
   };
 
+  const payShared = async (d: SharedDebt, amount: number) => {
+    if (amount <= 0) return;
+    const remaining = Math.max(0, Number(d.amount) - Number(d.paid_amount || 0));
+    const pay = Math.min(remaining, amount);
+    const newPaid = Number(d.paid_amount || 0) + pay;
+    const willFullyPay = newPaid >= Number(d.amount);
+    const updates: any = { paid_amount: newPaid };
+    if (willFullyPay) updates.status = "pending_confirmation";
+    const { error } = await supabase.from("shared_debts").update(updates).eq("id", d.id);
+    if (error) { toast.error(error.message); return; }
+    if (willFullyPay) {
+      await supabase.functions.invoke("shared-debt-notify", { body: { debtId: d.id, event: "marked_paid" } });
+      toast.success("🎉 Долг полностью погашен! Ждём подтверждения кредитора");
+    } else {
+      toast.success(`Отлично! Отложено ${pay.toLocaleString("ru-RU")} ₽`);
+    }
+    load();
+  };
+
   const confirmPayment = async (id: string) => {
     const { error } = await supabase.from("shared_debts").update({
       status: "completed", closed_at: new Date().toISOString(),
