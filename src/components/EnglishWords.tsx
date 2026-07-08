@@ -4520,6 +4520,8 @@ const EnglishWords = () => {
 
       <EnglishLevelTestModal open={showLevelTest} onClose={() => setShowLevelTest(false)} />
 
+      <EnglishDailyPlan />
+
 
 
 
