@@ -305,6 +305,13 @@ const Settings = ({ onClose }: SettingsProps) => {
             {telegramLoading ? t("Загрузка...", "Loading...") : t("Подключить Telegram", "Connect Telegram")}
           </button>
         )}
+        <button
+          onClick={handleCheckConnection}
+          className="w-full py-2 rounded-xl text-xs font-semibold bg-secondary text-primary hover:bg-secondary/70 transition-colors flex items-center justify-center gap-2"
+        >
+          <RefreshCw size={12} />
+          {t("Проверить подключение", "Check connection")}
+        </button>
       </div>
 
       {/* Export All Data */}
