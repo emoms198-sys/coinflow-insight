@@ -24,14 +24,28 @@ const BASE_SYSTEM =
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const { user_id, message } = await req.json();
-    if (!user_id || !message) {
-      return new Response(JSON.stringify({ error: "Missing user_id or message" }), {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const supabase = makeAdminClient();
+    const token = authHeader.replace("Bearer ", "");
+    const { data: authData, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !authData?.user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const user_id = authData.user.id;
+
+    const { message } = await req.json();
+    if (!message) {
+      return new Response(JSON.stringify({ error: "Missing message" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    const supabase = makeAdminClient();
 
     const [ctx, historyR] = await Promise.all([
       buildUserContext(supabase, user_id),
