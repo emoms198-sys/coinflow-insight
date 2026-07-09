@@ -244,6 +244,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       category: (r.category || "other") as TransactionCategory,
       date: r.created_at.split("T")[0],
       time: r.created_at.split("T")[1]?.substring(0, 5),
+      currency: (r.currency || "$") as Currency,
     })));
 
     if (debtRes.data) setDebts(debtRes.data.map((r: any) => ({
@@ -345,7 +346,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       amount: tx.amount,
       description: tx.title,
       created_at: dateTime,
-    }).select().single();
+      currency: tx.currency,
+    } as any).select().single();
     if (data && !error) {
       setTransactions((prev) => [{
         id: data.id,
@@ -355,6 +357,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         category: (data.category || "other") as TransactionCategory,
         date: data.created_at.split("T")[0],
         time: data.created_at.split("T")[1]?.substring(0, 5),
+        currency: ((data as any).currency || tx.currency) as Currency,
       }, ...prev]);
     }
   };
