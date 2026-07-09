@@ -21,6 +21,7 @@ export interface Transaction {
   category: TransactionCategory;
   date: string;
   time?: string;
+  currency: Currency;
 }
 
 export interface Debt {
@@ -133,6 +134,7 @@ interface FinanceContextType {
   expensesByCategory: { name: string; value: number; fill: string }[];
   monthlyBalanceData: { month: string; balance: number; income: number; expenses: number }[];
   healthScore: number;
+  totalsByCurrency: { currency: Currency; income: number; expenses: number; savings: number }[];
   insights: string[];
   debts: Debt[];
   totalDebt: number;
@@ -243,6 +245,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       category: (r.category || "other") as TransactionCategory,
       date: r.created_at.split("T")[0],
       time: r.created_at.split("T")[1]?.substring(0, 5),
+      currency: (r.currency || "$") as Currency,
     })));
 
     if (debtRes.data) setDebts(debtRes.data.map((r: any) => ({
@@ -344,7 +347,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       amount: tx.amount,
       description: tx.title,
       created_at: dateTime,
-    }).select().single();
+      currency: tx.currency,
+    } as any).select().single();
     if (data && !error) {
       setTransactions((prev) => [{
         id: data.id,
@@ -354,6 +358,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         category: (data.category || "other") as TransactionCategory,
         date: data.created_at.split("T")[0],
         time: data.created_at.split("T")[1]?.substring(0, 5),
+        currency: ((data as any).currency || tx.currency) as Currency,
       }, ...prev]);
     }
   };
@@ -626,6 +631,25 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const savings = monthlyIncome - monthlyExpenses;
   const savingsPercentage = monthlyIncome > 0 ? (savings / monthlyIncome) * 100 : 0;
 
+  const totalsByCurrency = useMemo(() => {
+    const map: Record<string, { income: number; expenses: number }> = {};
+    monthlyTxs.forEach((tx) => {
+      const c = (tx.currency || "$") as Currency;
+      if (!map[c]) map[c] = { income: 0, expenses: 0 };
+      if (tx.type === "income") map[c].income += tx.amount;
+      else map[c].expenses += tx.amount;
+    });
+    const currencyOrder: Currency[] = ["$", "€", "₽", "£", "¥", "SM"];
+    return (Object.keys(map) as Currency[])
+      .sort((a, b) => currencyOrder.indexOf(a) - currencyOrder.indexOf(b))
+      .map((c) => ({
+        currency: c,
+        income: map[c].income,
+        expenses: map[c].expenses,
+        savings: map[c].income - map[c].expenses,
+      }));
+  }, [monthlyTxs]);
+
   const dayOfMonth = isCurrentMonth ? now.getDate() : new Date(selectedYear, selectedMonth + 1, 0).getDate();
   const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
   const dailyAverage = dayOfMonth > 0 ? monthlyExpenses / dayOfMonth : 0;
@@ -737,6 +761,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       monthlyIncome, monthlyExpenses, savings, savingsPercentage,
       dailyAverage, remainingBudget, projectedSavings3m, expensesByCategory, monthlyBalanceData,
       healthScore, insights,
+      totalsByCurrency,
       debts, totalDebt, addDebt, removeDebt, payDebt, updateDebt,
       goals, totalGoalTarget, addGoal, removeGoal, addToGoal,
       recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense,

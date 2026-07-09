@@ -23,7 +23,7 @@ const AddOperationDialog = () => {
 
   const handleAdd = () => {
     if (!title.trim() || !amount || isNaN(Number(amount)) || Number(amount) <= 0) return;
-    addTransaction({ title: title.trim(), amount: Number(amount), type, category, date, time });
+    addTransaction({ title: title.trim(), amount: Number(amount), type, category, date, time, currency });
     setTitle(""); setAmount(""); setDate(new Date().toISOString().split("T")[0]); setOpen(false);
   };
 
