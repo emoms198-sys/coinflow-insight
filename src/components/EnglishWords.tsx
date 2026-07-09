@@ -4261,36 +4261,20 @@ const EnglishWords = () => {
   } | null>(null);
 
   const speakWord = useCallback(async (word: string) => {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const fileName = `${word.toLowerCase().replace(/[^a-z0-9]/g, "_")}.mp3`;
-    const storageUrl = `${supabaseUrl}/storage/v1/object/public/audio/${fileName}`;
-
-    // Try playing from Storage cache first
     try {
-      const audio = new Audio(storageUrl);
-      await audio.play();
-      return;
-    } catch {
-      // Not cached yet, call edge function to generate & cache
-    }
-
-    try {
-      const res = await fetch(`${supabaseUrl}/functions/v1/tts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ word }),
+      const { data, error } = await supabase.functions.invoke("tts", {
+        body: { word },
       });
-      const data = await res.json();
-      if (data?.url) {
+      if (!error && data?.url) {
         const audio = new Audio(data.url);
-        audio.play().catch(() => {});
+        await audio.play().catch(() => {});
         return;
       }
     } catch {
-      // Edge function failed, use direct TTS fallback
+      // fall through
     }
 
-    // Final fallback: Web Speech API or Google TTS direct
+    // Fallback: Web Speech API or Google TTS direct
     try {
       const utterance = new SpeechSynthesisUtterance(word);
       utterance.lang = "en-US";
