@@ -20,6 +20,7 @@ const Dashboard = () => {
     expensesByCategory, monthlyBalanceData, healthScore,
     transactions, debts, categoryLabels,
     selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
+    totalsByCurrency,
   } = useFinance();
   const [showSettings, setShowSettings] = useState(false);
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
@@ -128,6 +129,36 @@ const Dashboard = () => {
           <StatCard label={t("Накопления", "Savings")} value={`${currency}${fmt(savings)}`} change={savingsPercentage} />
         </div>
       </div>
+
+      {/* Per-currency breakdown */}
+      {totalsByCurrency.length > 1 && (
+        <div className="card-glass p-4 space-y-3">
+          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">
+            {t("По валютам", "By Currency")}
+          </p>
+          <div className="space-y-2">
+            {totalsByCurrency.map((row) => (
+              <div key={row.currency} className="flex items-center gap-2 text-xs">
+                <span className="w-9 shrink-0 font-bold text-foreground">{row.currency}</span>
+                <div className="flex-1 grid grid-cols-3 gap-2">
+                  <div>
+                    <p className="text-[9px] text-muted-foreground uppercase">{t("Доход", "Income")}</p>
+                    <p className="font-semibold text-income truncate">{row.currency}{fmt(row.income)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-muted-foreground uppercase">{t("Расход", "Expense")}</p>
+                    <p className="font-semibold text-expense truncate">{row.currency}{fmt(row.expenses)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-muted-foreground uppercase">{t("Накоп.", "Savings")}</p>
+                    <p className={`font-semibold truncate ${row.savings >= 0 ? "text-income" : "text-expense"}`}>{row.currency}{fmt(row.savings)}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
 
       {/* Add Operation */}
