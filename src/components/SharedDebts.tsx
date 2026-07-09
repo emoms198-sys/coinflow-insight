@@ -19,7 +19,7 @@ interface SharedDebt {
   created_at: string;
 }
 
-const APP_URL = "https://coinflow-insight.lovable.app";
+const APP_URL = "https://cubetracer.com";
 
 const SharedDebts = () => {
   const [uid, setUid] = useState<string | null>(null);

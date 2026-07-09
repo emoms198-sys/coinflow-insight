@@ -6,7 +6,7 @@ const corsHeaders = {
 };
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
-const APP_URL = "https://coinflow-insight.lovable.app";
+const APP_URL = "https://cubetracer.com";
 
 async function sendTelegram(chatId: number, text: string) {
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
