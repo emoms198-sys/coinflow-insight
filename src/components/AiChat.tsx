@@ -77,7 +77,7 @@ const AiChat = () => {
 
     try {
       const { data, error } = await supabase.functions.invoke("ai_chat", {
-        body: { user_id: userId, message: text },
+        body: { message: text },
       });
 
       if (error) throw error;
