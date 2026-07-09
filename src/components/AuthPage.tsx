@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Coins, ArrowLeft } from "lucide-react";
+import { Box, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -12,6 +12,7 @@ const AuthPage = () => {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const switchMode = (m: Mode) => {
     setMode(m);
