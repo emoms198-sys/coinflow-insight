@@ -7,6 +7,7 @@ import { useFinance } from "@/contexts/FinanceContext";
 import { useMemo, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { downloadCsv } from "@/lib/csvExport";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Word {
   en: string;
