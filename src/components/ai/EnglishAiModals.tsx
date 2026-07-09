@@ -76,6 +76,12 @@ export const EnglishLevelTestModal = ({ open, onClose }: { open: boolean; onClos
 
   return (
     <AiModal open={open} onClose={onClose} title="Тест уровня английского" loading={loading} error={error}>
+      <div className="flex flex-col items-center gap-1 pb-2">
+        <div className="w-16 h-16 rounded-3xl bg-primary/15 flex items-center justify-center text-4xl shadow-inner">
+          🦉
+        </div>
+        <span className="text-[10px] font-bold text-green-500">Cube English AI</span>
+      </div>
       {evaluating && (
         <div className="flex flex-col items-center gap-2 py-6 text-muted-foreground">
           <Loader2 size={22} className="animate-spin text-primary" />
@@ -184,6 +190,12 @@ export const WordAskAiModal = ({
 
   return (
     <AiModal open={open} onClose={onClose} title={`Слово: ${word}`} loading={loading} error={error}>
+      <div className="flex flex-col items-center gap-1 pb-2">
+        <div className="w-14 h-14 rounded-2xl bg-primary/15 flex items-center justify-center text-3xl shadow-inner">
+          🦉
+        </div>
+        <span className="text-[10px] font-bold text-green-500">Cube English AI</span>
+      </div>
       <p className="text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed">{text}</p>
     </AiModal>
   );

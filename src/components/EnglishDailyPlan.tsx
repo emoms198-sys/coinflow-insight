@@ -99,17 +99,27 @@ const EnglishDailyPlan = () => {
     <div className="space-y-4">
       {/* Header */}
       <div className="card-glass p-4">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Мой план обучения</p>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold">
-            {lessons[0]?.level}
-          </span>
-        </div>
-        <div className="flex items-baseline gap-2">
-          <p className="text-2xl font-extrabold text-foreground">
-            {today ? `День ${today.day_number}` : "Завершено 🎉"}
-          </p>
-          <p className="text-xs text-muted-foreground">из {lessons.length}</p>
+        <div className="flex items-center gap-3 mb-3">
+          <div className="flex flex-col items-center gap-0.5">
+            <div className="w-12 h-12 rounded-2xl bg-primary/15 flex items-center justify-center text-2xl shadow-inner">
+              🦉
+            </div>
+            <span className="text-[9px] font-bold text-green-500 leading-none">Cube English AI</span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Мой план обучения</p>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold">
+                {lessons[0]?.level}
+              </span>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <p className="text-2xl font-extrabold text-foreground">
+                {today ? `День ${today.day_number}` : "Завершено 🎉"}
+              </p>
+              <p className="text-xs text-muted-foreground">из {lessons.length}</p>
+            </div>
+          </div>
         </div>
         <div className="mt-2 w-full h-1.5 bg-secondary rounded-full overflow-hidden">
           <div

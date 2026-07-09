@@ -4492,8 +4492,11 @@ const EnglishWords = () => {
         className="w-full p-4 rounded-2xl bg-gradient-to-br from-primary/15 to-primary/5 border border-primary/20 flex items-center justify-between text-left hover:from-primary/20 transition-colors"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-primary/20 text-primary">
-            <Sparkles size={18} />
+          <div className="flex flex-col items-center gap-0.5">
+            <div className="w-11 h-11 rounded-2xl bg-primary/20 flex items-center justify-center text-2xl shadow-inner">
+              🦉
+            </div>
+            <span className="text-[8px] font-bold text-green-500 leading-none">Cube English AI</span>
           </div>
           <div>
             <p className="text-sm font-bold text-foreground">{t("AI тест уровня", "AI Level Test")}</p>
