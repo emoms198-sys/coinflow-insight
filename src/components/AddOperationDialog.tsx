@@ -4,7 +4,8 @@ import { Plus, X } from "lucide-react";
 import { useFinance, TransactionCategory, CATEGORY_EMOJIS } from "@/contexts/FinanceContext";
 
 const AddOperationDialog = () => {
-  const { addTransaction, categoryLabels, currency, t } = useFinance();
+  const { addTransaction, categoryLabels, currency, setCurrency, t } = useFinance();
+  const currencies: Array<"$" | "₽" | "€" | "£" | "¥" | "SM"> = ["$", "₽", "€", "£", "¥", "SM"];
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<"income" | "expense">("expense");
   const [title, setTitle] = useState("");
@@ -75,8 +76,25 @@ const AddOperationDialog = () => {
 
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("Название", "Title")}
                 className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
-              <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t("Сумма", "Amount")} type="number"
-                className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+
+              <div className="flex gap-2 items-stretch">
+                <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={t("Сумма", "Amount")} type="number"
+                  className="flex-1 bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary" />
+                <div className="relative">
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value as typeof currency)}
+                    className="h-full bg-secondary text-foreground text-sm font-semibold rounded-xl px-3 pr-7 outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                    aria-label={t("Валюта", "Currency")}
+                  >
+                    {currencies.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-[10px]">▼</span>
+                </div>
+              </div>
+
 
               <div className="flex gap-2">
                 <div className="flex-1">
