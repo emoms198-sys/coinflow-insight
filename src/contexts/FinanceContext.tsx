@@ -21,6 +21,7 @@ export interface Transaction {
   category: TransactionCategory;
   date: string;
   time?: string;
+  currency: Currency;
 }
 
 export interface Debt {
