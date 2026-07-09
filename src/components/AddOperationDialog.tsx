@@ -4,7 +4,8 @@ import { Plus, X } from "lucide-react";
 import { useFinance, TransactionCategory, CATEGORY_EMOJIS } from "@/contexts/FinanceContext";
 
 const AddOperationDialog = () => {
-  const { addTransaction, categoryLabels, currency, t } = useFinance();
+  const { addTransaction, categoryLabels, currency, setCurrency, t } = useFinance();
+  const currencies: Array<"$" | "₽" | "€" | "£" | "¥" | "SM"> = ["$", "₽", "€", "£", "¥", "SM"];
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<"income" | "expense">("expense");
   const [title, setTitle] = useState("");
