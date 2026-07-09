@@ -66,7 +66,7 @@ export const AiModal = ({
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-lg">🤖</span>
+              <span className="text-lg">🦉</span>
               <h3 className="text-base font-bold text-foreground">{title}</h3>
             </div>
             <button onClick={onClose} className="p-1 text-muted-foreground hover:text-foreground">
