@@ -57,7 +57,6 @@ const ResetPassword = () => {
         className="w-full max-w-sm space-y-6 text-center">
         <div className="space-y-3">
           <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto">
-          <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto">
             <Box size={32} className="text-primary" />
           </div>
           <h1 className="text-2xl font-bold text-foreground">Новый пароль</h1>
