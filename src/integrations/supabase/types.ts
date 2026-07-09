@@ -537,6 +537,7 @@ export type Database = {
           amount: number
           category: string
           created_at: string
+          currency: string
           description: string | null
           id: string
           type: string
@@ -546,6 +547,7 @@ export type Database = {
           amount?: number
           category?: string
           created_at?: string
+          currency?: string
           description?: string | null
           id?: string
           type: string
@@ -555,6 +557,7 @@ export type Database = {
           amount?: number
           category?: string
           created_at?: string
+          currency?: string
           description?: string | null
           id?: string
           type?: string
