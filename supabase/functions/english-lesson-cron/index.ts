@@ -39,7 +39,12 @@ function nowInTz(tz: string) {
 
 serve(async (req) => {
   const cronSecret = Deno.env.get("CRON_SECRET");
-  if (!cronSecret || req.headers.get("x-cron-secret") !== cronSecret) {
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
+  const hdrSecret = req.headers.get("x-cron-secret");
+  const authorized =
+    (cronSecret && hdrSecret === cronSecret) || bearer === serviceKey;
+  if (!authorized) {
     return new Response("Unauthorized", { status: 401 });
   }
   const supabase = createClient(
