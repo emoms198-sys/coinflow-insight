@@ -188,9 +188,9 @@ const AiChat = () => {
                   </div>
                 )}
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words [overflow-wrap:anywhere] ${
+                  className={`max-w-[85%] w-fit rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap box-border [word-break:break-word] ${
                     msg.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-br-md whitespace-pre-wrap"
+                      ? "bg-primary text-primary-foreground rounded-br-md"
                       : "bg-muted text-foreground rounded-bl-md"
                   }`}
                 >
