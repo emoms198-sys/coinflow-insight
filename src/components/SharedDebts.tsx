@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Users, Link as LinkIcon, Copy, Send, Share, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, CalendarDays, Wallet, History } from "lucide-react";
+import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, CalendarDays, Wallet, History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -115,22 +115,8 @@ const SharedDebts = () => {
     toast.success("Ссылка скопирована!");
   };
 
-  const shareMessage = (token: string, amount: number) => {
-    return `👋 Привет!\n\nТы должен мне ${Number(amount).toLocaleString("ru-RU")} ₽\n\nПодтверди долг в приложении Cube:\n${inviteUrl(token)}`;
-  };
-
-  const shareOrCopy = (token: string, amount: number) => {
-    const text = shareMessage(token, amount);
-    if (typeof navigator !== "undefined" && navigator.share) {
-      navigator.share({ title: "Cube — долг", text, url: inviteUrl(token) }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(inviteUrl(token));
-      toast.success("Ссылка скопирована!");
-    }
-  };
-
-  const sendToTelegram = (token: string, amount: number) => {
-    const text = shareMessage(token, amount);
+  const sendToTelegram = (token: string, desc: string, amount: number) => {
+    const text = `Привет! Отправляю тебе долг через приложение Cube:\n\n${desc}\nСумма: ${amount} ₽\n\nОткрой ссылку, чтобы принять: ${inviteUrl(token)}`;
     window.open(`https://t.me/share/url?url=${encodeURIComponent(inviteUrl(token))}&text=${encodeURIComponent(text)}`, "_blank");
   };
 
@@ -515,17 +501,16 @@ const SharedDebts = () => {
             {/* Creditor: invite share */}
             {isCreditor && d.status === "active" && !d.debtor_user_id && d.invite_token && (
               <div className="space-y-1.5 pt-1">
-                {typeof navigator !== "undefined" && navigator.share ? (
-                  <button onClick={() => shareOrCopy(d.invite_token!, d.amount)}
-                    className="w-full py-2 rounded-xl bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
-                    <Share size={12} /> Поделиться
-                  </button>
-                ) : (
-                  <button onClick={() => shareOrCopy(d.invite_token!, d.amount)}
-                    className="w-full py-2 rounded-xl bg-secondary text-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
+                <div className="flex gap-1.5">
+                  <button onClick={() => copyLink(d.invite_token!)}
+                    className="flex-1 py-2 rounded-xl bg-secondary text-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
                     <Copy size={12} /> Скопировать
                   </button>
-                )}
+                  <button onClick={() => sendToTelegram(d.invite_token!, d.description, d.amount)}
+                    className="flex-1 py-2 rounded-xl bg-primary/10 text-primary text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <Send size={12} /> В Telegram
+                  </button>
+                </div>
                 <button onClick={() => revokeInvite(d.id)}
                   className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1">
                   <Ban size={10} /> Отозвать ссылку
