@@ -21,7 +21,7 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
   const [time, setTime] = useState("08:00");
   const [duration, setDuration] = useState("30");
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
-  const [scheduleType, setScheduleType] = useState<"daily" | "weekly" | "monthly">("daily");
+  const [scheduleType, setScheduleType] = useState<"once" | "daily" | "weekly" | "monthly">("daily");
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [monthDays, setMonthDays] = useState("");
   const [repeatCount, setRepeatCount] = useState("1");
