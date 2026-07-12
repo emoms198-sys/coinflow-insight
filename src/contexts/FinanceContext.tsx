@@ -62,8 +62,9 @@ export interface Habit {
   categoryId: string;
   weekdays: number[];
   repeatCount: number;
-  scheduleType: "daily" | "weekly" | "monthly";
+  scheduleType: "once" | "daily" | "weekly" | "monthly";
   monthDays: number[];
+  showDate?: string;
   notificationEnabled: boolean;
   telegramNotifications: boolean;
 }
