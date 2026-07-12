@@ -1,0 +1,1 @@
+ALTER TABLE public.habits ADD COLUMN IF NOT EXISTS show_date DATE;

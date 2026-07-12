@@ -21,7 +21,7 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
   const [time, setTime] = useState("08:00");
   const [duration, setDuration] = useState("30");
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
-  const [scheduleType, setScheduleType] = useState<"daily" | "weekly" | "monthly">("daily");
+  const [scheduleType, setScheduleType] = useState<"once" | "daily" | "weekly" | "monthly">("daily");
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [monthDays, setMonthDays] = useState("");
   const [repeatCount, setRepeatCount] = useState("1");
@@ -154,9 +154,32 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
     if (message) toast.success(message);
   };
 
-  const completedOnDate = habits.filter((h) => h.completedDates.includes(selectedDate)).length;
-  const totalHabits = habits.length;
-  const filteredHabits = filterCat === "all" ? habits : habits.filter((h) => h.categoryId === filterCat);
+  // Filter habits visible on the selected date according to schedule
+  const isHabitVisibleOnDate = (habit: typeof habits[number], iso: string): boolean => {
+    const d = new Date(iso + "T00:00:00");
+    switch (habit.scheduleType) {
+      case "once": {
+        const showDate = habit.showDate;
+        if (!showDate) return false;
+        // Show only on the exact day, and only if not yet completed
+        if (iso !== showDate) return false;
+        if (habit.completedDates.includes(iso)) return false;
+        return true;
+      }
+      case "weekly":
+        return Array.isArray(habit.weekdays) && habit.weekdays.length > 0 && habit.weekdays.includes(d.getDay());
+      case "monthly":
+        return Array.isArray(habit.monthDays) && habit.monthDays.length > 0 && habit.monthDays.includes(d.getDate());
+      case "daily":
+      default:
+        return true;
+    }
+  };
+
+  const visibleHabits = habits.filter((h) => isHabitVisibleOnDate(h, selectedDate));
+  const completedOnDate = visibleHabits.filter((h) => h.completedDates.includes(selectedDate)).length;
+  const totalHabits = visibleHabits.length;
+  const filteredHabits = filterCat === "all" ? visibleHabits : visibleHabits.filter((h) => h.categoryId === filterCat);
 
   // Chart data - per category with user-chosen colors
   const chartData = useMemo(() => {
@@ -404,11 +427,11 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
             </div>
             <div>
               <label className="text-[10px] text-muted-foreground mb-1 block">{t("График", "Schedule")}</label>
-              <div className="flex gap-1.5">
-                {(["daily", "weekly", "monthly"] as const).map((s) => (
+              <div className="flex gap-1.5 flex-wrap">
+                {(["once", "daily", "weekly", "monthly"] as const).map((s) => (
                   <button key={s} onClick={() => setScheduleType(s)}
-                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-semibold transition-colors ${scheduleType === s ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
-                    {s === "daily" ? t("Ежедневно", "Daily") : s === "weekly" ? t("Еженедельно", "Weekly") : t("Ежемесячно", "Monthly")}
+                    className={`flex-1 min-w-[70px] py-1.5 rounded-lg text-[10px] font-semibold transition-colors ${scheduleType === s ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+                    {s === "once" ? t("Единажды", "Once") : s === "daily" ? t("Ежедневно", "Daily") : s === "weekly" ? t("Еженедельно", "Weekly") : t("Ежемесячно", "Monthly")}
                   </button>
                 ))}
               </div>
