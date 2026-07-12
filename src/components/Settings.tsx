@@ -115,9 +115,22 @@ const Settings = ({ onClose }: SettingsProps) => {
     setTimezoneState(tz);
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
-    const { error } = await supabase.from("user_settings").update({ timezone: tz }).eq("user_id", u.user.id);
-    if (error) toast.error(error.message);
+    const [{ error: sErr }, { error: pErr }] = await Promise.all([
+      supabase.from("user_settings").update({ timezone: tz }).eq("user_id", u.user.id),
+      supabase.from("profiles").upsert({ id: u.user.id, timezone: tz }, { onConflict: "id" }),
+    ]);
+    if (sErr || pErr) toast.error((sErr || pErr)!.message);
     else toast.success(t("Часовой пояс обновлён", "Timezone updated"));
+  };
+
+  const handleTestNotification = async () => {
+    const { data, error } = await supabase.functions.invoke("telegram-test-notify");
+    if (error || (data as any)?.ok === false) {
+      const msg = (data as any)?.error || error?.message || t("Не удалось отправить", "Failed to send");
+      toast.error(msg);
+    } else {
+      toast.success(t("Тестовое уведомление отправлено", "Test notification sent"));
+    }
   };
 
   const handleConnectTelegram = async () => {
