@@ -482,6 +482,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // === HABITS ===
   const addHabit = async (h: Omit<Habit, "id" | "completedDates">) => {
     const uid = await getUserId();
+    const todayStr = new Date().toISOString().split("T")[0];
+    const showDate = h.scheduleType === "once" ? (h.showDate || todayStr) : null;
     const { data, error } = await supabase.from("habits").insert({
       user_id: uid,
       name: h.title,
@@ -493,6 +495,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       weekdays: h.weekdays as any,
       month_days: h.monthDays as any,
       schedule_type: h.scheduleType,
+      show_date: showDate,
       repeat_count: h.repeatCount,
       completed_dates: [] as any,
       notification_enabled: h.notificationEnabled,
@@ -508,8 +511,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         categoryId: (data as any).category_id || (data as any).category || "",
         weekdays: Array.isArray((data as any).weekdays) ? (data as any).weekdays : [],
         repeatCount: (data as any).repeat_count || 1,
-        scheduleType: ((data as any).schedule_type || "daily") as "daily" | "weekly" | "monthly",
+        scheduleType: ((data as any).schedule_type || "daily") as "once" | "daily" | "weekly" | "monthly",
         monthDays: Array.isArray((data as any).month_days) ? (data as any).month_days : [],
+        showDate: (data as any).show_date || undefined,
         notificationEnabled: (data as any).notification_enabled !== false,
         telegramNotifications: (data as any).telegram_notifications_enabled === true,
       }]);
