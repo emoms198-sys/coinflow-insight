@@ -189,18 +189,15 @@ serve(async (req) => {
   const chatId: number = message.chat.id;
 
   if (text.startsWith("/start")) {
-    const parts = text.split(/\s+/);
-    const payload = parts[1]?.trim();
+    const payload = text.match(/^\/start(?:@\w+)?(?:\s+(.+))?$/)?.[1]?.trim() ?? "";
+    console.log("telegram /start text:", text);
+    console.log("telegram /start extracted user_id:", payload || null);
 
     if (payload) {
       const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      let userId: string | null = null;
+      let userId = uuidRe.test(payload) ? payload : null;
 
-      if (uuidRe.test(payload)) {
-        // New format: /start <supabase user_id>
-        const { data: authUser } = await supabase.auth.admin.getUserById(payload);
-        if (authUser?.user?.id) userId = authUser.user.id;
-      } else {
+      if (!userId) {
         // Legacy format: /start <random link code>
         const { data: row } = await supabase
           .from("user_settings").select("user_id")
@@ -210,6 +207,19 @@ serve(async (req) => {
 
       if (!userId) {
         await sendMessage(chatId, "❌ Ссылка недействительна. Откройте приложение → Настройки → Telegram → «Подключить Telegram» и нажмите заново.");
+        return new Response(JSON.stringify({ ok: true }));
+      }
+
+      const { data: updatedProfile, error: profileError } = await supabase
+        .from("profiles")
+        .update({ telegram_chat_id: chatId })
+        .eq("id", userId)
+        .select("id")
+        .maybeSingle();
+
+      if (profileError || !updatedProfile?.id) {
+        console.error("telegram profile update failed", { userId, error: profileError?.message ?? "profile_not_found" });
+        await sendMessage(chatId, "❌ Не удалось подключить Telegram. Вернитесь в Cube и нажмите «Подключить Telegram» ещё раз.");
         return new Response(JSON.stringify({ ok: true }));
       }
 
