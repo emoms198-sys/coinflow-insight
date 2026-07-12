@@ -322,6 +322,26 @@ const SharedDebts = () => {
         const st = statusLabel(d);
         return (
           <motion.div key={d.id} layout className="card-glass p-3 space-y-2 border border-primary/20">
+            {/* Creditor: yellow banner for pending partial payments */}
+            {isCreditor && payments.filter((p) => p.debt_id === d.id && p.status === "pending").map((p) => (
+              <div key={p.id} className="-mx-3 -mt-3 mb-1 px-3 py-2 bg-warning/15 border-b border-warning/30 rounded-t-2xl space-y-1.5">
+                <p className="text-[11px] font-semibold text-foreground">
+                  💸 Должник вернул <span className="text-income">{Number(p.amount).toLocaleString("ru-RU")} ₽</span> — подтвердить?
+                </p>
+                {p.comment && <p className="text-[10px] text-muted-foreground italic">«{p.comment}»</p>}
+                <div className="flex gap-1.5">
+                  <button onClick={() => confirmPartial(p, d)}
+                    className="flex-1 py-1.5 rounded-lg bg-income text-white text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <CheckCircle2 size={12} /> Подтвердить
+                  </button>
+                  <button onClick={() => rejectPartial(p, d)}
+                    className="flex-1 py-1.5 rounded-lg bg-secondary text-muted-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <XCircle size={12} /> Отклонить
+                  </button>
+                </div>
+              </div>
+            ))}
+
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 mb-0.5">
