@@ -171,9 +171,12 @@ const SharedDebts = () => {
     });
     setPartialSaving(false);
     setPartialPayDebt(null);
+    setPartialAmount("");
+    setPartialComment("");
     toast.success("Выплата отправлена кредитору на подтверждение");
     load();
   };
+
 
   const confirmPartial = async (payment: DebtPayment, debt: SharedDebt) => {
     const newPaid = Math.min(Number(debt.amount), Number(debt.paid_amount || 0) + Number(payment.amount));
