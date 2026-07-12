@@ -147,8 +147,14 @@ const Settings = ({ onClose }: SettingsProps) => {
   };
 
   const handleDisconnectTelegram = async () => {
-    const { error } = await supabase.functions.invoke("telegram-link", { body: { action: "disconnect" } });
-    if (error) { toast.error(error.message); return; }
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return;
+    const { error: profileError } = await supabase
+      .from("profiles")
+      .update({ telegram_chat_id: null })
+      .eq("id", u.user.id);
+    if (profileError) { toast.error(profileError.message); return; }
+    await supabase.functions.invoke("telegram-link", { body: { action: "disconnect" } });
     setTelegramConnected(false);
     toast.success(t("Telegram отключён", "Telegram disconnected"));
   };
@@ -295,7 +301,7 @@ const Settings = ({ onClose }: SettingsProps) => {
           {t("Напоминания через @cubetracker_bot", "Reminders via @cubetracker_bot")}
         </p>
         <div className={`text-xs font-semibold px-3 py-2 rounded-xl ${telegramConnected ? "bg-primary/10 text-primary" : "bg-expense/10 text-expense"}`}>
-          {telegramConnected ? t("🟢 Telegram подключен", "🟢 Telegram connected") : t("🔴 Telegram не подключен", "🔴 Telegram not connected")}
+          {telegramConnected ? t("✅ Telegram подключён", "✅ Telegram connected") : t("🔴 Telegram не подключен", "🔴 Telegram not connected")}
         </div>
         {telegramConnected ? (
           <button
