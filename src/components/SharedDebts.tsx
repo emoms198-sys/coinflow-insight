@@ -501,17 +501,16 @@ const SharedDebts = () => {
             {/* Creditor: invite share */}
             {isCreditor && d.status === "active" && !d.debtor_user_id && d.invite_token && (
               <div className="space-y-1.5 pt-1">
-                {typeof navigator !== "undefined" && navigator.share ? (
-                  <button onClick={() => shareOrCopy(d.invite_token!, d.amount)}
-                    className="w-full py-2 rounded-xl bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
-                    <Share size={12} /> Поделиться
-                  </button>
-                ) : (
-                  <button onClick={() => shareOrCopy(d.invite_token!, d.amount)}
-                    className="w-full py-2 rounded-xl bg-secondary text-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
+                <div className="flex gap-1.5">
+                  <button onClick={() => copyLink(d.invite_token!)}
+                    className="flex-1 py-2 rounded-xl bg-secondary text-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
                     <Copy size={12} /> Скопировать
                   </button>
-                )}
+                  <button onClick={() => sendToTelegram(d.invite_token!, d.description, d.amount)}
+                    className="flex-1 py-2 rounded-xl bg-primary/10 text-primary text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <Send size={12} /> В Telegram
+                  </button>
+                </div>
                 <button onClick={() => revokeInvite(d.id)}
                   className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1">
                   <Ban size={10} /> Отозвать ссылку
