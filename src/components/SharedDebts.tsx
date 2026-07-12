@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, Edit3, CalendarDays } from "lucide-react";
+import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, CalendarDays, Wallet, History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -19,16 +19,30 @@ interface SharedDebt {
   created_at: string;
 }
 
+interface DebtPayment {
+  id: string;
+  debt_id: string;
+  amount: number;
+  comment: string | null;
+  status: "pending" | "confirmed" | "rejected";
+  created_at: string;
+  confirmed_at: string | null;
+}
+
 const APP_URL = "https://cubetracer.com";
 
 const SharedDebts = () => {
   const [uid, setUid] = useState<string | null>(null);
   const [debts, setDebts] = useState<SharedDebt[]>([]);
+  const [payments, setPayments] = useState<DebtPayment[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
   const [expanded, setExpanded] = useState(true);
-  const [customPayId, setCustomPayId] = useState<string | null>(null);
-  const [customPayAmount, setCustomPayAmount] = useState("");
+  const [partialPayDebt, setPartialPayDebt] = useState<SharedDebt | null>(null);
+  const [partialAmount, setPartialAmount] = useState("");
+  const [partialComment, setPartialComment] = useState("");
+  const [partialSaving, setPartialSaving] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -46,8 +60,20 @@ const SharedDebts = () => {
       .select("*")
       .or(`creditor_user_id.eq.${userId},debtor_user_id.eq.${userId}`)
       .order("created_at", { ascending: false });
-    if (data) setDebts(data as SharedDebt[]);
+    if (data) {
+      setDebts(data as SharedDebt[]);
+      const ids = (data as SharedDebt[]).map((d) => d.id);
+      if (ids.length > 0) {
+        const { data: pays } = await supabase
+          .from("debt_payments").select("*").in("debt_id", ids)
+          .order("created_at", { ascending: false });
+        if (pays) setPayments(pays as DebtPayment[]);
+      } else {
+        setPayments([]);
+      }
+    }
   }, []);
+
 
   useEffect(() => { load(); }, [load]);
 
@@ -57,9 +83,11 @@ const SharedDebts = () => {
     const ch = supabase
       .channel("shared_debts_" + uid)
       .on("postgres_changes", { event: "*", schema: "public", table: "shared_debts" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "debt_payments" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [uid, load]);
+
 
   const handleAdd = async () => {
     if (!desc.trim() || !amount || Number(amount) <= 0 || !uid) return;
@@ -114,24 +142,69 @@ const SharedDebts = () => {
     load();
   };
 
-  const payShared = async (d: SharedDebt, amount: number) => {
-    if (amount <= 0) return;
-    const remaining = Math.max(0, Number(d.amount) - Number(d.paid_amount || 0));
-    const pay = Math.min(remaining, amount);
-    const newPaid = Number(d.paid_amount || 0) + pay;
-    const willFullyPay = newPaid >= Number(d.amount);
-    const updates: any = { paid_amount: newPaid };
-    if (willFullyPay) updates.status = "pending_confirmation";
-    const { error } = await supabase.from("shared_debts").update(updates).eq("id", d.id);
-    if (error) { toast.error(error.message); return; }
-    if (willFullyPay) {
-      await supabase.functions.invoke("shared-debt-notify", { body: { debtId: d.id, event: "marked_paid" } });
-      toast.success("🎉 Долг полностью погашен! Ждём подтверждения кредитора");
-    } else {
-      toast.success(`Отлично! Отложено ${pay.toLocaleString("ru-RU")} ₽`);
+  const openPartialPay = (d: SharedDebt) => {
+    setPartialPayDebt(d);
+    setPartialAmount("");
+    setPartialComment("");
+  };
+
+  const submitPartialPay = async () => {
+    if (!partialPayDebt) return;
+    const value = Number(partialAmount);
+    if (!value || value <= 0) { toast.error("Введите сумму больше 0"); return; }
+    const remaining = Math.max(0, Number(partialPayDebt.amount) - Number(partialPayDebt.paid_amount || 0));
+    if (value > remaining) { toast.error(`Максимум ${remaining.toLocaleString("ru-RU")} ₽`); return; }
+    setPartialSaving(true);
+    const { data: inserted, error } = await supabase.from("debt_payments").insert({
+      debt_id: partialPayDebt.id,
+      amount: value,
+      comment: partialComment.trim() || null,
+      status: "pending",
+    }).select().single();
+    if (error || !inserted) {
+      setPartialSaving(false);
+      toast.error(error?.message || "Не удалось создать выплату");
+      return;
     }
+    await supabase.functions.invoke("shared-debt-notify", {
+      body: { debtId: partialPayDebt.id, event: "partial_payment_requested", paymentId: inserted.id },
+    });
+    setPartialSaving(false);
+    setPartialPayDebt(null);
+    toast.success("Выплата отправлена кредитору на подтверждение");
     load();
   };
+
+  const confirmPartial = async (payment: DebtPayment, debt: SharedDebt) => {
+    const newPaid = Math.min(Number(debt.amount), Number(debt.paid_amount || 0) + Number(payment.amount));
+    const fullyPaid = newPaid >= Number(debt.amount);
+    const { error: e1 } = await supabase.from("debt_payments")
+      .update({ status: "confirmed", confirmed_at: new Date().toISOString() })
+      .eq("id", payment.id);
+    if (e1) { toast.error(e1.message); return; }
+    const { error: e2 } = await supabase.from("shared_debts")
+      .update({ paid_amount: newPaid, ...(fullyPaid ? { status: "pending_confirmation" } : {}) })
+      .eq("id", debt.id);
+    if (e2) { toast.error(e2.message); return; }
+    await supabase.functions.invoke("shared-debt-notify", {
+      body: { debtId: debt.id, event: "partial_payment_confirmed", paymentId: payment.id },
+    });
+    toast.success(fullyPaid ? "🎉 Долг полностью выплачен!" : "Выплата подтверждена");
+    load();
+  };
+
+  const rejectPartial = async (payment: DebtPayment, debt: SharedDebt) => {
+    const { error } = await supabase.from("debt_payments")
+      .update({ status: "rejected", confirmed_at: new Date().toISOString() })
+      .eq("id", payment.id);
+    if (error) { toast.error(error.message); return; }
+    await supabase.functions.invoke("shared-debt-notify", {
+      body: { debtId: debt.id, event: "partial_payment_rejected", paymentId: payment.id },
+    });
+    toast.success("Выплата отклонена");
+    load();
+  };
+
 
   const confirmPayment = async (id: string) => {
     const { error } = await supabase.from("shared_debts").update({
@@ -305,38 +378,18 @@ const SharedDebts = () => {
                     <div className="pt-1 space-y-1.5">
                       <div className="flex gap-2">
                         <button
-                          onClick={() => payShared(d, dailyPayment > 0 ? dailyPayment : Math.min(remaining, Math.round(remaining * 0.1)))}
-                          className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold"
+                          onClick={() => openPartialPay(d)}
+                          className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1"
                         >
-                          Отложил {(dailyPayment > 0 ? dailyPayment : Math.min(remaining, Math.round(remaining * 0.1))).toLocaleString("ru-RU")} ₽
+                          <Wallet size={12} /> Отдал часть
                         </button>
                         <button
-                          onClick={() => { setCustomPayId(customPayId === d.id ? null : d.id); setCustomPayAmount(""); }}
-                          className="px-3 py-2 rounded-xl bg-secondary text-muted-foreground text-[11px] font-semibold"
+                          onClick={() => markPaid(d.id)}
+                          className="flex-1 py-2 rounded-xl bg-primary/15 text-primary text-[11px] font-semibold flex items-center justify-center gap-1"
                         >
-                          <Edit3 size={12} className="inline mr-1" /> Другая
+                          <CheckCircle2 size={12} /> Погасил долг
                         </button>
                       </div>
-                      <AnimatePresence>
-                        {customPayId === d.id && (
-                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex gap-2">
-                            <input
-                              type="number" value={customPayAmount} onChange={(e) => setCustomPayAmount(e.target.value)} placeholder="Сумма"
-                              className="flex-1 bg-secondary text-foreground text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
-                            />
-                            <button
-                              onClick={() => { const v = Number(customPayAmount); if (v > 0) { payShared(d, v); setCustomPayId(null); setCustomPayAmount(""); } }}
-                              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold"
-                            >OK</button>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                      <button
-                        onClick={() => markPaid(d.id)}
-                        className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1"
-                      >
-                        <CheckCircle2 size={10} /> Отметить полностью погашенным
-                      </button>
                     </div>
                   )}
 
@@ -345,6 +398,66 @@ const SharedDebts = () => {
                       <Clock size={12} /> Ждём подтверждения кредитора
                     </div>
                   )}
+
+                  {/* Payment history */}
+                  {(() => {
+                    const debtPayments = payments.filter((p) => p.debt_id === d.id);
+                    const pending = debtPayments.filter((p) => p.status === "pending");
+                    if (debtPayments.length === 0) return null;
+                    const open = historyOpen[d.id];
+                    return (
+                      <div className="pt-1.5 border-t border-border/50 space-y-1.5">
+                        {/* Creditor: pending payments require action */}
+                        {isCreditor && pending.map((p) => (
+                          <div key={p.id} className="bg-warning/10 rounded-xl p-2 space-y-1.5">
+                            <div className="flex justify-between items-center text-[11px]">
+                              <span className="font-semibold text-foreground">💸 Выплата {Number(p.amount).toLocaleString("ru-RU")} ₽</span>
+                              <span className="text-muted-foreground text-[10px]">{new Date(p.created_at).toLocaleDateString("ru-RU")}</span>
+                            </div>
+                            {p.comment && <p className="text-[10px] text-muted-foreground italic">«{p.comment}»</p>}
+                            <div className="flex gap-1.5">
+                              <button onClick={() => confirmPartial(p, d)}
+                                className="flex-1 py-1.5 rounded-lg bg-income/20 text-income text-[10px] font-semibold flex items-center justify-center gap-1">
+                                <CheckCircle2 size={10} /> Получил
+                              </button>
+                              <button onClick={() => rejectPartial(p, d)}
+                                className="flex-1 py-1.5 rounded-lg bg-expense/20 text-expense text-[10px] font-semibold flex items-center justify-center gap-1">
+                                <XCircle size={10} /> Не получил
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          onClick={() => setHistoryOpen((h) => ({ ...h, [d.id]: !h[d.id] }))}
+                          className="w-full text-[10px] text-muted-foreground flex items-center justify-center gap-1 py-1"
+                        >
+                          <History size={10} /> История выплат ({debtPayments.length}) {open ? "▲" : "▼"}
+                        </button>
+                        <AnimatePresence>
+                          {open && (
+                            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="space-y-1 overflow-hidden">
+                              {debtPayments.map((p) => {
+                                const stColor = p.status === "confirmed" ? "text-income" : p.status === "rejected" ? "text-expense" : "text-warning";
+                                const stText = p.status === "confirmed" ? "✅ подтверждена" : p.status === "rejected" ? "❌ отклонена" : "⏳ ожидает";
+                                return (
+                                  <div key={p.id} className="flex justify-between items-center text-[10px] bg-secondary/50 rounded-lg px-2 py-1.5">
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-foreground font-semibold">{Number(p.amount).toLocaleString("ru-RU")} ₽ <span className={`font-normal ${stColor}`}>{stText}</span></p>
+                                      {p.comment && <p className="text-muted-foreground italic truncate">«{p.comment}»</p>}
+                                    </div>
+                                    <span className="text-muted-foreground ml-2 whitespace-nowrap">
+                                      {new Date(p.created_at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })()}
+
                 </>
               );
             })()}
@@ -429,7 +542,62 @@ const SharedDebts = () => {
       </motion.div>
       )}
       </AnimatePresence>
+
+      {/* Partial payment modal */}
+      <AnimatePresence>
+        {partialPayDebt && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4"
+            onClick={() => !partialSaving && setPartialPayDebt(null)}
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="card-glass w-full max-w-md p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-base font-bold text-foreground">Частичная выплата</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{partialPayDebt.description}</p>
+                </div>
+                <button onClick={() => !partialSaving && setPartialPayDebt(null)} className="text-muted-foreground">
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="bg-secondary/50 rounded-xl p-2.5 text-[11px] space-y-0.5">
+                <div className="flex justify-between"><span className="text-muted-foreground">Всего долг:</span><span className="font-semibold">{Number(partialPayDebt.amount).toLocaleString("ru-RU")} ₽</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Уже выплачено:</span><span className="font-semibold text-income">{Number(partialPayDebt.paid_amount || 0).toLocaleString("ru-RU")} ₽</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Осталось:</span><span className="font-semibold text-expense">{Math.max(0, Number(partialPayDebt.amount) - Number(partialPayDebt.paid_amount || 0)).toLocaleString("ru-RU")} ₽</span></div>
+              </div>
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block">Сумма выплаты ₽</label>
+                <input
+                  type="number" autoFocus value={partialAmount} onChange={(e) => setPartialAmount(e.target.value)} placeholder="0"
+                  className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block">Комментарий (необязательно)</label>
+                <textarea
+                  value={partialComment} onChange={(e) => setPartialComment(e.target.value)} placeholder="Например: перевёл на карту"
+                  maxLength={200} rows={2}
+                  className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary resize-none"
+                />
+              </div>
+              <button
+                onClick={submitPartialPay} disabled={partialSaving}
+                className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5"
+              >
+                <Send size={14} /> {partialSaving ? "Отправка..." : "Отправить на подтверждение"}
+              </button>
+              <p className="text-[10px] text-muted-foreground text-center">Кредитор получит уведомление в Telegram и подтвердит получение</p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+
   );
 };
 

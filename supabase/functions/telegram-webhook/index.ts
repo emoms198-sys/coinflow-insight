@@ -93,7 +93,84 @@ serve(async (req) => {
         }
       }
       await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Не удалось отметить", show_alert: true });
+      return new Response(JSON.stringify({ ok: true }));
     }
+
+    // Partial payment confirm/reject by creditor
+    if (data.startsWith("pay_confirm:") || data.startsWith("pay_reject:")) {
+      const [action, paymentId] = data.split(":");
+      const { data: userRow } = await supabase
+        .from("user_settings").select("user_id")
+        .eq("telegram_id", chatId).eq("telegram_connected", true).maybeSingle();
+      if (!userRow?.user_id) {
+        await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Аккаунт не привязан", show_alert: true });
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      const { data: payment } = await supabase
+        .from("debt_payments").select("*, shared_debts!inner(*)").eq("id", paymentId).maybeSingle();
+      if (!payment || payment.shared_debts.creditor_user_id !== userRow.user_id) {
+        await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Нет прав", show_alert: true });
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      if (payment.status !== "pending") {
+        await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Уже обработано", show_alert: false });
+        await tg("editMessageReplyMarkup", { chat_id: chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } });
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      const debt = payment.shared_debts;
+      const fmt = (n: number) => `${Math.round(Number(n)).toLocaleString("ru-RU")} ₽`;
+
+      const { data: debtorSettings } = debt.debtor_user_id
+        ? await supabase.from("user_settings").select("telegram_id").eq("user_id", debt.debtor_user_id).maybeSingle()
+        : { data: null };
+
+      if (action === "pay_confirm") {
+        const newPaid = Number(debt.paid_amount || 0) + Number(payment.amount);
+        const clampedPaid = Math.min(newPaid, Number(debt.amount));
+        const fullyPaid = clampedPaid >= Number(debt.amount);
+        await supabase.from("debt_payments").update({
+          status: "confirmed", confirmed_at: new Date().toISOString(),
+        }).eq("id", paymentId);
+        await supabase.from("shared_debts").update({
+          paid_amount: clampedPaid,
+          ...(fullyPaid ? { status: "pending_confirmation" } : {}),
+        }).eq("id", debt.id);
+
+        await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "✅ Подтверждено" });
+        await tg("editMessageText", {
+          chat_id: chatId, message_id: cq.message.message_id,
+          text: `✅ Подтверждено получение <b>${fmt(payment.amount)}</b> по долгу «${debt.description}».\nОсталось: <b>${fmt(Math.max(0, Number(debt.amount) - clampedPaid))}</b>`,
+          parse_mode: "HTML",
+        });
+        if (debtorSettings?.telegram_id) {
+          const remaining = Math.max(0, Number(debt.amount) - clampedPaid);
+          await tg("sendMessage", {
+            chat_id: Number(debtorSettings.telegram_id),
+            text: `✅ Кредитор подтвердил получение <b>${fmt(payment.amount)}</b> по долгу «${debt.description}».\nОсталось: <b>${fmt(remaining)}</b>${fullyPaid ? "\n\n🎉 Долг полностью погашен!" : ""}`,
+            parse_mode: "HTML",
+          });
+        }
+      } else {
+        await supabase.from("debt_payments").update({
+          status: "rejected", confirmed_at: new Date().toISOString(),
+        }).eq("id", paymentId);
+        await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Отклонено" });
+        await tg("editMessageText", {
+          chat_id: chatId, message_id: cq.message.message_id,
+          text: `❌ Отклонена выплата <b>${fmt(payment.amount)}</b> по долгу «${debt.description}».`,
+          parse_mode: "HTML",
+        });
+        if (debtorSettings?.telegram_id) {
+          await tg("sendMessage", {
+            chat_id: Number(debtorSettings.telegram_id),
+            text: `❌ Кредитор не подтвердил выплату <b>${fmt(payment.amount)}</b> по долгу «${debt.description}». Свяжитесь с ним.`,
+            parse_mode: "HTML",
+          });
+        }
+      }
+      return new Response(JSON.stringify({ ok: true }));
+    }
+
     return new Response(JSON.stringify({ ok: true }));
   }
 

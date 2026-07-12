@@ -92,6 +92,44 @@ export type Database = {
         }
         Relationships: []
       }
+      debt_payments: {
+        Row: {
+          amount: number
+          comment: string | null
+          confirmed_at: string | null
+          created_at: string
+          debt_id: string
+          id: string
+          status: string
+        }
+        Insert: {
+          amount: number
+          comment?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          debt_id: string
+          id?: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          comment?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          debt_id?: string
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_payments_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "shared_debts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       debts: {
         Row: {
           amount: number
