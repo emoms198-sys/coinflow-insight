@@ -134,7 +134,7 @@ const AiChat = () => {
   };
 
   return (
-    <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)] overflow-x-hidden">
+    <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)] overflow-x-hidden w-full">
       <div className="flex items-center gap-2 mb-4">
         <Bot className="w-6 h-6 text-primary" />
         <h1 className="text-xl font-bold text-foreground">
@@ -188,15 +188,15 @@ const AiChat = () => {
                   </div>
                 )}
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words [overflow-wrap:anywhere] ${
+                  className={`max-w-[85%] w-fit rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap box-border [word-break:break-word] ${
                     msg.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-br-md whitespace-pre-wrap"
+                      ? "bg-primary text-primary-foreground rounded-br-md"
                       : "bg-muted text-foreground rounded-bl-md"
                   }`}
                 >
                   {msg.role === "assistant" ? (
                     <>
-                      <div className="prose prose-sm dark:prose-invert max-w-none break-words [overflow-wrap:anywhere] [&>p]:m-0 [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:break-words">
+                      <div className="prose prose-sm dark:prose-invert w-full max-w-full break-words [overflow-wrap:anywhere] [word-break:break-word] [&>p]:m-0 [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:break-words">
                         <ReactMarkdown>{displayContent}</ReactMarkdown>
                       </div>
                       {isMindmap && (
