@@ -484,12 +484,16 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const uid = await getUserId();
     const todayStr = new Date().toISOString().split("T")[0];
     const showDate = h.scheduleType === "once" ? (h.showDate || todayStr) : null;
+    const { localTimeToUtcTime, fetchUserTimezone } = await import("@/lib/tzUtils");
+    const tz = await fetchUserTimezone(supabase as any);
+    const reminderUtc = h.time ? localTimeToUtcTime(h.time, tz) : null;
     const { data, error } = await supabase.from("habits").insert({
       user_id: uid,
       name: h.title,
       category: h.categoryId,
       category_id: h.categoryId,
       time: h.time || null,
+      reminder_time_utc: reminderUtc,
       duration: h.durationMinutes,
       completed: false,
       weekdays: h.weekdays as any,
