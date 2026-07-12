@@ -31,6 +31,8 @@ const screenOptions: { id: Screen; labelRu: string; labelEn: string }[] = [
   { id: "ai_chat", labelRu: "AI Чат", labelEn: "AI Chat" },
 ];
 
+const TELEGRAM_BOT_USERNAME = "cubetracker_bot";
+
 const themeOptions: { value: AppTheme; labelRu: string; labelEn: string; color: string }[] = [
   { value: "dark", labelRu: "Тёмный", labelEn: "Dark", color: "hsl(220, 15%, 10%)" },
   { value: "light", labelRu: "Светлый", labelEn: "Light", color: "hsl(0, 0%, 95%)" },
@@ -62,37 +64,46 @@ const Settings = ({ onClose }: SettingsProps) => {
   const refreshTelegramStatus = useCallback(async () => {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return null;
-    const { data } = await supabase
-      .from("user_settings")
-      .select("telegram_connected,telegram_id,timezone")
-      .eq("user_id", u.user.id)
-      .maybeSingle();
-    const connected = !!(data?.telegram_connected && data?.telegram_id);
+    const [{ data: profile }, { data: settings }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("telegram_chat_id")
+        .eq("id", u.user.id)
+        .maybeSingle(),
+      supabase
+        .from("user_settings")
+        .select("timezone")
+        .eq("user_id", u.user.id)
+        .maybeSingle(),
+    ]);
+    const connected = !!profile?.telegram_chat_id;
     setTelegramConnected(connected);
-    if (data?.timezone) setTimezoneState(data.timezone);
+    if (settings?.timezone) setTimezoneState(settings.timezone);
     return { userId: u.user.id, connected };
   }, []);
 
   useEffect(() => {
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    (async () => {
+    if (telegramConnected) return;
+
+    let stopped = false;
+    let poll: ReturnType<typeof setInterval> | null = null;
+
+    const checkProfile = async () => {
       const res = await refreshTelegramStatus();
-      if (!res) return;
-      channel = supabase
-        .channel(`user_settings_${res.userId}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "user_settings", filter: `user_id=eq.${res.userId}` },
-          (payload) => {
-            const row = (payload.new ?? payload.old) as { telegram_connected?: boolean; telegram_id?: number | null } | null;
-            if (!row) return;
-            setTelegramConnected(!!(row.telegram_connected && row.telegram_id));
-          },
-        )
-        .subscribe();
-    })();
-    return () => { if (channel) supabase.removeChannel(channel); };
-  }, [refreshTelegramStatus]);
+      if (!stopped && res?.connected && poll) {
+        clearInterval(poll);
+        poll = null;
+      }
+    };
+
+    checkProfile();
+    poll = setInterval(checkProfile, 3000);
+
+    return () => {
+      stopped = true;
+      if (poll) clearInterval(poll);
+    };
+  }, [refreshTelegramStatus, telegramConnected]);
 
   const handleCheckConnection = async () => {
     const res = await refreshTelegramStatus();
@@ -112,28 +123,24 @@ const Settings = ({ onClose }: SettingsProps) => {
   const handleConnectTelegram = async () => {
     setTelegramLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("telegram-link", { body: { action: "link" } });
-      if (error || !data?.url) {
-        toast.error(t("Не удалось получить ссылку", "Failed to get link"));
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) {
+        toast.error(t("Сначала войдите в аккаунт", "Sign in first"));
         return;
       }
-      window.open(data.url, "_blank");
+
+      const { error } = await supabase
+        .from("profiles")
+        .upsert({ id: u.user.id }, { onConflict: "id" });
+
+      if (error) {
+        toast.error(t("Не удалось подготовить профиль", "Failed to prepare profile"));
+        return;
+      }
+
+      const telegramUrl = `https://t.me/${TELEGRAM_BOT_USERNAME}?start=${encodeURIComponent(u.user.id)}`;
+      window.open(telegramUrl, "_blank");
       toast.success(t("Откройте бота и нажмите Start", "Open the bot and press Start"));
-      const start = Date.now();
-      const poll = setInterval(async () => {
-        const { data: u } = await supabase.auth.getUser();
-        if (!u.user) { clearInterval(poll); return; }
-        const { data: s } = await supabase
-          .from("user_settings").select("telegram_connected")
-          .eq("user_id", u.user.id).maybeSingle();
-        if (s?.telegram_connected) {
-          setTelegramConnected(true);
-          toast.success(t("Telegram подключен", "Telegram connected"));
-          clearInterval(poll);
-        } else if (Date.now() - start > 90000) {
-          clearInterval(poll);
-        }
-      }, 3000);
     } finally {
       setTelegramLoading(false);
     }
