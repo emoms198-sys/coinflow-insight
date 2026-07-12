@@ -542,7 +542,62 @@ const SharedDebts = () => {
       </motion.div>
       )}
       </AnimatePresence>
+
+      {/* Partial payment modal */}
+      <AnimatePresence>
+        {partialPayDebt && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4"
+            onClick={() => !partialSaving && setPartialPayDebt(null)}
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="card-glass w-full max-w-md p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-base font-bold text-foreground">Частичная выплата</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{partialPayDebt.description}</p>
+                </div>
+                <button onClick={() => !partialSaving && setPartialPayDebt(null)} className="text-muted-foreground">
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="bg-secondary/50 rounded-xl p-2.5 text-[11px] space-y-0.5">
+                <div className="flex justify-between"><span className="text-muted-foreground">Всего долг:</span><span className="font-semibold">{Number(partialPayDebt.amount).toLocaleString("ru-RU")} ₽</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Уже выплачено:</span><span className="font-semibold text-income">{Number(partialPayDebt.paid_amount || 0).toLocaleString("ru-RU")} ₽</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Осталось:</span><span className="font-semibold text-expense">{Math.max(0, Number(partialPayDebt.amount) - Number(partialPayDebt.paid_amount || 0)).toLocaleString("ru-RU")} ₽</span></div>
+              </div>
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block">Сумма выплаты ₽</label>
+                <input
+                  type="number" autoFocus value={partialAmount} onChange={(e) => setPartialAmount(e.target.value)} placeholder="0"
+                  className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-1 block">Комментарий (необязательно)</label>
+                <textarea
+                  value={partialComment} onChange={(e) => setPartialComment(e.target.value)} placeholder="Например: перевёл на карту"
+                  maxLength={200} rows={2}
+                  className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary resize-none"
+                />
+              </div>
+              <button
+                onClick={submitPartialPay} disabled={partialSaving}
+                className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5"
+              >
+                <Send size={14} /> {partialSaving ? "Отправка..." : "Отправить на подтверждение"}
+              </button>
+              <p className="text-[10px] text-muted-foreground text-center">Кредитор получит уведомление в Telegram и подтвердит получение</p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+
   );
 };
 
