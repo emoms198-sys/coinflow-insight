@@ -301,6 +301,41 @@ const AiChat = () => {
           </Button>
         </div>
       </div>
+
+      {confirmDeleteId && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setConfirmDeleteId(null)}
+        >
+          <div
+            className="bg-card border border-border rounded-2xl p-4 max-w-xs w-full shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <Trash2 className="w-5 h-5 text-destructive" />
+              <p className="text-sm font-semibold text-foreground">
+                {t("Удалить это сообщение?", "Delete this message?")}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1 rounded-xl"
+                onClick={() => setConfirmDeleteId(null)}
+              >
+                {t("Нет", "No")}
+              </Button>
+              <Button
+                variant="destructive"
+                className="flex-1 rounded-xl"
+                onClick={() => deleteMessage(confirmDeleteId)}
+              >
+                {t("Да", "Yes")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
