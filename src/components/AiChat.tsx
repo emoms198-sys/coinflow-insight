@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useFinance } from "@/contexts/FinanceContext";
-import { Send, Bot, User, Loader2, BookmarkPlus, Check } from "lucide-react";
+import { Send, Bot, User, Loader2, BookmarkPlus, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,18 +31,19 @@ const AiChat = () => {
     });
   }, []);
 
+  const loadHistory = async (uid: string) => {
+    const { data } = await supabase
+      .from("chat_messages")
+      .select("*")
+      .eq("user_id", uid)
+      .order("created_at", { ascending: true })
+      .limit(50);
+    if (data) setMessages(data as ChatMessage[]);
+  };
+
   useEffect(() => {
     if (!userId) return;
-    const loadHistory = async () => {
-      const { data } = await supabase
-        .from("chat_messages")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: true })
-        .limit(50);
-      if (data) setMessages(data as ChatMessage[]);
-    };
-    loadHistory();
+    loadHistory(userId);
   }, [userId]);
 
   useEffect(() => {
@@ -92,6 +93,8 @@ const AiChat = () => {
           created_at: new Date().toISOString(),
         },
       ]);
+      // Refresh with real DB ids so per-message delete targets correct rows
+      loadHistory(userId);
     } catch (e) {
       console.error(e);
       setMessages((prev) => [
@@ -132,6 +135,34 @@ const AiChat = () => {
     setSavedMindmaps((p) => ({ ...p, [msgId]: true }));
     toast({ title: t("Сохранено в дневник", "Saved to diary") });
   };
+
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const longPressTimer = useRef<number | null>(null);
+
+  const startLongPress = (id: string) => {
+    if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+    longPressTimer.current = window.setTimeout(() => {
+      setConfirmDeleteId(id);
+    }, 500);
+  };
+  const cancelLongPress = () => {
+    if (longPressTimer.current) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  const deleteMessage = async (id: string) => {
+    setConfirmDeleteId(null);
+    const prev = messages;
+    setMessages((m) => m.filter((x) => x.id !== id));
+    const { error } = await supabase.from("chat_messages").delete().eq("id", id);
+    if (error) {
+      setMessages(prev);
+      toast({ title: t("Ошибка", "Error"), description: error.message, variant: "destructive" });
+    }
+  };
+
 
   return (
     <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)] overflow-x-hidden w-full">
@@ -188,7 +219,12 @@ const AiChat = () => {
                   </div>
                 )}
                 <div
-                  className={`max-w-[85%] w-fit rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap box-border [word-break:break-word] ${
+                  onPointerDown={() => startLongPress(msg.id)}
+                  onPointerUp={cancelLongPress}
+                  onPointerLeave={cancelLongPress}
+                  onPointerCancel={cancelLongPress}
+                  onContextMenu={(e) => { e.preventDefault(); setConfirmDeleteId(msg.id); }}
+                  className={`relative max-w-[85%] w-fit rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap box-border [word-break:break-word] select-none ${
                     msg.role === "user"
                       ? "bg-primary text-primary-foreground rounded-br-md"
                       : "bg-muted text-foreground rounded-bl-md"
@@ -265,6 +301,41 @@ const AiChat = () => {
           </Button>
         </div>
       </div>
+
+      {confirmDeleteId && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setConfirmDeleteId(null)}
+        >
+          <div
+            className="bg-card border border-border rounded-2xl p-4 max-w-xs w-full shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <Trash2 className="w-5 h-5 text-destructive" />
+              <p className="text-sm font-semibold text-foreground">
+                {t("Удалить это сообщение?", "Delete this message?")}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1 rounded-xl"
+                onClick={() => setConfirmDeleteId(null)}
+              >
+                {t("Нет", "No")}
+              </Button>
+              <Button
+                variant="destructive"
+                className="flex-1 rounded-xl"
+                onClick={() => deleteMessage(confirmDeleteId)}
+              >
+                {t("Да", "Yes")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

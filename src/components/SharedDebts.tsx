@@ -43,6 +43,7 @@ const SharedDebts = () => {
   const [partialComment, setPartialComment] = useState("");
   const [partialSaving, setPartialSaving] = useState(false);
   const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
+  const [confirmDeleteArchiveId, setConfirmDeleteArchiveId] = useState<string | null>(null);
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -560,7 +561,7 @@ const SharedDebts = () => {
                 initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
                 className="card-glass p-3 border border-border opacity-70"
               >
-                <div className="flex justify-between items-start">
+                <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground truncate">{d.description}</p>
                     <p className="text-[10px] text-muted-foreground">
@@ -568,7 +569,18 @@ const SharedDebts = () => {
                       {d.closed_at && ` · ${new Date(d.closed_at).toLocaleDateString("ru-RU")}`}
                     </p>
                   </div>
-                  <p className="text-sm font-bold text-foreground">{d.amount.toLocaleString("ru-RU")} ₽</p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <p className="text-sm font-bold text-foreground">{d.amount.toLocaleString("ru-RU")} ₽</p>
+                    {d.creditor_user_id === uid && (
+                      <button
+                        onClick={() => setConfirmDeleteArchiveId(d.id)}
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                        aria-label="Удалить"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -578,6 +590,45 @@ const SharedDebts = () => {
       </motion.div>
       )}
       </AnimatePresence>
+
+      {confirmDeleteArchiveId && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setConfirmDeleteArchiveId(null)}
+        >
+          <div
+            className="bg-card border border-border rounded-2xl p-4 max-w-xs w-full shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <Trash2 className="w-5 h-5 text-destructive" />
+              <p className="text-sm font-semibold text-foreground">Удалить эту запись из архива?</p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setConfirmDeleteArchiveId(null)}
+                className="flex-1 py-2 rounded-xl bg-secondary text-foreground text-sm font-semibold"
+              >
+                Нет
+              </button>
+              <button
+                onClick={async () => {
+                  const id = confirmDeleteArchiveId;
+                  setConfirmDeleteArchiveId(null);
+                  const { error } = await supabase.from("shared_debts").delete().eq("id", id);
+                  if (error) { toast.error(error.message); return; }
+                  toast.success("Запись удалена");
+                  load();
+                }}
+                className="flex-1 py-2 rounded-xl bg-destructive text-destructive-foreground text-sm font-semibold"
+              >
+                Да
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
 
     </div>
 
