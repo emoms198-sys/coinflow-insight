@@ -83,9 +83,11 @@ const SharedDebts = () => {
     const ch = supabase
       .channel("shared_debts_" + uid)
       .on("postgres_changes", { event: "*", schema: "public", table: "shared_debts" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "debt_payments" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [uid, load]);
+
 
   const handleAdd = async () => {
     if (!desc.trim() || !amount || Number(amount) <= 0 || !uid) return;
