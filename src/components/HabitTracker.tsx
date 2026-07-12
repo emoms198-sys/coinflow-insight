@@ -427,11 +427,11 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
             </div>
             <div>
               <label className="text-[10px] text-muted-foreground mb-1 block">{t("График", "Schedule")}</label>
-              <div className="flex gap-1.5">
-                {(["daily", "weekly", "monthly"] as const).map((s) => (
+              <div className="flex gap-1.5 flex-wrap">
+                {(["once", "daily", "weekly", "monthly"] as const).map((s) => (
                   <button key={s} onClick={() => setScheduleType(s)}
-                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-semibold transition-colors ${scheduleType === s ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
-                    {s === "daily" ? t("Ежедневно", "Daily") : s === "weekly" ? t("Еженедельно", "Weekly") : t("Ежемесячно", "Monthly")}
+                    className={`flex-1 min-w-[70px] py-1.5 rounded-lg text-[10px] font-semibold transition-colors ${scheduleType === s ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+                    {s === "once" ? t("Единажды", "Once") : s === "daily" ? t("Ежедневно", "Daily") : s === "weekly" ? t("Еженедельно", "Weekly") : t("Ежемесячно", "Monthly")}
                   </button>
                 ))}
               </div>
