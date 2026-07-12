@@ -171,9 +171,12 @@ const SharedDebts = () => {
     });
     setPartialSaving(false);
     setPartialPayDebt(null);
+    setPartialAmount("");
+    setPartialComment("");
     toast.success("Выплата отправлена кредитору на подтверждение");
     load();
   };
+
 
   const confirmPartial = async (payment: DebtPayment, debt: SharedDebt) => {
     const newPaid = Math.min(Number(debt.amount), Number(debt.paid_amount || 0) + Number(payment.amount));
@@ -322,6 +325,26 @@ const SharedDebts = () => {
         const st = statusLabel(d);
         return (
           <motion.div key={d.id} layout className="card-glass p-3 space-y-2 border border-primary/20">
+            {/* Creditor: yellow banner for pending partial payments */}
+            {isCreditor && payments.filter((p) => p.debt_id === d.id && p.status === "pending").map((p) => (
+              <div key={p.id} className="-mx-3 -mt-3 mb-1 px-3 py-2 bg-warning/15 border-b border-warning/30 rounded-t-2xl space-y-1.5">
+                <p className="text-[11px] font-semibold text-foreground">
+                  💸 Должник вернул <span className="text-income">{Number(p.amount).toLocaleString("ru-RU")} ₽</span> — подтвердить?
+                </p>
+                {p.comment && <p className="text-[10px] text-muted-foreground italic">«{p.comment}»</p>}
+                <div className="flex gap-1.5">
+                  <button onClick={() => confirmPartial(p, d)}
+                    className="flex-1 py-1.5 rounded-lg bg-income text-white text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <CheckCircle2 size={12} /> Подтвердить
+                  </button>
+                  <button onClick={() => rejectPartial(p, d)}
+                    className="flex-1 py-1.5 rounded-lg bg-secondary text-muted-foreground text-[11px] font-semibold flex items-center justify-center gap-1">
+                    <XCircle size={12} /> Отклонить
+                  </button>
+                </div>
+              </div>
+            ))}
+
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 mb-0.5">
@@ -378,8 +401,10 @@ const SharedDebts = () => {
                     <div className="pt-1 space-y-1.5">
                       <div className="flex gap-2">
                         <button
-                          onClick={() => openPartialPay(d)}
-                          className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1"
+                          onClick={() => partialPayDebt?.id === d.id ? setPartialPayDebt(null) : openPartialPay(d)}
+                          className={`flex-1 py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors ${
+                            partialPayDebt?.id === d.id ? "bg-income text-white" : "bg-income/15 text-income"
+                          }`}
                         >
                           <Wallet size={12} /> Отдал часть
                         </button>
@@ -390,6 +415,37 @@ const SharedDebts = () => {
                           <CheckCircle2 size={12} /> Погасил долг
                         </button>
                       </div>
+                      <AnimatePresence>
+                        {partialPayDebt?.id === d.id && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                            className="overflow-hidden space-y-1.5"
+                          >
+                            <input
+                              type="number" autoFocus value={partialAmount} onChange={(e) => setPartialAmount(e.target.value)}
+                              placeholder={`Сумма ₽ (макс ${remaining.toLocaleString("ru-RU")})`}
+                              className="w-full bg-secondary text-foreground text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <input
+                              type="text" value={partialComment} onChange={(e) => setPartialComment(e.target.value)}
+                              placeholder="Комментарий (необязательно)" maxLength={200}
+                              className="w-full bg-secondary text-foreground text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <button
+                              onClick={submitPartialPay} disabled={partialSaving}
+                              className="w-full py-2 rounded-xl bg-primary text-primary-foreground text-[11px] font-semibold disabled:opacity-50 flex items-center justify-center gap-1"
+                            >
+                              <Send size={12} /> {partialSaving ? "Отправка..." : "Отправить"}
+                            </button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  )}
+
+                  {!isCreditor && d.status === "active" && payments.some((p) => p.debt_id === d.id && p.status === "pending") && (
+                    <div className="text-[11px] text-warning text-center py-1.5 flex items-center justify-center gap-1 bg-warning/10 rounded-lg">
+                      <Clock size={12} /> Ожидает подтверждения кредитора
                     </div>
                   )}
 
@@ -402,37 +458,17 @@ const SharedDebts = () => {
                   {/* Payment history */}
                   {(() => {
                     const debtPayments = payments.filter((p) => p.debt_id === d.id);
-                    const pending = debtPayments.filter((p) => p.status === "pending");
                     if (debtPayments.length === 0) return null;
                     const open = historyOpen[d.id];
                     return (
                       <div className="pt-1.5 border-t border-border/50 space-y-1.5">
-                        {/* Creditor: pending payments require action */}
-                        {isCreditor && pending.map((p) => (
-                          <div key={p.id} className="bg-warning/10 rounded-xl p-2 space-y-1.5">
-                            <div className="flex justify-between items-center text-[11px]">
-                              <span className="font-semibold text-foreground">💸 Выплата {Number(p.amount).toLocaleString("ru-RU")} ₽</span>
-                              <span className="text-muted-foreground text-[10px]">{new Date(p.created_at).toLocaleDateString("ru-RU")}</span>
-                            </div>
-                            {p.comment && <p className="text-[10px] text-muted-foreground italic">«{p.comment}»</p>}
-                            <div className="flex gap-1.5">
-                              <button onClick={() => confirmPartial(p, d)}
-                                className="flex-1 py-1.5 rounded-lg bg-income/20 text-income text-[10px] font-semibold flex items-center justify-center gap-1">
-                                <CheckCircle2 size={10} /> Получил
-                              </button>
-                              <button onClick={() => rejectPartial(p, d)}
-                                className="flex-1 py-1.5 rounded-lg bg-expense/20 text-expense text-[10px] font-semibold flex items-center justify-center gap-1">
-                                <XCircle size={10} /> Не получил
-                              </button>
-                            </div>
-                          </div>
-                        ))}
                         <button
                           onClick={() => setHistoryOpen((h) => ({ ...h, [d.id]: !h[d.id] }))}
                           className="w-full text-[10px] text-muted-foreground flex items-center justify-center gap-1 py-1"
                         >
                           <History size={10} /> История выплат ({debtPayments.length}) {open ? "▲" : "▼"}
                         </button>
+
                         <AnimatePresence>
                           {open && (
                             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="space-y-1 overflow-hidden">
@@ -543,59 +579,6 @@ const SharedDebts = () => {
       )}
       </AnimatePresence>
 
-      {/* Partial payment modal */}
-      <AnimatePresence>
-        {partialPayDebt && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4"
-            onClick={() => !partialSaving && setPartialPayDebt(null)}
-          >
-            <motion.div
-              initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="card-glass w-full max-w-md p-5 space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-base font-bold text-foreground">Частичная выплата</p>
-                  <p className="text-[11px] text-muted-foreground truncate">{partialPayDebt.description}</p>
-                </div>
-                <button onClick={() => !partialSaving && setPartialPayDebt(null)} className="text-muted-foreground">
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="bg-secondary/50 rounded-xl p-2.5 text-[11px] space-y-0.5">
-                <div className="flex justify-between"><span className="text-muted-foreground">Всего долг:</span><span className="font-semibold">{Number(partialPayDebt.amount).toLocaleString("ru-RU")} ₽</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Уже выплачено:</span><span className="font-semibold text-income">{Number(partialPayDebt.paid_amount || 0).toLocaleString("ru-RU")} ₽</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Осталось:</span><span className="font-semibold text-expense">{Math.max(0, Number(partialPayDebt.amount) - Number(partialPayDebt.paid_amount || 0)).toLocaleString("ru-RU")} ₽</span></div>
-              </div>
-              <div>
-                <label className="text-[10px] text-muted-foreground mb-1 block">Сумма выплаты ₽</label>
-                <input
-                  type="number" autoFocus value={partialAmount} onChange={(e) => setPartialAmount(e.target.value)} placeholder="0"
-                  className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-muted-foreground mb-1 block">Комментарий (необязательно)</label>
-                <textarea
-                  value={partialComment} onChange={(e) => setPartialComment(e.target.value)} placeholder="Например: перевёл на карту"
-                  maxLength={200} rows={2}
-                  className="w-full bg-secondary text-foreground text-sm rounded-xl px-3 py-2.5 outline-none focus:ring-1 focus:ring-primary resize-none"
-                />
-              </div>
-              <button
-                onClick={submitPartialPay} disabled={partialSaving}
-                className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5"
-              >
-                <Send size={14} /> {partialSaving ? "Отправка..." : "Отправить на подтверждение"}
-              </button>
-              <p className="text-[10px] text-muted-foreground text-center">Кредитор получит уведомление в Telegram и подтвердит получение</p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
 
   );
