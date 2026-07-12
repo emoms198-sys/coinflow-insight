@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, CalendarDays, Wallet, History } from "lucide-react";
+import { Users, Link as LinkIcon, Copy, Send, Share, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, CalendarDays, Wallet, History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
