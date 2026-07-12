@@ -10,14 +10,15 @@ async function sendMessage(chatId: number, text: string, habitId?: string) {
     chat_id: chatId,
     text,
     parse_mode: "HTML",
+    reply_markup: {
+      inline_keyboard: [
+        habitId
+          ? [{ text: "✅ Выполнено", callback_data: `habit_done:${habitId}` }]
+          : [],
+        [{ text: "🧊 Открыть Cube", url: "https://cubetracer.com" }],
+      ].filter((row) => row.length),
+    },
   };
-  if (habitId) {
-    body.reply_markup = {
-      inline_keyboard: [[
-        { text: "✅ Выполнено", callback_data: `habit_done:${habitId}` },
-      ]],
-    };
-  }
   const r = await fetch(`${GATEWAY_URL}/sendMessage`, {
     method: "POST",
     headers: {
@@ -29,30 +30,67 @@ async function sendMessage(chatId: number, text: string, habitId?: string) {
   });
   if (!r.ok) {
     const errText = await r.text();
-    console.error("send fail", r.status, errText);
+    console.error("Telegram send fail", r.status, errText);
     throw new Error(`Telegram ${r.status}: ${errText}`);
   }
 }
 
-// Returns { date: 'YYYY-MM-DD', minutes: HH*60+MM } in the given IANA timezone.
-function nowInTz(tz: string) {
+function tzOffsetMinutes(tz: string, date: Date): number {
   try {
-    const fmt = new Intl.DateTimeFormat("en-GB", {
-      timeZone: tz,
+    const dtf = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, hour12: false,
       year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", hour12: false,
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
     });
-    const parts = Object.fromEntries(fmt.formatToParts(new Date()).map((p) => [p.type, p.value]));
-    const date = `${parts.year}-${parts.month}-${parts.day}`;
-    const minutes = Number(parts.hour) * 60 + Number(parts.minute);
-    return { date, minutes };
+    const parts = Object.fromEntries(dtf.formatToParts(date).map((p) => [p.type, p.value]));
+    const asUTC = Date.UTC(
+      Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+      Number(parts.hour), Number(parts.minute), Number(parts.second),
+    );
+    return Math.round((asUTC - date.getTime()) / 60000);
   } catch {
-    const d = new Date();
-    return {
-      date: d.toISOString().slice(0, 10),
-      minutes: d.getUTCHours() * 60 + d.getUTCMinutes(),
-    };
+    return 0;
   }
+}
+
+function localTimeToUtcMinutes(hhmm: string, tz: string, now: Date): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  const offset = tzOffsetMinutes(tz, now);
+  let utc = h * 60 + m - offset;
+  utc = ((utc % 1440) + 1440) % 1440;
+  return utc;
+}
+
+/** Returns YYYY-MM-DD and weekday(0=Sun..6=Sat) and day-of-month in the given tz. */
+function dateInTz(tz: string, date: Date) {
+  const dtf = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
+  });
+  const parts = Object.fromEntries(dtf.formatToParts(date).map((p) => [p.type, p.value]));
+  const wdMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    weekday: wdMap[parts.weekday] ?? 0,
+    dayOfMonth: Number(parts.day),
+  };
+}
+
+function isHabitVisibleToday(h: any, tz: string, now: Date): boolean {
+  const info = dateInTz(tz, now);
+  const scheduleType = h.schedule_type || "daily";
+  if (scheduleType === "daily") return true;
+  if (scheduleType === "once") {
+    return !h.show_date || h.show_date === info.date;
+  }
+  if (scheduleType === "weekly") {
+    const wds = Array.isArray(h.weekdays) ? h.weekdays : [];
+    return wds.includes(info.weekday);
+  }
+  if (scheduleType === "monthly") {
+    const md = Array.isArray(h.month_days) ? h.month_days : [];
+    return md.includes(info.dayOfMonth);
+  }
+  return true;
 }
 
 serve(async (req) => {
@@ -60,78 +98,78 @@ serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
   const hdrSecret = req.headers.get("x-cron-secret");
-  const authorized =
-    (cronSecret && hdrSecret === cronSecret) || bearer === serviceKey;
-  if (!authorized) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const authorized = (cronSecret && hdrSecret === cronSecret) || bearer === serviceKey;
+  if (!authorized) return new Response("Unauthorized", { status: 401 });
+
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  const now = new Date();
+  const nowUtcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+
   const { data: habits, error } = await supabase
     .from("habits")
-    .select("id,user_id,name,time,last_notification_sent,telegram_notifications_enabled,completed_dates")
-    .eq("telegram_notifications_enabled", true)
-    .not("time", "is", null);
+    .select("id,user_id,name,time,reminder_time_utc,schedule_type,weekdays,month_days,show_date,completed_dates,last_notification_sent,telegram_notifications_enabled")
+    .eq("telegram_notifications_enabled", true);
 
   if (error) {
+    console.error("habits query failed", error);
     return new Response(JSON.stringify({ error: error.message }), { status: 500 });
   }
 
   const userIds = Array.from(new Set((habits ?? []).map((h) => h.user_id)));
-  if (userIds.length === 0) {
-    return new Response(JSON.stringify({ ok: true, sent: 0 }));
-  }
+  if (userIds.length === 0) return new Response(JSON.stringify({ ok: true, sent: 0 }));
 
-  const { data: settings } = await supabase
-    .from("user_settings")
-    .select("user_id,telegram_id,telegram_connected,timezone")
-    .in("user_id", userIds)
-    .eq("telegram_connected", true);
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id,telegram_chat_id,timezone")
+    .in("id", userIds);
 
-  const userInfo = new Map<string, { chat_id: number; tz: string }>();
-  (settings ?? []).forEach((s) => {
-    if (s.telegram_id) {
-      userInfo.set(s.user_id, { chat_id: Number(s.telegram_id), tz: s.timezone || "UTC" });
+  const profileMap = new Map<string, { chat_id: number; tz: string }>();
+  (profiles ?? []).forEach((p: any) => {
+    if (p.telegram_chat_id) {
+      profileMap.set(p.id, {
+        chat_id: Number(p.telegram_chat_id),
+        tz: p.timezone || "Europe/Moscow",
+      });
     }
   });
 
-  let sent = 0;
-  let skipped = 0;
-  let failed = 0;
+  let sent = 0, skipped = 0, failed = 0;
 
   for (const h of habits ?? []) {
-    const info = userInfo.get(h.user_id);
-    if (!info || !h.time) { skipped++; continue; }
+    const info = profileMap.get(h.user_id);
+    if (!info) { skipped++; continue; }
 
-    const { date: today, minutes: nowMinutes } = nowInTz(info.tz);
-    const [h1, m1] = String(h.time).split(":").map(Number);
-    const habitMinutes = h1 * 60 + m1;
+    let utcMinutes: number | null = null;
+    if (h.reminder_time_utc) {
+      const [uh, um] = String(h.reminder_time_utc).split(":").map(Number);
+      utcMinutes = uh * 60 + um;
+    } else if (h.time) {
+      utcMinutes = localTimeToUtcMinutes(String(h.time).slice(0, 5), info.tz, now);
+    }
+    if (utcMinutes === null) { skipped++; continue; }
 
-    // Skip if already sent today or already completed today
+    const diff = ((nowUtcMinutes - utcMinutes) + 1440) % 1440;
+    if (diff > 2) { skipped++; continue; }
+
+    if (!isHabitVisibleToday(h, info.tz, now)) { skipped++; continue; }
+
+    const today = dateInTz(info.tz, now).date;
     const completedToday = Array.isArray(h.completed_dates) && h.completed_dates.includes(today);
-    if (h.last_notification_sent === today || completedToday) {
-      skipped++;
-      continue;
-    }
+    if (h.last_notification_sent === today || completedToday) { skipped++; continue; }
 
-    // Fire when we're within 0..2 minutes past scheduled time (cron runs every minute)
-    if (nowMinutes < habitMinutes || nowMinutes - habitMinutes > 2) {
-      continue;
-    }
-
-    const text = `⚡ <b>Время для привычки «${h.name}»!</b>\n\nТы можешь это сделать. Открой Cube и отметь выполнение.`;
+    const text = `⚡ <b>Время для привычки «${h.name}»!</b>\n\nОткрой Cube и отметь выполнение 💪`;
     try {
       await sendMessage(info.chat_id, text, h.id);
-      await supabase.from("habits")
-        .update({ last_notification_sent: today })
-        .eq("id", h.id);
+      await supabase.from("habits").update({ last_notification_sent: today }).eq("id", h.id);
       await supabase.from("notification_logs").insert({
         user_id: h.user_id,
         habit_id: h.id,
         scheduled_time: new Date().toISOString(),
+        sent_at: new Date().toISOString(),
         status: "sent",
       });
       sent++;
@@ -147,7 +185,8 @@ serve(async (req) => {
     }
   }
 
-  return new Response(JSON.stringify({ ok: true, sent, skipped, failed, checked: habits?.length ?? 0 }), {
-    headers: { "Content-Type": "application/json" },
-  });
+  return new Response(
+    JSON.stringify({ ok: true, sent, skipped, failed, checked: habits?.length ?? 0 }),
+    { headers: { "Content-Type": "application/json" } },
+  );
 });

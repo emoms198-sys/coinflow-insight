@@ -305,6 +305,7 @@ export type Database = {
           month_days: Json
           name: string
           notification_enabled: boolean
+          reminder_time_utc: string | null
           repeat_count: number
           schedule_type: string
           show_date: string | null
@@ -325,6 +326,7 @@ export type Database = {
           month_days?: Json
           name: string
           notification_enabled?: boolean
+          reminder_time_utc?: string | null
           repeat_count?: number
           schedule_type?: string
           show_date?: string | null
@@ -345,6 +347,7 @@ export type Database = {
           month_days?: Json
           name?: string
           notification_enabled?: boolean
+          reminder_time_utc?: string | null
           repeat_count?: number
           schedule_type?: string
           show_date?: string | null
@@ -503,18 +506,21 @@ export type Database = {
           created_at: string
           id: string
           telegram_chat_id: number | null
+          timezone: string
           updated_at: string
         }
         Insert: {
           created_at?: string
           id: string
           telegram_chat_id?: number | null
+          timezone?: string
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           telegram_chat_id?: number | null
+          timezone?: string
           updated_at?: string
         }
         Relationships: []
