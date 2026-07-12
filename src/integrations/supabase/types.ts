@@ -307,6 +307,7 @@ export type Database = {
           notification_enabled: boolean
           repeat_count: number
           schedule_type: string
+          show_date: string | null
           telegram_notifications_enabled: boolean
           time: string | null
           user_id: string
@@ -326,6 +327,7 @@ export type Database = {
           notification_enabled?: boolean
           repeat_count?: number
           schedule_type?: string
+          show_date?: string | null
           telegram_notifications_enabled?: boolean
           time?: string | null
           user_id: string
@@ -345,6 +347,7 @@ export type Database = {
           notification_enabled?: boolean
           repeat_count?: number
           schedule_type?: string
+          show_date?: string | null
           telegram_notifications_enabled?: boolean
           time?: string | null
           user_id?: string
