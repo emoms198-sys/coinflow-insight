@@ -140,24 +140,69 @@ const SharedDebts = () => {
     load();
   };
 
-  const payShared = async (d: SharedDebt, amount: number) => {
-    if (amount <= 0) return;
-    const remaining = Math.max(0, Number(d.amount) - Number(d.paid_amount || 0));
-    const pay = Math.min(remaining, amount);
-    const newPaid = Number(d.paid_amount || 0) + pay;
-    const willFullyPay = newPaid >= Number(d.amount);
-    const updates: any = { paid_amount: newPaid };
-    if (willFullyPay) updates.status = "pending_confirmation";
-    const { error } = await supabase.from("shared_debts").update(updates).eq("id", d.id);
-    if (error) { toast.error(error.message); return; }
-    if (willFullyPay) {
-      await supabase.functions.invoke("shared-debt-notify", { body: { debtId: d.id, event: "marked_paid" } });
-      toast.success("🎉 Долг полностью погашен! Ждём подтверждения кредитора");
-    } else {
-      toast.success(`Отлично! Отложено ${pay.toLocaleString("ru-RU")} ₽`);
+  const openPartialPay = (d: SharedDebt) => {
+    setPartialPayDebt(d);
+    setPartialAmount("");
+    setPartialComment("");
+  };
+
+  const submitPartialPay = async () => {
+    if (!partialPayDebt) return;
+    const value = Number(partialAmount);
+    if (!value || value <= 0) { toast.error("Введите сумму больше 0"); return; }
+    const remaining = Math.max(0, Number(partialPayDebt.amount) - Number(partialPayDebt.paid_amount || 0));
+    if (value > remaining) { toast.error(`Максимум ${remaining.toLocaleString("ru-RU")} ₽`); return; }
+    setPartialSaving(true);
+    const { data: inserted, error } = await supabase.from("debt_payments").insert({
+      debt_id: partialPayDebt.id,
+      amount: value,
+      comment: partialComment.trim() || null,
+      status: "pending",
+    }).select().single();
+    if (error || !inserted) {
+      setPartialSaving(false);
+      toast.error(error?.message || "Не удалось создать выплату");
+      return;
     }
+    await supabase.functions.invoke("shared-debt-notify", {
+      body: { debtId: partialPayDebt.id, event: "partial_payment_requested", paymentId: inserted.id },
+    });
+    setPartialSaving(false);
+    setPartialPayDebt(null);
+    toast.success("Выплата отправлена кредитору на подтверждение");
     load();
   };
+
+  const confirmPartial = async (payment: DebtPayment, debt: SharedDebt) => {
+    const newPaid = Math.min(Number(debt.amount), Number(debt.paid_amount || 0) + Number(payment.amount));
+    const fullyPaid = newPaid >= Number(debt.amount);
+    const { error: e1 } = await supabase.from("debt_payments")
+      .update({ status: "confirmed", confirmed_at: new Date().toISOString() })
+      .eq("id", payment.id);
+    if (e1) { toast.error(e1.message); return; }
+    const { error: e2 } = await supabase.from("shared_debts")
+      .update({ paid_amount: newPaid, ...(fullyPaid ? { status: "pending_confirmation" } : {}) })
+      .eq("id", debt.id);
+    if (e2) { toast.error(e2.message); return; }
+    await supabase.functions.invoke("shared-debt-notify", {
+      body: { debtId: debt.id, event: "partial_payment_confirmed", paymentId: payment.id },
+    });
+    toast.success(fullyPaid ? "🎉 Долг полностью выплачен!" : "Выплата подтверждена");
+    load();
+  };
+
+  const rejectPartial = async (payment: DebtPayment, debt: SharedDebt) => {
+    const { error } = await supabase.from("debt_payments")
+      .update({ status: "rejected", confirmed_at: new Date().toISOString() })
+      .eq("id", payment.id);
+    if (error) { toast.error(error.message); return; }
+    await supabase.functions.invoke("shared-debt-notify", {
+      body: { debtId: debt.id, event: "partial_payment_rejected", paymentId: payment.id },
+    });
+    toast.success("Выплата отклонена");
+    load();
+  };
+
 
   const confirmPayment = async (id: string) => {
     const { error } = await supabase.from("shared_debts").update({
