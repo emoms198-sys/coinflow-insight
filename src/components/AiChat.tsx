@@ -196,7 +196,7 @@ const AiChat = () => {
                 >
                   {msg.role === "assistant" ? (
                     <>
-                      <div className="prose prose-sm dark:prose-invert max-w-none break-words [overflow-wrap:anywhere] [&>p]:m-0 [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:break-words">
+                      <div className="prose prose-sm dark:prose-invert w-full max-w-full break-words [overflow-wrap:anywhere] [word-break:break-word] [&>p]:m-0 [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:break-words">
                         <ReactMarkdown>{displayContent}</ReactMarkdown>
                       </div>
                       {isMindmap && (
