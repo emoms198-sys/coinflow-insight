@@ -266,8 +266,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       categoryId: r.category_id || r.category || "",
       weekdays: Array.isArray(r.weekdays) ? r.weekdays : [],
       repeatCount: r.repeat_count || 1,
-      scheduleType: (r.schedule_type || "daily") as "daily" | "weekly" | "monthly",
+      scheduleType: (r.schedule_type || "daily") as "once" | "daily" | "weekly" | "monthly",
       monthDays: Array.isArray(r.month_days) ? r.month_days : [],
+      showDate: r.show_date || (r.schedule_type === "once" ? (r.created_at ? String(r.created_at).split("T")[0] : undefined) : undefined),
       notificationEnabled: r.notification_enabled !== false,
       telegramNotifications: r.telegram_notifications_enabled === true,
     })));
