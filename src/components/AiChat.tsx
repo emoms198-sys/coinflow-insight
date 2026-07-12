@@ -219,7 +219,12 @@ const AiChat = () => {
                   </div>
                 )}
                 <div
-                  className={`max-w-[85%] w-fit rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap box-border [word-break:break-word] ${
+                  onPointerDown={() => startLongPress(msg.id)}
+                  onPointerUp={cancelLongPress}
+                  onPointerLeave={cancelLongPress}
+                  onPointerCancel={cancelLongPress}
+                  onContextMenu={(e) => { e.preventDefault(); setConfirmDeleteId(msg.id); }}
+                  className={`relative max-w-[85%] w-fit rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap box-border [word-break:break-word] select-none ${
                     msg.role === "user"
                       ? "bg-primary text-primary-foreground rounded-br-md"
                       : "bg-muted text-foreground rounded-bl-md"
