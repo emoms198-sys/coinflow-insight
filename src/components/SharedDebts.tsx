@@ -398,8 +398,10 @@ const SharedDebts = () => {
                     <div className="pt-1 space-y-1.5">
                       <div className="flex gap-2">
                         <button
-                          onClick={() => openPartialPay(d)}
-                          className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1"
+                          onClick={() => partialPayDebt?.id === d.id ? setPartialPayDebt(null) : openPartialPay(d)}
+                          className={`flex-1 py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors ${
+                            partialPayDebt?.id === d.id ? "bg-income text-white" : "bg-income/15 text-income"
+                          }`}
                         >
                           <Wallet size={12} /> Отдал часть
                         </button>
@@ -410,6 +412,37 @@ const SharedDebts = () => {
                           <CheckCircle2 size={12} /> Погасил долг
                         </button>
                       </div>
+                      <AnimatePresence>
+                        {partialPayDebt?.id === d.id && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                            className="overflow-hidden space-y-1.5"
+                          >
+                            <input
+                              type="number" autoFocus value={partialAmount} onChange={(e) => setPartialAmount(e.target.value)}
+                              placeholder={`Сумма ₽ (макс ${remaining.toLocaleString("ru-RU")})`}
+                              className="w-full bg-secondary text-foreground text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <input
+                              type="text" value={partialComment} onChange={(e) => setPartialComment(e.target.value)}
+                              placeholder="Комментарий (необязательно)" maxLength={200}
+                              className="w-full bg-secondary text-foreground text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <button
+                              onClick={submitPartialPay} disabled={partialSaving}
+                              className="w-full py-2 rounded-xl bg-primary text-primary-foreground text-[11px] font-semibold disabled:opacity-50 flex items-center justify-center gap-1"
+                            >
+                              <Send size={12} /> {partialSaving ? "Отправка..." : "Отправить"}
+                            </button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  )}
+
+                  {!isCreditor && d.status === "active" && payments.some((p) => p.debt_id === d.id && p.status === "pending") && (
+                    <div className="text-[11px] text-warning text-center py-1.5 flex items-center justify-center gap-1 bg-warning/10 rounded-lg">
+                      <Clock size={12} /> Ожидает подтверждения кредитора
                     </div>
                   )}
 
@@ -422,37 +455,17 @@ const SharedDebts = () => {
                   {/* Payment history */}
                   {(() => {
                     const debtPayments = payments.filter((p) => p.debt_id === d.id);
-                    const pending = debtPayments.filter((p) => p.status === "pending");
                     if (debtPayments.length === 0) return null;
                     const open = historyOpen[d.id];
                     return (
                       <div className="pt-1.5 border-t border-border/50 space-y-1.5">
-                        {/* Creditor: pending payments require action */}
-                        {isCreditor && pending.map((p) => (
-                          <div key={p.id} className="bg-warning/10 rounded-xl p-2 space-y-1.5">
-                            <div className="flex justify-between items-center text-[11px]">
-                              <span className="font-semibold text-foreground">💸 Выплата {Number(p.amount).toLocaleString("ru-RU")} ₽</span>
-                              <span className="text-muted-foreground text-[10px]">{new Date(p.created_at).toLocaleDateString("ru-RU")}</span>
-                            </div>
-                            {p.comment && <p className="text-[10px] text-muted-foreground italic">«{p.comment}»</p>}
-                            <div className="flex gap-1.5">
-                              <button onClick={() => confirmPartial(p, d)}
-                                className="flex-1 py-1.5 rounded-lg bg-income/20 text-income text-[10px] font-semibold flex items-center justify-center gap-1">
-                                <CheckCircle2 size={10} /> Получил
-                              </button>
-                              <button onClick={() => rejectPartial(p, d)}
-                                className="flex-1 py-1.5 rounded-lg bg-expense/20 text-expense text-[10px] font-semibold flex items-center justify-center gap-1">
-                                <XCircle size={10} /> Не получил
-                              </button>
-                            </div>
-                          </div>
-                        ))}
                         <button
                           onClick={() => setHistoryOpen((h) => ({ ...h, [d.id]: !h[d.id] }))}
                           className="w-full text-[10px] text-muted-foreground flex items-center justify-center gap-1 py-1"
                         >
                           <History size={10} /> История выплат ({debtPayments.length}) {open ? "▲" : "▼"}
                         </button>
+
                         <AnimatePresence>
                           {open && (
                             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="space-y-1 overflow-hidden">
