@@ -93,6 +93,8 @@ const AiChat = () => {
           created_at: new Date().toISOString(),
         },
       ]);
+      // Refresh with real DB ids so per-message delete targets correct rows
+      loadHistory(userId);
     } catch (e) {
       console.error(e);
       setMessages((prev) => [
