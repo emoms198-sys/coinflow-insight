@@ -134,7 +134,7 @@ const AiChat = () => {
   };
 
   return (
-    <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)] overflow-x-hidden">
+    <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)] overflow-x-hidden w-full">
       <div className="flex items-center gap-2 mb-4">
         <Bot className="w-6 h-6 text-primary" />
         <h1 className="text-xl font-bold text-foreground">
