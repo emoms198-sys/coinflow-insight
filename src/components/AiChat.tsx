@@ -31,18 +31,19 @@ const AiChat = () => {
     });
   }, []);
 
+  const loadHistory = async (uid: string) => {
+    const { data } = await supabase
+      .from("chat_messages")
+      .select("*")
+      .eq("user_id", uid)
+      .order("created_at", { ascending: true })
+      .limit(50);
+    if (data) setMessages(data as ChatMessage[]);
+  };
+
   useEffect(() => {
     if (!userId) return;
-    const loadHistory = async () => {
-      const { data } = await supabase
-        .from("chat_messages")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: true })
-        .limit(50);
-      if (data) setMessages(data as ChatMessage[]);
-    };
-    loadHistory();
+    loadHistory(userId);
   }, [userId]);
 
   useEffect(() => {
