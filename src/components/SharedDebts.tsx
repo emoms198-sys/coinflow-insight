@@ -43,6 +43,7 @@ const SharedDebts = () => {
   const [partialComment, setPartialComment] = useState("");
   const [partialSaving, setPartialSaving] = useState(false);
   const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
+  const [confirmDeleteArchiveId, setConfirmDeleteArchiveId] = useState<string | null>(null);
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
   const [deadline, setDeadline] = useState("");
