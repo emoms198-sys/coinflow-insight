@@ -115,22 +115,8 @@ const SharedDebts = () => {
     toast.success("Ссылка скопирована!");
   };
 
-  const shareMessage = (token: string, amount: number) => {
-    return `👋 Привет!\n\nТы должен мне ${Number(amount).toLocaleString("ru-RU")} ₽\n\nПодтверди долг в приложении Cube:\n${inviteUrl(token)}`;
-  };
-
-  const shareOrCopy = (token: string, amount: number) => {
-    const text = shareMessage(token, amount);
-    if (typeof navigator !== "undefined" && navigator.share) {
-      navigator.share({ title: "Cube — долг", text, url: inviteUrl(token) }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(inviteUrl(token));
-      toast.success("Ссылка скопирована!");
-    }
-  };
-
-  const sendToTelegram = (token: string, amount: number) => {
-    const text = shareMessage(token, amount);
+  const sendToTelegram = (token: string, desc: string, amount: number) => {
+    const text = `Привет! Отправляю тебе долг через приложение Cube:\n\n${desc}\nСумма: ${amount} ₽\n\nОткрой ссылку, чтобы принять: ${inviteUrl(token)}`;
     window.open(`https://t.me/share/url?url=${encodeURIComponent(inviteUrl(token))}&text=${encodeURIComponent(text)}`, "_blank");
   };
 
