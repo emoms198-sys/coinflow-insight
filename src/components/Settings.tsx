@@ -340,6 +340,15 @@ const Settings = ({ onClose }: SettingsProps) => {
           <RefreshCw size={12} />
           {t("Проверить подключение", "Check connection")}
         </button>
+        {telegramConnected && (
+          <button
+            onClick={handleTestNotification}
+            className="w-full py-2 rounded-xl text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex items-center justify-center gap-2"
+          >
+            <Send size={12} />
+            {t("Отправить тестовое уведомление", "Send test notification")}
+          </button>
+        )}
       </div>
 
       {/* Export All Data */}
