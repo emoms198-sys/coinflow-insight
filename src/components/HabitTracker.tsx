@@ -154,9 +154,32 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
     if (message) toast.success(message);
   };
 
-  const completedOnDate = habits.filter((h) => h.completedDates.includes(selectedDate)).length;
-  const totalHabits = habits.length;
-  const filteredHabits = filterCat === "all" ? habits : habits.filter((h) => h.categoryId === filterCat);
+  // Filter habits visible on the selected date according to schedule
+  const isHabitVisibleOnDate = (habit: typeof habits[number], iso: string): boolean => {
+    const d = new Date(iso + "T00:00:00");
+    switch (habit.scheduleType) {
+      case "once": {
+        const showDate = habit.showDate;
+        if (!showDate) return false;
+        // Show only on the exact day, and only if not yet completed
+        if (iso !== showDate) return false;
+        if (habit.completedDates.includes(iso)) return false;
+        return true;
+      }
+      case "weekly":
+        return Array.isArray(habit.weekdays) && habit.weekdays.length > 0 && habit.weekdays.includes(d.getDay());
+      case "monthly":
+        return Array.isArray(habit.monthDays) && habit.monthDays.length > 0 && habit.monthDays.includes(d.getDate());
+      case "daily":
+      default:
+        return true;
+    }
+  };
+
+  const visibleHabits = habits.filter((h) => isHabitVisibleOnDate(h, selectedDate));
+  const completedOnDate = visibleHabits.filter((h) => h.completedDates.includes(selectedDate)).length;
+  const totalHabits = visibleHabits.length;
+  const filteredHabits = filterCat === "all" ? visibleHabits : visibleHabits.filter((h) => h.categoryId === filterCat);
 
   // Chart data - per category with user-chosen colors
   const chartData = useMemo(() => {
