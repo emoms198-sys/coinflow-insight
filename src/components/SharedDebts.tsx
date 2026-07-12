@@ -376,38 +376,18 @@ const SharedDebts = () => {
                     <div className="pt-1 space-y-1.5">
                       <div className="flex gap-2">
                         <button
-                          onClick={() => payShared(d, dailyPayment > 0 ? dailyPayment : Math.min(remaining, Math.round(remaining * 0.1)))}
-                          className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold"
+                          onClick={() => openPartialPay(d)}
+                          className="flex-1 py-2 rounded-xl bg-income/15 text-income text-[11px] font-semibold flex items-center justify-center gap-1"
                         >
-                          Отложил {(dailyPayment > 0 ? dailyPayment : Math.min(remaining, Math.round(remaining * 0.1))).toLocaleString("ru-RU")} ₽
+                          <Wallet size={12} /> Отдал часть
                         </button>
                         <button
-                          onClick={() => { setCustomPayId(customPayId === d.id ? null : d.id); setCustomPayAmount(""); }}
-                          className="px-3 py-2 rounded-xl bg-secondary text-muted-foreground text-[11px] font-semibold"
+                          onClick={() => markPaid(d.id)}
+                          className="flex-1 py-2 rounded-xl bg-primary/15 text-primary text-[11px] font-semibold flex items-center justify-center gap-1"
                         >
-                          <Edit3 size={12} className="inline mr-1" /> Другая
+                          <CheckCircle2 size={12} /> Погасил долг
                         </button>
                       </div>
-                      <AnimatePresence>
-                        {customPayId === d.id && (
-                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex gap-2">
-                            <input
-                              type="number" value={customPayAmount} onChange={(e) => setCustomPayAmount(e.target.value)} placeholder="Сумма"
-                              className="flex-1 bg-secondary text-foreground text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
-                            />
-                            <button
-                              onClick={() => { const v = Number(customPayAmount); if (v > 0) { payShared(d, v); setCustomPayId(null); setCustomPayAmount(""); } }}
-                              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold"
-                            >OK</button>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                      <button
-                        onClick={() => markPaid(d.id)}
-                        className="w-full py-1.5 rounded-xl bg-secondary text-muted-foreground text-[10px] flex items-center justify-center gap-1"
-                      >
-                        <CheckCircle2 size={10} /> Отметить полностью погашенным
-                      </button>
                     </div>
                   )}
 
@@ -416,6 +396,66 @@ const SharedDebts = () => {
                       <Clock size={12} /> Ждём подтверждения кредитора
                     </div>
                   )}
+
+                  {/* Payment history */}
+                  {(() => {
+                    const debtPayments = payments.filter((p) => p.debt_id === d.id);
+                    const pending = debtPayments.filter((p) => p.status === "pending");
+                    if (debtPayments.length === 0) return null;
+                    const open = historyOpen[d.id];
+                    return (
+                      <div className="pt-1.5 border-t border-border/50 space-y-1.5">
+                        {/* Creditor: pending payments require action */}
+                        {isCreditor && pending.map((p) => (
+                          <div key={p.id} className="bg-warning/10 rounded-xl p-2 space-y-1.5">
+                            <div className="flex justify-between items-center text-[11px]">
+                              <span className="font-semibold text-foreground">💸 Выплата {Number(p.amount).toLocaleString("ru-RU")} ₽</span>
+                              <span className="text-muted-foreground text-[10px]">{new Date(p.created_at).toLocaleDateString("ru-RU")}</span>
+                            </div>
+                            {p.comment && <p className="text-[10px] text-muted-foreground italic">«{p.comment}»</p>}
+                            <div className="flex gap-1.5">
+                              <button onClick={() => confirmPartial(p, d)}
+                                className="flex-1 py-1.5 rounded-lg bg-income/20 text-income text-[10px] font-semibold flex items-center justify-center gap-1">
+                                <CheckCircle2 size={10} /> Получил
+                              </button>
+                              <button onClick={() => rejectPartial(p, d)}
+                                className="flex-1 py-1.5 rounded-lg bg-expense/20 text-expense text-[10px] font-semibold flex items-center justify-center gap-1">
+                                <XCircle size={10} /> Не получил
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          onClick={() => setHistoryOpen((h) => ({ ...h, [d.id]: !h[d.id] }))}
+                          className="w-full text-[10px] text-muted-foreground flex items-center justify-center gap-1 py-1"
+                        >
+                          <History size={10} /> История выплат ({debtPayments.length}) {open ? "▲" : "▼"}
+                        </button>
+                        <AnimatePresence>
+                          {open && (
+                            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="space-y-1 overflow-hidden">
+                              {debtPayments.map((p) => {
+                                const stColor = p.status === "confirmed" ? "text-income" : p.status === "rejected" ? "text-expense" : "text-warning";
+                                const stText = p.status === "confirmed" ? "✅ подтверждена" : p.status === "rejected" ? "❌ отклонена" : "⏳ ожидает";
+                                return (
+                                  <div key={p.id} className="flex justify-between items-center text-[10px] bg-secondary/50 rounded-lg px-2 py-1.5">
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-foreground font-semibold">{Number(p.amount).toLocaleString("ru-RU")} ₽ <span className={`font-normal ${stColor}`}>{stText}</span></p>
+                                      {p.comment && <p className="text-muted-foreground italic truncate">«{p.comment}»</p>}
+                                    </div>
+                                    <span className="text-muted-foreground ml-2 whitespace-nowrap">
+                                      {new Date(p.created_at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })()}
+
                 </>
               );
             })()}
