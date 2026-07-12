@@ -136,6 +136,34 @@ const AiChat = () => {
     toast({ title: t("Сохранено в дневник", "Saved to diary") });
   };
 
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const longPressTimer = useRef<number | null>(null);
+
+  const startLongPress = (id: string) => {
+    if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+    longPressTimer.current = window.setTimeout(() => {
+      setConfirmDeleteId(id);
+    }, 500);
+  };
+  const cancelLongPress = () => {
+    if (longPressTimer.current) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  const deleteMessage = async (id: string) => {
+    setConfirmDeleteId(null);
+    const prev = messages;
+    setMessages((m) => m.filter((x) => x.id !== id));
+    const { error } = await supabase.from("chat_messages").delete().eq("id", id);
+    if (error) {
+      setMessages(prev);
+      toast({ title: t("Ошибка", "Error"), description: error.message, variant: "destructive" });
+    }
+  };
+
+
   return (
     <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)] overflow-x-hidden w-full">
       <div className="flex items-center gap-2 mb-4">
