@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, Edit3, CalendarDays } from "lucide-react";
+import { Users, Link as LinkIcon, Copy, Send, X, CheckCircle2, XCircle, Archive, Clock, Trash2, Ban, ChevronDown, CalendarDays, Wallet, History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -19,16 +19,30 @@ interface SharedDebt {
   created_at: string;
 }
 
+interface DebtPayment {
+  id: string;
+  debt_id: string;
+  amount: number;
+  comment: string | null;
+  status: "pending" | "confirmed" | "rejected";
+  created_at: string;
+  confirmed_at: string | null;
+}
+
 const APP_URL = "https://cubetracer.com";
 
 const SharedDebts = () => {
   const [uid, setUid] = useState<string | null>(null);
   const [debts, setDebts] = useState<SharedDebt[]>([]);
+  const [payments, setPayments] = useState<DebtPayment[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
   const [expanded, setExpanded] = useState(true);
-  const [customPayId, setCustomPayId] = useState<string | null>(null);
-  const [customPayAmount, setCustomPayAmount] = useState("");
+  const [partialPayDebt, setPartialPayDebt] = useState<SharedDebt | null>(null);
+  const [partialAmount, setPartialAmount] = useState("");
+  const [partialComment, setPartialComment] = useState("");
+  const [partialSaving, setPartialSaving] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -46,8 +60,20 @@ const SharedDebts = () => {
       .select("*")
       .or(`creditor_user_id.eq.${userId},debtor_user_id.eq.${userId}`)
       .order("created_at", { ascending: false });
-    if (data) setDebts(data as SharedDebt[]);
+    if (data) {
+      setDebts(data as SharedDebt[]);
+      const ids = (data as SharedDebt[]).map((d) => d.id);
+      if (ids.length > 0) {
+        const { data: pays } = await supabase
+          .from("debt_payments").select("*").in("debt_id", ids)
+          .order("created_at", { ascending: false });
+        if (pays) setPayments(pays as DebtPayment[]);
+      } else {
+        setPayments([]);
+      }
+    }
   }, []);
+
 
   useEffect(() => { load(); }, [load]);
 
