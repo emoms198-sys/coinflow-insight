@@ -102,18 +102,78 @@ function isHabitVisibleToday(h: any, tz: string, now: Date): boolean {
   return true;
 }
 
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+};
+
 serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+
   const cronSecret = Deno.env.get("CRON_SECRET");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const bearer = req.headers.get("Authorization")?.replace("Bearer ", "");
   const hdrSecret = req.headers.get("x-cron-secret");
+
+  // Parse body once (may be empty)
+  let payload: any = {};
+  try { payload = await req.json(); } catch { /* empty */ }
+  const forceTest = payload?.force_test === true;
+
+  // Force-test path: authenticate as end user via their JWT
+  if (forceTest) {
+    if (!bearer) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    }
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: `Bearer ${bearer}` } },
+    });
+    const { data: claims, error: cErr } = await userClient.auth.getClaims(bearer);
+    if (cErr || !claims?.claims?.sub) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    }
+    const uid = claims.claims.sub as string;
+    const admin = createClient(supabaseUrl, serviceKey);
+    const { data: prof } = await admin.from("profiles")
+      .select("telegram_chat_id").eq("id", uid).maybeSingle();
+    const chatId = prof?.telegram_chat_id ? Number(prof.telegram_chat_id) : null;
+    if (!chatId) {
+      return new Response(
+        JSON.stringify({ ok: false, error: "Telegram не подключён" }),
+        { status: 400, headers: { ...CORS, "Content-Type": "application/json" } },
+      );
+    }
+    try {
+      await sendMessage(chatId, "✅ <b>Тест Cube: уведомления работают!</b>\n\nТеперь ты будешь получать напоминания о привычках вовремя.");
+      await admin.from("notification_logs").insert({
+        user_id: uid, scheduled_time: new Date().toISOString(),
+        sent_at: new Date().toISOString(), status: "sent",
+      });
+      return new Response(JSON.stringify({ ok: true, test: true }), {
+        headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    } catch (e) {
+      await admin.from("notification_logs").insert({
+        user_id: uid, scheduled_time: new Date().toISOString(),
+        status: "failed", error_message: String(e),
+      });
+      return new Response(
+        JSON.stringify({ ok: false, error: String(e) }),
+        { status: 500, headers: { ...CORS, "Content-Type": "application/json" } },
+      );
+    }
+  }
+
   const authorized = (cronSecret && hdrSecret === cronSecret) || bearer === serviceKey;
   if (!authorized) return new Response("Unauthorized", { status: 401 });
 
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const supabase = createClient(supabaseUrl, serviceKey);
 
   const now = new Date();
   const nowUtcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
