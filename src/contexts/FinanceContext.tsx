@@ -506,6 +506,17 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       telegram_notifications_enabled: h.telegramNotifications,
     } as any).select().single();
     if (data && !error) {
+      // Verify reminder_time_utc was saved; retry conversion if empty
+      if (h.time && !(data as any).reminder_time_utc) {
+        const retryUtc = localTimeToUtcTime(h.time, tz || "Europe/Moscow");
+        console.warn(`[addHabit] reminder_time_utc empty for ${data.id}, retrying with ${retryUtc}`);
+        const { error: upErr } = await supabase
+          .from("habits")
+          .update({ reminder_time_utc: retryUtc } as any)
+          .eq("id", (data as any).id);
+        if (upErr) console.error("[addHabit] retry failed", upErr);
+        else (data as any).reminder_time_utc = retryUtc;
+      }
       setHabits((prev) => [...prev, {
         id: data.id,
         title: (data as any).name,
