@@ -124,7 +124,9 @@ const Settings = ({ onClose }: SettingsProps) => {
   };
 
   const handleTestNotification = async () => {
-    const { data, error } = await supabase.functions.invoke("telegram-test-notify");
+    const { data, error } = await supabase.functions.invoke("habit-reminder-cron", {
+      body: { force_test: true },
+    });
     if (error || (data as any)?.ok === false) {
       const msg = (data as any)?.error || error?.message || t("Не удалось отправить", "Failed to send");
       toast.error(msg);
