@@ -28,10 +28,19 @@ async function sendMessage(chatId: number, text: string, habitId?: string) {
     },
     body: JSON.stringify(body),
   });
-  if (!r.ok) {
-    const errText = await r.text();
-    console.error("Telegram send fail", r.status, errText);
-    throw new Error(`Telegram ${r.status}: ${errText}`);
+  const respText = await r.text();
+  let tgOk = r.ok;
+  let tgErr = "";
+  try {
+    const parsed = JSON.parse(respText);
+    if (parsed && parsed.ok === false) {
+      tgOk = false;
+      tgErr = parsed.description || parsed.error || respText;
+    }
+  } catch { /* non-JSON */ }
+  if (!tgOk) {
+    console.error("Telegram send fail", r.status, respText);
+    throw new Error(`Telegram ${r.status}: ${tgErr || respText}`);
   }
 }
 
