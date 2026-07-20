@@ -13,6 +13,7 @@ import ResetPassword from "./pages/ResetPassword";
 import DebtInvite from "./pages/DebtInvite";
 import AuthPage from "./components/AuthPage";
 import Onboarding from "./components/Onboarding";
+import OAuthConsent from "./pages/OAuthConsent";
 
 
 const queryClient = new QueryClient();
@@ -114,7 +115,18 @@ const Gate = () => {
     );
   }
 
-
+  // OAuth consent must stay on the same URL — after login the same URL renders consent.
+  if (location.pathname === "/.lovable/oauth/consent") {
+    if (loading) {
+      return (
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="animate-pulse text-muted-foreground">Загрузка...</div>
+        </div>
+      );
+    }
+    if (!session) return <AuthPage />;
+    return <OAuthConsent />;
+  }
 
   if (loading || !onboardingChecked) {
     return (

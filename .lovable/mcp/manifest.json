@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "sdk_version": "0.24.0",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://bscbxaouisyociwhlmpu.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "cube-mcp",
+      "version": "0.1.0",
+      "title": "Cube"
+    },
+    "tools": [
+      {
+        "name": "list_transactions",
+        "title": "Список транзакций",
+        "description": "Возвращает последние финансовые транзакции пользователя (доходы и расходы).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "description": "Сколько последних транзакций вернуть (1-200). По умолчанию 30.",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "type": {
+              "description": "Опциональный фильтр по типу.",
+              "type": "string",
+              "enum": [
+                "income",
+                "expense"
+              ]
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "add_transaction",
+        "title": "Добавить транзакцию",
+        "description": "Создаёт финансовую транзакцию (доход или расход) для пользователя.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "income",
+                "expense"
+              ],
+              "description": "Тип операции."
+            },
+            "amount": {
+              "type": "number",
+              "description": "Сумма (целое, в валюте пользователя)."
+            },
+            "category": {
+              "type": "string",
+              "description": "Категория, напр. 'food', 'salary'."
+            },
+            "description": {
+              "description": "Комментарий.",
+              "type": "string"
+            },
+            "currency": {
+              "description": "Символ валюты, напр. '$', '€', '₽'.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "amount",
+            "category"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_habits",
+        "title": "Список привычек",
+        "description": "Возвращает все привычки пользователя с расписанием и историей выполнения.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "mark_habit_done",
+        "title": "Отметить привычку выполненной",
+        "description": "Добавляет указанную дату (или сегодня) в completed_dates привычки.",
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "habit_id": {
+              "type": "string",
+              "description": "UUID привычки."
+            },
+            "date": {
+              "description": "ISO-дата (YYYY-MM-DD). По умолчанию — сегодня.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "habit_id"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_debts",
+        "title": "Список долгов",
+        "description": "Возвращает все долги пользователя с текущим прогрессом.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_goals",
+        "title": "Список целей",
+        "description": "Возвращает финансовые и другие цели пользователя.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "add_diary_entry",
+        "title": "Добавить запись в дневник",
+        "description": "Создаёт запись в дневнике: заметку или задачу.",
+        "annotations": {
+          "readOnlyHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "Текст записи."
+            },
+            "entry_type": {
+              "description": "Тип: заметка или задача. По умолчанию 'note'.",
+              "type": "string",
+              "enum": [
+                "note",
+                "task"
+              ]
+            },
+            "mood": {
+              "description": "Настроение (эмодзи или слово).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_diary_entries",
+        "title": "Список записей дневника",
+        "description": "Возвращает последние записи дневника пользователя.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "description": "Сколько записей вернуть (1-100). По умолчанию 20.",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
