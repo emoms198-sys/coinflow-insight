@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { buildAttachmentPath, isValidUsername, MAX_CHAT_FILE_SIZE, normalizeUsername, validateChatFile } from "./utils";
+
+describe("Cube Chat rules", () => {
+  it("normalizes usernames case-insensitively and without @", () => {
+    expect(normalizeUsername("  @Alexander ")).toBe("alexander");
+    expect(isValidUsername("@marat_25")).toBe(true);
+    expect(isValidUsername("a")).toBe(false);
+    expect(isValidUsername("two words")).toBe(false);
+  });
+
+  it("rejects files above the agreed 25 MB limit", () => {
+    expect(validateChatFile({ size: MAX_FILE_SIZE, type: "image/png" })).toBeNull();
+    expect(validateChatFile({ size: MAX_FILE_SIZE + 1, type: "image/png" })).toBe("Размер файла превышает 25 МБ");
+  });
+
+  it("allows documents and media but rejects executable files", () => {
+    expect(validateChatFile({ size: 1000, type: "application/pdf" })).toBeNull();
+    expect(validateChatFile({ size: 1000, type: "video/mp4" })).toBeNull();
+    expect(validateChatFile({ size: 1000, type: "application/x-msdownload" })).toBe("Этот формат файла не поддерживается");
+  });
+
+  it("places each attachment inside its conversation and message folders", () => {
+    const path = buildAttachmentPath("conversation", "message", "../my report.pdf");
+    expect(path.startsWith("conversation/message/")).toBe(true);
+    expect(path).not.toContain("../");
+    expect(path.endsWith("my_report.pdf")).toBe(true);
+  });
+});

@@ -129,6 +129,201 @@ export type Database = {
           },
         ]
       }
+      chat_reports: {
+        Row: {
+          created_at: string
+          details: string
+          id: string
+          message_id: string | null
+          reason: string
+          reported_user_id: string | null
+          reporter_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: string
+          id?: string
+          message_id?: string | null
+          reason: string
+          reported_user_id?: string | null
+          reporter_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          id?: string
+          message_id?: string | null
+          reason?: string
+          reported_user_id?: string | null
+          reporter_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_reported_user_id_fkey"
+            columns: ["reported_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communities: {
+        Row: {
+          category: string | null
+          conversation_id: string
+          cover_url: string | null
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          conversation_id: string
+          cover_url?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          conversation_id?: string
+          cover_url?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communities_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: true
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_join_requests: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          id: string
+          responded_at: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          id?: string
+          responded_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          responded_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_join_requests_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_join_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_moderation: {
+        Row: {
+          action: string
+          actor_id: string
+          conversation_id: string
+          created_at: string
+          id: string
+          message_id: string | null
+          reason: string
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          reason?: string
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          reason?: string
+          target_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_moderation_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_moderation_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_moderation_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_moderation_target_user_id_fkey"
+            columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_requests: {
         Row: {
           created_at: string
@@ -200,6 +395,58 @@ export type Database = {
           {
             foreignKeyName: "contacts_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_invites: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          max_uses: number | null
+          revoked_at: string | null
+          token: string
+          use_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number | null
+          revoked_at?: string | null
+          token?: string
+          use_count?: number
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number | null
+          revoked_at?: string | null
+          token?: string
+          use_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_invites_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_invites_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -732,6 +979,7 @@ export type Database = {
           message_type: string
           reply_to_message_id: string | null
           sender_id: string
+          shared_result_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -746,6 +994,7 @@ export type Database = {
           message_type?: string
           reply_to_message_id?: string | null
           sender_id: string
+          shared_result_id?: string | null
         }
         Update: {
           client_id?: string
@@ -759,6 +1008,7 @@ export type Database = {
           message_type?: string
           reply_to_message_id?: string | null
           sender_id?: string
+          shared_result_id?: string | null
         }
         Relationships: [
           {
@@ -787,6 +1037,13 @@ export type Database = {
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_shared_result_id_fkey"
+            columns: ["shared_result_id"]
+            isOneToOne: false
+            referencedRelation: "shared_results"
             referencedColumns: ["id"]
           },
         ]
@@ -1031,6 +1288,48 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      shared_results: {
+        Row: {
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          owner_id: string
+          result_date: string
+          result_type: string
+          source_path: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          owner_id: string
+          result_date?: string
+          result_type: string
+          source_path?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          owner_id?: string
+          result_date?: string
+          result_type?: string
+          source_path?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_results_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       telegram_updates: {
         Row: {
@@ -1283,6 +1582,36 @@ export type Database = {
         }
         Relationships: []
       }
+      workgroups: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          project_goal: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          project_goal?: string
+          updated_at?: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          project_goal?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workgroups_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: true
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1298,6 +1627,10 @@ export type Database = {
         Returns: boolean
       }
       block_cube_user: { Args: { _blocked_id: string }; Returns: undefined }
+      can_access_chat_file: {
+        Args: { _name: string; _user_id: string }
+        Returns: boolean
+      }
       can_invite_cube_user: {
         Args: { _inviter_id: string; _kind?: string; _target_id: string }
         Returns: boolean
@@ -1314,8 +1647,20 @@ export type Database = {
         Args: { _conversation_id: string; _sender_id: string }
         Returns: boolean
       }
+      can_upload_chat_file: {
+        Args: { _name: string; _user_id: string }
+        Returns: boolean
+      }
       conversation_role: {
         Args: { _conversation_id: string; _user_id: string }
+        Returns: string
+      }
+      create_conversation_invite: {
+        Args: {
+          _conversation_id: string
+          _expires_at?: string
+          _max_uses?: number
+        }
         Returns: string
       }
       create_direct_conversation: {
@@ -1333,6 +1678,17 @@ export type Database = {
         Returns: string
       }
       delete_cube_message: { Args: { _message_id: string }; Returns: undefined }
+      get_cube_profiles: {
+        Args: { _ids: string[] }
+        Returns: {
+          avatar_url: string
+          bio: string
+          full_name: string
+          id: string
+          last_seen_at: string
+          username: string
+        }[]
+      }
       get_shared_debt_by_token: {
         Args: { _token: string }
         Returns: {
@@ -1350,12 +1706,48 @@ export type Database = {
         Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
       }
+      join_conversation_invite: { Args: { _token: string }; Returns: string }
+      join_public_community: {
+        Args: { _conversation_id: string }
+        Returns: undefined
+      }
+      list_cube_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          conversation_id: string
+          description: string
+          is_public: boolean
+          last_message_content: string
+          last_message_created_at: string
+          last_message_id: string
+          last_message_sender_id: string
+          last_message_type: string
+          last_read_at: string
+          other_avatar_url: string
+          other_full_name: string
+          other_user_id: string
+          other_username: string
+          role: string
+          title: string
+          type: string
+          unread_count: number
+        }[]
+      }
       mark_conversation_read: {
         Args: { _conversation_id: string; _mark_read?: boolean }
         Returns: undefined
       }
       remove_conversation_member: {
         Args: { _conversation_id: string; _target_id: string }
+        Returns: undefined
+      }
+      request_community_join: {
+        Args: { _conversation_id: string }
+        Returns: string
+      }
+      respond_community_join: {
+        Args: { _accept: boolean; _request_id: string }
         Returns: undefined
       }
       respond_contact_request: {

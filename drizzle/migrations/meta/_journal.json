@@ -15,6 +15,20 @@
       "when": 1796855648043,
       "tag": "0001_cube_chat_conversations_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796879562500,
+      "tag": "0002_cube_chat_communities_results",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796879578814,
+      "tag": "0003_cube_chat_attachment_storage_security",
+      "breakpoints": true
     }
   ]
 }
