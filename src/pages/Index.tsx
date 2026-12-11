@@ -8,6 +8,7 @@ import HabitTracker from "@/components/HabitTracker";
 import EnglishWords from "@/components/EnglishWords";
 import Diary from "@/components/Diary";
 import AiChat from "@/components/AiChat";
+import CubeChat from "@/components/chat/CubeChat";
 import { AI_CHAT_NAVIGATE_EVENT } from "@/lib/aiChatBridge";
 
 const IndexInner = () => {
@@ -51,11 +52,13 @@ const IndexInner = () => {
         return <Diary />;
       case "ai_chat":
         return <AiChat />;
+      case "chats":
+        return <CubeChat />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-background max-w-md mx-auto relative overflow-x-hidden">
+    <div className={`min-h-screen bg-background mx-auto relative overflow-x-hidden ${active === "chats" ? "max-w-6xl" : "max-w-md"}`}>
       <AnimatePresence mode="wait">
         <motion.div
           key={active}

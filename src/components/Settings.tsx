@@ -29,6 +29,7 @@ const screenOptions: { id: Screen; labelRu: string; labelEn: string }[] = [
   { id: "english", labelRu: "English", labelEn: "English" },
   { id: "diary", labelRu: "Дневник", labelEn: "Diary" },
   { id: "ai_chat", labelRu: "AI Чат", labelEn: "AI Chat" },
+  { id: "chats", labelRu: "Чаты", labelEn: "Chats" },
 ];
 
 const TELEGRAM_BOT_USERNAME = "cubetracker_bot";

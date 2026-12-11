@@ -1627,8 +1627,20 @@ export type Database = {
         Returns: boolean
       }
       block_cube_user: { Args: { _blocked_id: string }; Returns: undefined }
+      can_access_chat_avatar: {
+        Args: { _name: string; _user_id: string }
+        Returns: boolean
+      }
       can_access_chat_file: {
         Args: { _name: string; _user_id: string }
+        Returns: boolean
+      }
+      can_access_typing_topic: {
+        Args: { _topic: string; _user_id: string }
+        Returns: boolean
+      }
+      can_attach_cube_result: {
+        Args: { _result_id: string; _user_id: string }
         Returns: boolean
       }
       can_invite_cube_user: {
@@ -1645,6 +1657,10 @@ export type Database = {
       }
       can_send_cube_message: {
         Args: { _conversation_id: string; _sender_id: string }
+        Returns: boolean
+      }
+      can_upload_chat_avatar: {
+        Args: { _name: string; _user_id: string }
         Returns: boolean
       }
       can_upload_chat_file: {
@@ -1678,6 +1694,19 @@ export type Database = {
         Returns: string
       }
       delete_cube_message: { Args: { _message_id: string }; Returns: undefined }
+      discover_cube_communities: {
+        Args: { _query?: string }
+        Returns: {
+          avatar_url: string
+          conversation_id: string
+          description: string
+          is_member: boolean
+          is_public: boolean
+          member_count: number
+          request_status: string
+          title: string
+        }[]
+      }
       get_cube_profiles: {
         Args: { _ids: string[] }
         Returns: {

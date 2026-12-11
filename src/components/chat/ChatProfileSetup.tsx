@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Camera } from "lucide-react";
+import { ChatAvatar } from "./ChatAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { isValidUsername, normalizeUsername } from "@/lib/chat/utils";
 import type { ChatProfile } from "@/lib/chat/types";
@@ -22,13 +23,34 @@ export function ChatProfileSetup({ userId, email, profile, open, onSaved }: Prop
   const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
+  const [avatarPath, setAvatarPath] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setUsername(profile?.username || "");
     setFullName(profile?.full_name || email?.split("@")[0] || "");
     setBio(profile?.bio || "");
+    setAvatarPath(profile?.avatar_url || null);
   }, [profile, email, open]);
+
+  const uploadAvatar = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+      toast.error("Выберите изображение до 5 МБ");
+      return;
+    }
+    setUploading(true);
+    const path = `user/${userId}/${crypto.randomUUID()}.${file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "jpg"}`;
+    const { error } = await supabase.storage.from("chat-avatars").upload(path, file, { contentType: file.type });
+    if (error) toast.error(error.message);
+    else {
+      setAvatarPath(path);
+      await supabase.from("profiles").upsert({ id: userId, avatar_url: path });
+      toast.success("Фотография загружена");
+    }
+    setUploading(false);
+  };
 
   const save = async () => {
     const normalized = normalizeUsername(username);
@@ -46,6 +68,7 @@ export function ChatProfileSetup({ userId, email, profile, open, onSaved }: Prop
       username: normalized,
       full_name: fullName.trim(),
       bio: bio.trim(),
+      avatar_url: avatarPath,
       last_seen_at: new Date().toISOString(),
     };
     const { data, error } = await supabase.from("profiles").upsert(payload).select("id,username,full_name,bio,avatar_url,last_seen_at").single();
@@ -68,11 +91,11 @@ export function ChatProfileSetup({ userId, email, profile, open, onSaved }: Prop
           <DialogDescription>Username нужен для поиска и личных сообщений. Его можно изменить позже.</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-3 py-2">
-          <Avatar className="h-14 w-14">
-            <AvatarImage src={profile?.avatar_url || undefined} />
-            <AvatarFallback className="bg-primary/15 text-primary text-lg">{fullName.trim().slice(0, 1).toUpperCase() || "C"}</AvatarFallback>
-          </Avatar>
-          <p className="text-sm text-muted-foreground">Telegram ID и другие служебные данные не видны собеседникам.</p>
+          <ChatAvatar path={avatarPath} name={fullName || "Cube"} className="h-14 w-14" fallbackClassName="bg-primary/15 text-primary text-lg" />
+          <div className="space-y-2">
+            <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer text-primary"><Camera size={16} />{uploading ? "Загружаем…" : "Загрузить фотографию"}<input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(event) => uploadAvatar(event.target.files?.[0])} /></label>
+            <p className="text-xs text-muted-foreground">Telegram ID и служебные данные скрыты.</p>
+          </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="chat-name">Имя</Label>

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Zap, BookOpen, Bot } from "lucide-react";
+import { LayoutDashboard, Zap, BookOpen, Bot, MessageCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { useFinance, Screen } from "@/contexts/FinanceContext";
 
@@ -11,6 +11,7 @@ const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementT
   { id: "dashboard", labelRu: "Главная", labelEn: "Home", icon: LayoutDashboard },
   { id: "habits", labelRu: "Привычки", labelEn: "Habits", icon: Zap },
   { id: "ai_chat", labelRu: "AI Чат", labelEn: "AI Chat", icon: Bot },
+  { id: "chats", labelRu: "Чаты", labelEn: "Chats", icon: MessageCircle },
   { id: "diary", labelRu: "Дневник", labelEn: "Diary", icon: BookOpen },
 ];
 

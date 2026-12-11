@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Search, UserPlus, MessageCircle, Check, X, Trash2, Ban, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ChatAvatar } from "./ChatAvatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -106,7 +106,7 @@ export function ChatPeople({ userId, onOpenConversation }: Props) {
   const renderProfile = (profile: ChatProfile, actions: React.ReactNode) => (
     <div key={profile.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
       <button className="flex items-center gap-3 flex-1 min-w-0 text-left" onClick={() => setSelected(profile)}>
-        <Avatar><AvatarImage src={profile.avatar_url || undefined} /><AvatarFallback>{displayName(profile.username, profile.full_name).slice(0, 1)}</AvatarFallback></Avatar>
+        <ChatAvatar path={profile.avatar_url} name={displayName(profile.username, profile.full_name)} />
         <div className="min-w-0">
           <p className="font-medium truncate">{displayName(profile.username, profile.full_name)}</p>
           <p className="text-xs text-muted-foreground truncate">@{profile.username}</p>
@@ -171,7 +171,7 @@ export function ChatPeople({ userId, onOpenConversation }: Props) {
         <DialogContent className="max-w-sm">
           {selected && <>
             <DialogHeader className="items-center text-center">
-              <Avatar className="h-20 w-20"><AvatarImage src={selected.avatar_url || undefined} /><AvatarFallback className="text-2xl">{displayName(selected.username, selected.full_name).slice(0, 1)}</AvatarFallback></Avatar>
+              <ChatAvatar path={selected.avatar_url} name={displayName(selected.username, selected.full_name)} className="h-20 w-20" fallbackClassName="text-2xl" />
               <DialogTitle>{displayName(selected.username, selected.full_name)}</DialogTitle>
               <DialogDescription>@{selected.username}</DialogDescription>
             </DialogHeader>

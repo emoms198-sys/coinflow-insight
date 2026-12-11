@@ -29,6 +29,20 @@
       "when": 1796879578814,
       "tag": "0003_cube_chat_attachment_storage_security",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796964119919,
+      "tag": "0004_cube_chat_discovery_typing_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796964176360,
+      "tag": "0005_cube_chat_avatar_storage_security",
+      "breakpoints": true
     }
   ]
 }

@@ -10,8 +10,8 @@ describe("Cube Chat rules", () => {
   });
 
   it("rejects files above the agreed 25 MB limit", () => {
-    expect(validateChatFile({ size: MAX_FILE_SIZE, type: "image/png" })).toBeNull();
-    expect(validateChatFile({ size: MAX_FILE_SIZE + 1, type: "image/png" })).toBe("Размер файла превышает 25 МБ");
+    expect(validateChatFile({ size: MAX_CHAT_FILE_SIZE, type: "image/png" })).toBeNull();
+    expect(validateChatFile({ size: MAX_CHAT_FILE_SIZE + 1, type: "image/png" })).toBe("Размер файла превышает 25 МБ");
   });
 
   it("allows documents and media but rejects executable files", () => {
