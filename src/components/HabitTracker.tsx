@@ -9,6 +9,7 @@ import DailyQuote from "@/components/DailyQuote";
 import { HabitCoachModal } from "@/components/ai/HabitAiModals";
 import { supabase } from "@/integrations/supabase/client";
 import { openAiChat } from "@/lib/aiChatBridge";
+import { ShareResultButton } from "@/components/chat/ShareResultButton";
 
 const WEEKDAY_LABELS_RU = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 const WEEKDAY_LABELS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -392,6 +393,7 @@ const HabitTracker = ({ onOpenEnglish }: { onOpenEnglish?: () => void }) => {
                 {habit.telegramNotifications && <span className="text-primary text-[10px]">✈️</span>}
               </div>
             </button>
+            <ShareResultButton draft={{ resultType: "habit", title: `${t("Привычка", "Habit")}: ${habit.title}`, data: { [t("Выполнено в выбранный день", "Done on selected day")]: isDone ? t("Да", "Yes") : t("Нет", "No"), [t("Всего отметок", "Total check-ins")]: habit.completedDates.length }, sourcePath: "/", resultDate: selectedDate }} />
             <button onClick={() => removeHabit(habit.id)} className="text-muted-foreground hover:text-expense shrink-0"><Trash2 size={14} /></button>
           </motion.div>
         );

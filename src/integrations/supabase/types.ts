@@ -1740,6 +1740,17 @@ export type Database = {
         Args: { _conversation_id: string }
         Returns: undefined
       }
+      list_community_join_requests: {
+        Args: { _conversation_id: string }
+        Returns: {
+          avatar_url: string
+          created_at: string
+          full_name: string
+          id: string
+          user_id: string
+          username: string
+        }[]
+      }
       list_cube_conversations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1801,6 +1812,10 @@ export type Database = {
       }
       toggle_cube_message_pin: {
         Args: { _message_id: string; _pinned: boolean }
+        Returns: undefined
+      }
+      transfer_conversation_ownership: {
+        Args: { _conversation_id: string; _target_id: string }
         Returns: undefined
       }
     }

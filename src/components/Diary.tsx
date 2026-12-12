@@ -8,6 +8,7 @@ import { downloadCsv } from "@/lib/csvExport";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import MindMap from "./MindMap";
+import { ShareResultButton } from "@/components/chat/ShareResultButton";
 
 const ENTRIES_PER_PAGE = 7;
 
@@ -483,6 +484,7 @@ const Diary = () => {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {entry.entryType === "task" && editingId !== entry.id && <ShareResultButton draft={{ resultType: "task", title: entry.text.slice(0, 160), data: { [t("Статус", "Status")]: entry.completed ? t("Выполнено", "Completed") : t("В работе", "In progress"), [t("Дата", "Date")]: formatDate(entry.date) }, sourcePath: "/", resultDate: entry.date.slice(0, 10) }} />}
               {entry.entryType === "note" && editingId !== entry.id && (
                 <button
                   onClick={() => setMindMapNote({ id: entry.id, text: entry.text })}

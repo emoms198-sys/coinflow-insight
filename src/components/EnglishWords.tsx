@@ -8,6 +8,7 @@ import { useMemo, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { downloadCsv } from "@/lib/csvExport";
 import { supabase } from "@/integrations/supabase/client";
+import { ShareResultButton } from "@/components/chat/ShareResultButton";
 
 interface Word {
   en: string;
@@ -4453,6 +4454,7 @@ const EnglishWords = () => {
 
   return (
     <div className="px-5 pt-12 pb-24 max-w-md mx-auto space-y-4">
+      {/* Cube Chat sharing is always explicit: metrics are selected in the share dialog. */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-foreground">{t("Английский", "English")}</h1>
@@ -4461,6 +4463,7 @@ const EnglishWords = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <ShareResultButton variant="secondary" draft={{ resultType: "english", title: t("Прогресс английского", "English progress"), data: { [t("Изучено слов", "Words learned")]: learnedCount, [t("Всего слов", "Total words")]: totalCount, [t("Прогресс", "Progress")]: `${Math.round((learnedCount / totalCount) * 100)}%` }, sourcePath: "/" }} />
           <button
             onClick={() => {
               const headers = [t("Слово", "Word"), t("Перевод", "Translation"), t("Транскрипция", "Transcription"), t("Уровень", "Level"), t("Выучено", "Learned")];

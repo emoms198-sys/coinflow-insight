@@ -4,6 +4,7 @@ import { Plus, Trash2, CreditCard, X, CalendarDays, Star, Coins, Edit3, CheckCir
 import { useFinance } from "@/contexts/FinanceContext";
 import { toast } from "sonner";
 import SharedDebts from "./SharedDebts";
+import { ShareResultButton } from "@/components/chat/ShareResultButton";
 
 const DebtManager = () => {
   const { debts, totalDebt, addDebt, removeDebt, payDebt, updateDebt, goals, totalGoalTarget, addGoal, removeGoal, addToGoal, currency, t, fmt, allocation } = useFinance();
@@ -291,7 +292,7 @@ const DebtManager = () => {
           <motion.div key={goal.id} layout className="card-glass p-3 space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Star size={12} className="text-warning" /> {goal.title}</p>
-              <button onClick={() => removeGoal(goal.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button>
+              <div className="flex items-center"><ShareResultButton draft={{ resultType: "goal", title: `${t("Финансовая цель", "Financial goal")}: ${goal.title}`, data: { [t("Прогресс", "Progress")]: `${Math.round(progress)}%`, [t("Накоплено", "Saved")]: `${currency}${fmt(goal.savedAmount)}`, [t("Цель", "Target")]: `${currency}${fmt(goal.targetAmount)}` }, sourcePath: "/" }} /><button onClick={() => removeGoal(goal.id)} className="text-muted-foreground hover:text-expense"><Trash2 size={14} /></button></div>
             </div>
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>{t("Осталось", "Remaining")}: {currency}{fmt(remaining)}</span>
