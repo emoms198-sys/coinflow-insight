@@ -30,7 +30,7 @@ export function ChatPrivacySettings({ userId, open, onOpenChange }: { userId: st
   const update = async <K extends keyof Privacy>(key: K, value: Privacy[K]) => {
     const previous = settings;
     setSettings({ ...settings, [key]: value });
-    const { error } = await supabase.from("user_privacy_settings").upsert({ user_id: userId, [key]: value });
+    const { error } = await supabase.from("user_privacy_settings").update({ [key]: value }).eq("user_id", userId);
     if (error) { setSettings(previous); toast.error(error.message); }
   };
 

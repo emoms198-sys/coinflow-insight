@@ -50,6 +50,20 @@
       "when": 1797056522558,
       "tag": "0006_cube_chat_membership_management",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797061925845,
+      "tag": "0007_cube_chat_fail_closed_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797062012522,
+      "tag": "0008_cube_chat_message_integrity",
+      "breakpoints": true
     }
   ]
 }

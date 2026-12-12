@@ -67,7 +67,7 @@ export default function CubeChat() {
       const { data: ownProfile } = await supabase.from("profiles").select("id,username,full_name,bio,avatar_url,last_seen_at").eq("id", user.id).maybeSingle();
       setProfile(ownProfile as ChatProfile | null);
       setProfileOpen(!ownProfile?.username);
-      if (ownProfile) await supabase.from("user_privacy_settings").upsert({ user_id: user.id });
+      if (ownProfile) await supabase.from("user_privacy_settings").upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
       await loadConversations();
       setLoading(false);
     });
@@ -78,7 +78,7 @@ export default function CubeChat() {
     const updateActivity = () => supabase.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", userId).then(() => undefined);
     updateActivity();
     const interval = window.setInterval(updateActivity, 60000);
-    const channel = supabase.channel(`cube-notifications-${userId}`)
+    const channel = supabase.channel(`cube-notifications-${userId}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_notifications", filter: `user_id=eq.${userId}` }, () => {
         if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
         refreshTimer.current = window.setTimeout(loadConversations, 250);

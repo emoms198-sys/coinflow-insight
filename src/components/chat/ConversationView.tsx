@@ -64,7 +64,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
     if (data) setProfiles((current) => ({ ...current, ...Object.fromEntries(data.map((profile) => [profile.id, profile as ChatProfile])) }));
   }, []);
 
-  const loadMessages = useCallback(async (before?: string, query = search) => {
+  const loadMessages = useCallback(async (before?: string, query = "") => {
     if (!before) setLoading(true);
     let request = supabase.from("messages").select(MESSAGE_SELECT).eq("conversation_id", conversation.conversation_id).order("created_at", { ascending: false }).limit(31);
     if (before) request = request.lt("created_at", before);
@@ -80,12 +80,12 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
     if (!before && !query) {
       supabase.rpc("mark_conversation_read", { _conversation_id: conversation.conversation_id, _mark_read: true }).then(() => onChanged());
     }
-  }, [conversation.conversation_id, loadProfiles, onChanged, search]);
+  }, [conversation.conversation_id, loadProfiles, onChanged]);
 
   useEffect(() => {
     setMessages([]); setSearch(""); setSearchOpen(false); setReplyTo(null);
     loadMessages(undefined, "");
-    const channel = supabase.channel(`cube-messages-${conversation.conversation_id}`)
+    const channel = supabase.channel(`cube-messages-${conversation.conversation_id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversation.conversation_id}` }, async (payload) => {
         const message = await fetchMessage(payload.new.id as string);
         if (!message) return;
@@ -97,8 +97,16 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${conversation.conversation_id}` }, async (payload) => {
         const message = await fetchMessage(payload.new.id as string);
         if (message) setMessages((current) => current.map((item) => item.id === message.id ? message : item));
-      }).subscribe();
-    return () => { supabase.removeChannel(channel); };
+      }).subscribe((status) => {
+        if (status === "SUBSCRIBED") loadMessages(undefined, "");
+      });
+    const refresh = window.setInterval(async () => {
+      const ids = messagesRef.current.filter((message) => !message.pending && !message.failed).map((message) => message.id);
+      if (!ids.length) return;
+      const { data } = await supabase.from("messages").select(MESSAGE_SELECT).in("id", ids);
+      if (data) setMessages((current) => current.map((message) => (data as unknown as CubeMessage[]).find((row) => row.id === message.id) || message));
+    }, 5000);
+    return () => { window.clearInterval(refresh); supabase.removeChannel(channel); };
   }, [conversation.conversation_id, fetchMessage, loadMessages, loadProfiles, onChanged, userId]);
 
   useEffect(() => {
@@ -137,6 +145,14 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
       shared_result_id: draft.shared_result_id,
     }).select(MESSAGE_SELECT).single();
     if (error) {
+      if (error.code === "23505") {
+        const { data: existing } = await supabase.from("messages").select(MESSAGE_SELECT).eq("sender_id", userId).eq("client_id", draft.client_id).single();
+        if (existing) {
+          setMessages((current) => current.map((item) => item.client_id === draft.client_id ? existing as unknown as CubeMessage : item));
+          onChanged();
+          return;
+        }
+      }
       setMessages((current) => current.map((item) => item.id === draft.id ? { ...item, pending: false, failed: true } : item));
       return;
     }
@@ -186,19 +202,20 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
       setUploadProgress(Math.round(((index + 1) / files.length) * 100));
     }
     const full = await fetchMessage(savedMessage.id);
-    if (full) setMessages((current) => current.some((item) => item.id === full.id) ? current : [...current, full]);
+    if (full) setMessages((current) => current.some((item) => item.id === full.id) ? current.map((item) => item.id === full.id ? full : item) : [...current, full]);
     setUploadProgress(null); setFailedFiles(failed); onChanged();
     if (failed.length) toast.error(`${failed.length} файлов не отправлены. Можно повторить.`); else toast.success("Вложение отправлено");
   };
 
   const toggleRecording = async () => {
-    if (recording) { recorder.current?.stop(); return; }
+    if (recording) { recorder.current?.stop(); setRecording(false); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);
       const chunks: Blob[] = [];
       mediaRecorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
       mediaRecorder.onstop = () => {
+        setRecording(false);
         stream.getTracks().forEach((track) => track.stop());
         const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
         uploadFiles([new File([blob], `voice-${Date.now()}.webm`, { type: blob.type })], true);

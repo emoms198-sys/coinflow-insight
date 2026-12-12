@@ -12,7 +12,7 @@ import CubeChat from "@/components/chat/CubeChat";
 import { AI_CHAT_NAVIGATE_EVENT } from "@/lib/aiChatBridge";
 
 const IndexInner = () => {
-  const [active, setActive] = useState<Screen>("dashboard");
+  const [active, setActive] = useState<Screen>(() => new URLSearchParams(window.location.search).has("chat_invite") ? "chats" : "dashboard");
   const { t } = useFinance();
 
   useEffect(() => {

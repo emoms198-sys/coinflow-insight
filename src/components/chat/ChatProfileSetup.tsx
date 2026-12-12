@@ -77,7 +77,7 @@ export function ChatProfileSetup({ userId, email, profile, open, onSaved }: Prop
       setSaving(false);
       return;
     }
-    await supabase.from("user_privacy_settings").upsert({ user_id: userId });
+    await supabase.from("user_privacy_settings").upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
     toast.success("Профиль Cube Chat готов");
     onSaved(data as ChatProfile);
     setSaving(false);
