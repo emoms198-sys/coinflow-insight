@@ -11,6 +11,7 @@ import type { ChatProfile, ConversationSummary, CubeMessage, MessageAttachment }
 import { buildAttachmentPath, displayName, messageTypeForFile, validateChatFile } from "@/lib/chat/utils";
 import { AttachmentView } from "./AttachmentView";
 import { ConversationSettings } from "./ConversationSettings";
+import { ChatCover } from "./ChatCover";
 import { toast } from "sonner";
 
 const MESSAGE_SELECT = "*,message_attachments(*),message_reactions(*),message_reads(*),shared_results(*)";
@@ -39,6 +40,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [coverPath, setCoverPath] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [failedFiles, setFailedFiles] = useState<File[]>([]);
   const [recording, setRecording] = useState(false);
@@ -50,6 +52,16 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
   const recorder = useRef<MediaRecorder | null>(null);
 
   useEffect(() => { messagesRef.current = messages; }, [messages]);
+
+  useEffect(() => {
+    let active = true;
+    setCoverPath(null);
+    if (conversation.type !== "community") return;
+    supabase.from("communities").select("cover_url").eq("conversation_id", conversation.conversation_id).maybeSingle().then(({ data }) => {
+      if (active) setCoverPath(data?.cover_url || null);
+    });
+    return () => { active = false; };
+  }, [conversation.conversation_id, conversation.type, settingsOpen]);
 
   const fetchMessage = useCallback(async (id: string) => {
     const { data, error } = await supabase.from("messages").select(MESSAGE_SELECT).eq("id", id).single();
@@ -265,13 +277,27 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
       shared_result_id: source.shared_result_id,
     }).select("id").single();
     if (error) { toast.error(error.message); return; }
-    for (const attachment of source.message_attachments || []) {
-      const { data: signed } = await supabase.storage.from(attachment.bucket_id).createSignedUrl(attachment.storage_path, 120);
-      if (!signed) continue;
-      const blob = await (await fetch(signed.signedUrl)).blob();
-      const path = buildAttachmentPath(forwardTarget, targetMessage.id, attachment.file_name);
-      const { error: uploadError } = await supabase.storage.from("chat-attachments").upload(path, blob, { contentType: attachment.mime_type });
-      if (!uploadError) await supabase.from("message_attachments").insert({ message_id: targetMessage.id, bucket_id: "chat-attachments", storage_path: path, file_name: attachment.file_name, file_size: attachment.file_size, mime_type: attachment.mime_type });
+    const copiedPaths: string[] = [];
+    try {
+      for (const attachment of source.message_attachments || []) {
+        const { data: signed, error: signError } = await supabase.storage.from(attachment.bucket_id).createSignedUrl(attachment.storage_path, 120);
+        if (signError || !signed) throw new Error("Файл недоступен");
+        const response = await fetch(signed.signedUrl);
+        if (!response.ok) throw new Error("Не удалось скачать файл");
+        const blob = await response.blob();
+        const path = buildAttachmentPath(forwardTarget, targetMessage.id, attachment.file_name);
+        const { error: uploadError } = await supabase.storage.from("chat-attachments").upload(path, blob, { contentType: attachment.mime_type });
+        if (uploadError) throw uploadError;
+        copiedPaths.push(path);
+        const { error: attachmentError } = await supabase.from("message_attachments").insert({ message_id: targetMessage.id, bucket_id: "chat-attachments", storage_path: path, file_name: attachment.file_name, file_size: attachment.file_size, mime_type: attachment.mime_type });
+        if (attachmentError) throw attachmentError;
+      }
+    } catch {
+      if (copiedPaths.length) await supabase.storage.from("chat-attachments").remove(copiedPaths);
+      await supabase.rpc("delete_cube_message", { _message_id: targetMessage.id });
+      toast.error("Не удалось переслать вложение. Повторите отправку.");
+      onChanged();
+      return;
     }
     setForwarding(null); setForwardTarget(""); toast.success("Сообщение переслано"); onChanged();
   };
@@ -288,6 +314,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
       <Button variant="ghost" size="icon" onClick={() => setSearchOpen((value) => !value)} aria-label="Поиск по сообщениям"><Search size={18} /></Button>
       {conversation.type !== "direct" && <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Настройки группы"><Settings size={18} /></Button>}
     </header>
+    {conversation.type === "community" && <ChatCover path={coverPath} name={title} />}
     {searchOpen && <div className="flex gap-2 p-2 border-b border-border"><Input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") loadMessages(undefined, search); }} placeholder="Поиск по сообщениям" /><Button variant="secondary" onClick={() => loadMessages(undefined, search)}>Найти</Button><Button variant="ghost" size="icon" onClick={() => { setSearch(""); loadMessages(undefined, ""); }}><X size={17} /></Button></div>}
     {pinned.length > 0 && <button onClick={() => document.getElementById(`message-${pinned[pinned.length - 1].id}`)?.scrollIntoView({ behavior: "smooth" })} className="flex items-center gap-2 px-4 py-2 text-xs bg-secondary/60 border-b border-border"><Pin size={13} /><span className="truncate">{pinned[pinned.length - 1].content}</span></button>}
     <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-4 space-y-3 min-h-0">

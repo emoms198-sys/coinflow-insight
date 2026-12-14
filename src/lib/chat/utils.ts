@@ -1,5 +1,13 @@
 export const MAX_CHAT_FILE_SIZE = 25 * 1024 * 1024;
 
+export function canManageChat(role: string) {
+  return role === "owner" || role === "admin";
+}
+
+export function canUseChatPermission(role: string, permission: string) {
+  return canManageChat(role) || (permission === "members" && ["member", "moderator"].includes(role));
+}
+
 const DOCUMENT_MIME_TYPES = new Set([
   "application/pdf",
   "application/msword",

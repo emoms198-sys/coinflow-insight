@@ -28,10 +28,11 @@ export function CreateConversationDialog({ open, onOpenChange, userId, type, onC
   const [contacts, setContacts] = useState<ChatProfile[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setTitle(""); setDescription(""); setSelected([]); setIsPublic(false);
+    setTitle(""); setDescription(""); setSelected([]); setIsPublic(false); setCreatedId(null);
     supabase.from("contacts").select("contact_id").eq("user_id", userId).then(async ({ data }) => {
       const ids = (data || []).map((row) => row.contact_id);
       if (!ids.length) { setContacts([]); return; }
@@ -43,13 +44,17 @@ export function CreateConversationDialog({ open, onOpenChange, userId, type, onC
   const create = async () => {
     if (!title.trim()) return;
     setCreating(true);
-    const { data: id, error } = await supabase.rpc("create_group_conversation", {
+    const { data: id, error } = createdId ? { data: createdId, error: null } : await supabase.rpc("create_group_conversation", {
       _title: title.trim(), _description: description.trim(), _type: type,
       _member_ids: selected, _is_public: type === "community" ? isPublic : false,
     });
     if (error) { toast.error(error.message); setCreating(false); return; }
-    if (type === "community") await supabase.from("communities").insert({ conversation_id: id });
-    if (type === "workgroup") await supabase.from("workgroups").insert({ conversation_id: id, project_goal: description.trim() });
+    if (!id) { setCreating(false); return; }
+    setCreatedId(id);
+    const metadata = type === "community"
+      ? await supabase.from("communities").upsert({ conversation_id: id }, { onConflict: "conversation_id", ignoreDuplicates: true })
+      : type === "workgroup" ? await supabase.from("workgroups").upsert({ conversation_id: id, project_goal: description.trim() }, { onConflict: "conversation_id", ignoreDuplicates: true }) : null;
+    if (metadata?.error) { toast.error("Не удалось сохранить настройки. Повторите создание — переписка не будет продублирована."); setCreating(false); return; }
     setCreating(false);
     toast.success("Создано");
     onCreated(id);
@@ -62,15 +67,15 @@ export function CreateConversationDialog({ open, onOpenChange, userId, type, onC
           <DialogTitle>Создать {names[type]}</DialogTitle>
           <DialogDescription>{type === "community" ? "Объединяйте людей по интересам и целям." : type === "workgroup" ? "Общий чат, файлы и результаты команды." : "Добавьте участников из контактов сейчас или по ссылке позже."}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2"><Label>Название</Label><Input value={title} maxLength={100} onChange={(event) => setTitle(event.target.value)} placeholder={type === "workgroup" ? "Команда проекта" : type === "community" ? "Cube Productivity" : "Название группы"} /></div>
-        <div className="space-y-2"><Label>Описание</Label><Textarea value={description} maxLength={1000} onChange={(event) => setDescription(event.target.value)} /></div>
-        {type === "community" && <label className="flex items-center justify-between rounded-xl border border-border p-3"><span><span className="block text-sm font-medium">Публичное сообщество</span><span className="text-xs text-muted-foreground">Просмотр без вступления</span></span><Switch checked={isPublic} onCheckedChange={setIsPublic} /></label>}
+        <div className="space-y-2"><Label>Название</Label><Input disabled={creating || !!createdId} value={title} maxLength={100} onChange={(event) => setTitle(event.target.value)} placeholder={type === "workgroup" ? "Команда проекта" : type === "community" ? "Cube Productivity" : "Название группы"} /></div>
+        <div className="space-y-2"><Label>Описание</Label><Textarea disabled={creating || !!createdId} value={description} maxLength={1000} onChange={(event) => setDescription(event.target.value)} /></div>
+        {type === "community" && <label className="flex items-center justify-between rounded-xl border border-border p-3"><span><span className="block text-sm font-medium">Публичное сообщество</span><span className="text-xs text-muted-foreground">Просмотр без вступления</span></span><Switch disabled={creating || !!createdId} checked={isPublic} onCheckedChange={setIsPublic} /></label>}
         <div className="space-y-2">
           <Label>Участники из контактов</Label>
           {contacts.length === 0 && <p className="text-sm text-muted-foreground">Контактов пока нет — можно пригласить участников ссылкой после создания.</p>}
-          {contacts.map((profile) => <label key={profile.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 cursor-pointer"><Checkbox checked={selected.includes(profile.id)} onCheckedChange={(checked) => setSelected((current) => checked === true ? [...current, profile.id] : current.filter((id) => id !== profile.id))} /><span className="text-sm">{displayName(profile.username, profile.full_name)} <span className="text-muted-foreground">@{profile.username}</span></span></label>)}
+          {contacts.map((profile) => <label key={profile.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50 cursor-pointer"><Checkbox disabled={creating || !!createdId} checked={selected.includes(profile.id)} onCheckedChange={(checked) => setSelected((current) => checked === true ? [...current, profile.id] : current.filter((id) => id !== profile.id))} /><span className="text-sm">{displayName(profile.username, profile.full_name)} <span className="text-muted-foreground">@{profile.username}</span></span></label>)}
         </div>
-        <Button onClick={create} disabled={creating || !title.trim()} className="w-full">{creating ? "Создаём…" : "Создать"}</Button>
+        <Button onClick={create} disabled={creating || !title.trim()} className="w-full">{creating ? "Сохраняем…" : createdId ? "Повторить сохранение настроек" : "Создать"}</Button>
       </DialogContent>
     </Dialog>
   );

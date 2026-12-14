@@ -47,6 +47,8 @@ export default function CubeChat() {
   const [createOpen, setCreateOpen] = useState(false);
   const [communities, setCommunities] = useState<CommunityDiscovery[]>([]);
   const refreshTimer = useRef<number | null>(null);
+  const selectedRef = useRef<string | null>(null);
+  useEffect(() => { selectedRef.current = selectedId; }, [selectedId]);
 
   const loadConversations = useCallback(async () => {
     const { data, error } = await supabase.rpc("list_cube_conversations");
@@ -79,7 +81,13 @@ export default function CubeChat() {
     updateActivity();
     const interval = window.setInterval(updateActivity, 60000);
     const channel = supabase.channel(`cube-notifications-${userId}-${crypto.randomUUID()}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_notifications", filter: `user_id=eq.${userId}` }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_notifications", filter: `user_id=eq.${userId}` }, ({ new: notification }) => {
+        if (notification.conversation_id !== selectedRef.current) {
+          toast(notification.title || "Новое сообщение", {
+            description: notification.body,
+            action: { label: "Открыть", onClick: () => { loadConversations(); setSelectedId(notification.conversation_id); } },
+          });
+        }
         if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
         refreshTimer.current = window.setTimeout(loadConversations, 250);
       }).subscribe();
@@ -144,7 +152,7 @@ export default function CubeChat() {
             </div>
           </div>
           <div className="relative"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9" placeholder={activeTab === "community" ? "Поиск чатов и сообществ" : "Поиск переписок"} /></div>
-          <div className="grid grid-cols-4 rounded-xl bg-secondary/50 p-1">{tabs.map((tab) => <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`rounded-lg px-1 py-2 text-[11px] font-medium transition-colors ${activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{tab.label}</button>)}</div>
+          <div className="grid grid-cols-4 rounded-lg bg-secondary/50 p-1">{tabs.map((tab) => <Button key={tab.id} variant="ghost" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={`h-9 px-1 text-[11px] font-medium ${activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{tab.label}</Button>)}</div>
         </header>
         <div className="flex-1 overflow-y-auto px-2 pb-24 md:pb-4">
           <div className="px-2 pb-2"><Button className="w-full" variant="secondary" onClick={() => activeTab === "direct" ? setPeopleOpen(true) : setCreateOpen(true)}>{activeTab === "direct" ? <UserRound size={16} /> : <Plus size={16} />}{activeTab === "direct" ? "Найти людей" : activeTab === "group" ? "Создать группу" : activeTab === "community" ? "Создать сообщество" : "Создать рабочую группу"}</Button></div>

@@ -103,6 +103,13 @@ export function ChatPeople({ userId, onOpenConversation }: Props) {
     if (error) toast.error(error.message); else load();
   };
 
+  const reportUser = async (id: string) => {
+    const reason = window.prompt("Причина жалобы на пользователя");
+    if (!reason?.trim()) return;
+    const { error } = await supabase.from("chat_reports").insert({ reporter_id: userId, reported_user_id: id, reason: reason.trim() });
+    if (error) toast.error(error.message); else toast.success("Жалоба отправлена");
+  };
+
   const renderProfile = (profile: ChatProfile, actions: React.ReactNode) => (
     <div key={profile.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
       <button className="flex items-center gap-3 flex-1 min-w-0 text-left" onClick={() => setSelected(profile)}>
@@ -179,6 +186,7 @@ export function ChatPeople({ userId, onOpenConversation }: Props) {
             <Button onClick={() => openDirect(selected.id)}><MessageCircle size={17} /> Написать</Button>
             <Button variant="outline" onClick={() => sendRequest(selected.id)}><UserPlus size={17} /> Добавить в контакты</Button>
             <Button variant="ghost" className="text-destructive" onClick={() => block(selected.id)}><Ban size={17} /> Заблокировать</Button>
+            <Button variant="ghost" onClick={() => reportUser(selected.id)}>Пожаловаться на пользователя</Button>
           </>}
         </DialogContent>
       </Dialog>

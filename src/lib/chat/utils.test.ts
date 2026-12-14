@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { buildAttachmentPath, isValidUsername, MAX_CHAT_FILE_SIZE, normalizeUsername, validateChatFile } from "./utils";
+import { buildAttachmentPath, canUseChatPermission, isValidUsername, MAX_CHAT_FILE_SIZE, normalizeUsername, validateChatFile } from "./utils";
 
 describe("Cube Chat rules", () => {
+  it("restricts invitations and info editing to managers when admins is selected", () => {
+    expect(canUseChatPermission("owner", "admins")).toBe(true);
+    expect(canUseChatPermission("admin", "admins")).toBe(true);
+    expect(canUseChatPermission("moderator", "admins")).toBe(false);
+    expect(canUseChatPermission("member", "admins")).toBe(false);
+  });
+
+  it("allows participants but never outsiders when members is selected", () => {
+    expect(canUseChatPermission("member", "members")).toBe(true);
+    expect(canUseChatPermission("moderator", "members")).toBe(true);
+    expect(canUseChatPermission("", "members")).toBe(false);
+  });
   it("normalizes usernames case-insensitively and without @", () => {
     expect(normalizeUsername("  @Alexander ")).toBe("alexander");
     expect(isValidUsername("@marat_25")).toBe(true);
