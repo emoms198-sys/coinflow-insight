@@ -136,13 +136,17 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const body = await req.json();
-    const { user_id, section = "general", action = "analyze", data = {} } = body;
-    if (!user_id) {
-      return new Response(JSON.stringify({ error: "user_id обязателен" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    // The caller is always the signed-in user: a user_id in the body is ignored.
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: authData, error: authErr } = token ? await makeAdminClient().auth.getUser(token) : { data: null, error: new Error("no token") } as any;
+    if (authErr || !authData?.user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    const user_id = authData.user.id;
+    const body = await req.json();
+    const { section = "general", action = "analyze", data = {} } = body;
 
     const cfg = sectionPrompts[section]?.[action];
     if (!cfg) {

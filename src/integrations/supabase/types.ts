@@ -14,6 +14,77 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_actions: {
+        Row: {
+          args: NonNullable<Json>
+          card: Json | null
+          created_at: string
+          error: string | null
+          id: string
+          request_id: string | null
+          risk: string
+          status: string
+          summary: string
+          tool: string
+          undo: Json | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          args?: NonNullable<Json>
+          card?: Json | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          request_id?: string | null
+          risk: string
+          status: string
+          summary?: string
+          tool: string
+          undo?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          args?: NonNullable<Json>
+          card?: Json | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          request_id?: string | null
+          risk?: string
+          status?: string
+          summary?: string
+          tool?: string
+          undo?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_budget: {
+        Row: {
+          daily_usd: number
+          id: boolean
+          monthly_usd: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          daily_usd: number
+          id?: boolean
+          monthly_usd: number
+          updated_at?: string
+        }
+        Update: {
+          daily_usd?: number
+          id?: boolean
+          monthly_usd?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ai_insights: {
         Row: {
           content: string
@@ -45,11 +116,194 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_memory: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          kind: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          kind?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_plan_limits: {
+        Row: {
+          max_concurrent: number
+          max_model_calls: number
+          max_tool_calls: number
+          per_day: number
+          per_minute: number
+          plan: string
+          updated_at: string
+          voice_per_day: number
+        }
+        ComputedFields: never
+        Insert: {
+          max_concurrent: number
+          max_model_calls: number
+          max_tool_calls: number
+          per_day: number
+          per_minute: number
+          plan: string
+          updated_at?: string
+          voice_per_day: number
+        }
+        Update: {
+          max_concurrent?: number
+          max_model_calls?: number
+          max_tool_calls?: number
+          per_day?: number
+          per_minute?: number
+          plan?: string
+          updated_at?: string
+          voice_per_day?: number
+        }
+        Relationships: []
+      }
+      ai_requests: {
+        Row: {
+          created_at: string
+          request_id: string
+          response: Json | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          request_id: string
+          response?: Json | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          request_id?: string
+          response?: Json | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_settings: {
+        Row: {
+          auto_execute: boolean
+          created_at: string
+          memory_enabled: boolean
+          proactive_hints: boolean
+          server_transcription: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_execute?: boolean
+          created_at?: string
+          memory_enabled?: boolean
+          proactive_hints?: boolean
+          server_transcription?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_execute?: boolean
+          created_at?: string
+          memory_enabled?: boolean
+          proactive_hints?: boolean
+          server_transcription?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_usage: {
+        Row: {
+          cost_usd: number
+          created_at: string
+          id: string
+          input_tokens: number
+          kind: string
+          model: string
+          output_tokens: number
+          request_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_usd?: number
+          created_at?: string
+          id?: string
+          input_tokens?: number
+          kind: string
+          model: string
+          output_tokens?: number
+          request_id?: string | null
+          user_id: string
+        }
+        Update: {
+          cost_usd?: number
+          created_at?: string
+          id?: string
+          input_tokens?: number
+          kind?: string
+          model?: string
+          output_tokens?: number
+          request_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_user_plans: {
+        Row: {
+          plan: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          plan: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          plan?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_user_plans_plan_fkey"
+            columns: ["plan"]
+            isOneToOne: false
+            referencedRelation: "ai_plan_limits"
+            referencedColumns: ["plan"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           content: string
           created_at: string
           id: string
+          meta: NonNullable<Json>
           role: string
           user_id: string
         }
@@ -58,6 +312,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          meta?: NonNullable<Json>
           role: string
           user_id: string
         }
@@ -65,6 +320,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          meta?: NonNullable<Json>
           role?: string
           user_id?: string
         }
@@ -1475,6 +1731,25 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_settings: {
         Row: {
           created_at: string | null
@@ -1622,6 +1897,17 @@ export type Database = {
         Args: { _conversation_id: string; _target_id: string }
         Returns: undefined
       }
+      ai_usage_summary: {
+        Args: { _all?: boolean }
+        Returns: {
+          cost_usd: number
+          input_tokens: number
+          model_calls: number
+          output_tokens: number
+          period: string
+          requests: number
+        }[]
+      }
       are_cube_contacts: {
         Args: { _first_id: string; _second_id: string }
         Returns: boolean
@@ -1731,6 +2017,13 @@ export type Database = {
           status: string
         }[]
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       is_conversation_member: {
         Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
@@ -1820,7 +2113,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1947,6 +2240,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const

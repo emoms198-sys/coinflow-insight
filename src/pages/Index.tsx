@@ -10,6 +10,7 @@ import Diary from "@/components/Diary";
 import AiChat from "@/components/AiChat";
 import CubeChat from "@/components/chat/CubeChat";
 import { AI_CHAT_NAVIGATE_EVENT } from "@/lib/aiChatBridge";
+import { CUBE_NAVIGATE_EVENT } from "@/lib/ai/agent";
 
 const IndexInner = () => {
   const [active, setActive] = useState<Screen>(() => new URLSearchParams(window.location.search).has("chat_invite") ? "chats" : "dashboard");
@@ -35,8 +36,17 @@ const IndexInner = () => {
 
   useEffect(() => {
     const handler = () => setActive("ai_chat");
+    // Cards and hints in the AI chat open the section their record lives in.
+    const open = (event: Event) => {
+      const screen = (event as CustomEvent<Screen>).detail;
+      if (["dashboard", "habits", "english", "diary", "ai_chat", "chats"].includes(screen)) setActive(screen);
+    };
     window.addEventListener(AI_CHAT_NAVIGATE_EVENT, handler);
-    return () => window.removeEventListener(AI_CHAT_NAVIGATE_EVENT, handler);
+    window.addEventListener(CUBE_NAVIGATE_EVENT, open);
+    return () => {
+      window.removeEventListener(AI_CHAT_NAVIGATE_EVENT, handler);
+      window.removeEventListener(CUBE_NAVIGATE_EVENT, open);
+    };
   }, []);
 
   const renderScreen = () => {

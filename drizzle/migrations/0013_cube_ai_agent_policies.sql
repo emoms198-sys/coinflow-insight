@@ -1,0 +1,11 @@
+ALTER POLICY "Users can update own messages" ON public.chat_messages USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+ALTER POLICY "Own ai requests select" ON public.ai_requests USING ((select auth.uid()) = user_id);
+ALTER POLICY "Own ai requests insert" ON public.ai_requests WITH CHECK ((select auth.uid()) = user_id);
+ALTER POLICY "Own ai requests update" ON public.ai_requests USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+ALTER POLICY "Own ai actions select" ON public.ai_actions USING ((select auth.uid()) = user_id);
+ALTER POLICY "Own ai actions insert" ON public.ai_actions WITH CHECK ((select auth.uid()) = user_id);
+ALTER POLICY "Own ai actions update" ON public.ai_actions USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+ALTER POLICY "Own ai memory" ON public.ai_memory USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+ALTER POLICY "Own ai settings" ON public.ai_settings USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+ALTER TABLE public.ai_actions DROP CONSTRAINT ai_actions_status_check;
+ALTER TABLE public.ai_actions ADD CONSTRAINT ai_actions_status_check CHECK (status IN ('done','failed','pending','running','rejected','undone'));
