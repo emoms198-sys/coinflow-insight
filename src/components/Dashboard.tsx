@@ -15,7 +15,7 @@ import TransactionEditor from "./TransactionEditor";
 import { downloadCsv } from "@/lib/csvExport";
 import { openAiChat } from "@/lib/aiChatBridge";
 
-const Dashboard = () => {
+const Dashboard = ({ startInProfile }: { startInProfile?: boolean }) => {
   const {
     monthlyIncome, monthlyExpenses, savings, savingsPercentage, insights,
     dailyAverage, allocation, currency, t, fmt,
@@ -24,7 +24,7 @@ const Dashboard = () => {
     selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
     totalsByCurrency,
   } = useFinance();
-  const [showProfile, setShowProfile] = useState(false);
+  const [showProfile, setShowProfile] = useState(!!startInProfile);
   const { data: myProfile } = useMyProfile();
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
   const [showSavingsDetail, setShowSavingsDetail] = useState(false);

@@ -11,9 +11,12 @@ export interface ProfileStatsInput {
   goals: { targetAmount: number; savedAmount: number }[];
   diary: { entryType: string; completed: boolean; date: string }[];
   rawHabits: RawHabit[];
-  lessons: { completed: boolean; completed_at: string | null; level: string; created_at: string }[];
+  lessons: { completed: boolean; completed_at: string | null; level: string; created_at: string; day_number?: number; title?: string }[];
   wordsLearned: number;
   wordsTotal: number;
+  /** Learned and total words per vocabulary level, index 0 = level 1. */
+  levelLearned: number[];
+  levelTotals: number[];
   mindMaps: number;
 }
 
@@ -33,7 +36,21 @@ export interface ProfileStats {
     hasDebts: boolean;
   };
   habits: { hasData: boolean; marks: number; rate30: number | null; streak: number; bestStreak: number };
-  english: { hasData: boolean; lessonsDone: number; words: number; wordsPercent: number | null; level: string | null };
+  english: {
+    hasData: boolean;
+    lessonsDone: number;
+    lessonsTotal: number;
+    words: number;
+    wordsPercent: number | null;
+    /** Level of the personal lesson plan, when one exists. */
+    level: string | null;
+    /** First vocabulary level (1-based) that still has words to learn. */
+    wordLevel: number;
+    wordLevelLearned: number;
+    wordLevelTotal: number;
+    /** Next lesson of the personal plan that is not completed yet. */
+    currentLesson: { day: number; title: string } | null;
+  };
   tasks: { hasData: boolean; done: number; active: number; percent: number | null };
   diary: { notes: number; entries: number };
   mindMaps: number;
@@ -71,6 +88,11 @@ export function buildProfileStats(i: ProfileStatsInput): ProfileStats {
   // English
   const lessonsDone = i.lessons.filter((l) => l.completed).length;
   const latestLesson = [...i.lessons].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+  const nextLesson = i.lessons
+    .filter((l) => !l.completed && typeof l.day_number === "number")
+    .sort((a, b) => a.day_number! - b.day_number!)[0];
+  const openLevel = i.levelTotals.findIndex((total, idx) => (i.levelLearned[idx] ?? 0) < total);
+  const levelIndex = openLevel === -1 ? Math.max(0, i.levelTotals.length - 1) : openLevel;
 
   // Tasks & diary
   const tasks = i.diary.filter((e) => e.entryType === "task");
@@ -100,6 +122,11 @@ export function buildProfileStats(i: ProfileStatsInput): ProfileStats {
     english: {
       hasData: i.wordsLearned > 0 || i.lessons.length > 0,
       lessonsDone,
+      lessonsTotal: i.lessons.length,
+      wordLevel: levelIndex + 1,
+      wordLevelLearned: i.levelLearned[levelIndex] ?? 0,
+      wordLevelTotal: i.levelTotals[levelIndex] ?? 0,
+      currentLesson: nextLesson ? { day: nextLesson.day_number!, title: nextLesson.title ?? "" } : null,
       words: i.wordsLearned,
       wordsPercent: pct(i.wordsLearned, i.wordsTotal),
       level: latestLesson?.level ?? null,

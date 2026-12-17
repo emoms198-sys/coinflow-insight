@@ -17,7 +17,7 @@ const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementT
 
 const BottomNav = ({ active, onChange }: BottomNavProps) => {
   const { t, hiddenScreens } = useFinance();
-  const inFlow = active === "chats" || active === "ai_chat";
+  const inFlow = active === "chats" || active === "ai_chat" || active === "habits";
   const visibleTabs = tabs.filter((tab) => !hiddenScreens.includes(tab.id));
 
   return (

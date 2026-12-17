@@ -82,8 +82,19 @@ describe("achievement rules", () => {
 describe("profile statistics", () => {
   const base = {
     today: "2026-05-20", tz: "UTC", transactions: [], debts: [], goals: [], diary: [], rawHabits: [], lessons: [],
-    wordsLearned: 0, wordsTotal: 3512, mindMaps: 0,
+    wordsLearned: 0, wordsTotal: 3512, levelLearned: [0, 0, 0], levelTotals: [10, 20, 30], mindMaps: 0,
   };
+
+  it("shows the first vocabulary level with words left and the next unfinished lesson", () => {
+    const lesson = (day_number: number, completed: boolean) => ({ completed, completed_at: null, level: "A2", created_at: "2026-05-01T00:00:00Z", day_number, title: `Lesson ${day_number}` });
+    const s = buildProfileStats({ ...base, wordsLearned: 14, levelLearned: [10, 4, 0], lessons: [lesson(3, false), lesson(1, true), lesson(2, false)] });
+    expect(s.english.wordLevel).toBe(2);
+    expect([s.english.wordLevelLearned, s.english.wordLevelTotal]).toEqual([4, 20]);
+    expect([s.english.lessonsDone, s.english.lessonsTotal]).toEqual([1, 3]);
+    expect(s.english.currentLesson).toEqual({ day: 2, title: "Lesson 2" });
+    expect(buildProfileStats(base).english.currentLesson).toBeNull();
+    expect(buildProfileStats({ ...base, levelLearned: [10, 20, 30] }).english.wordLevel).toBe(3);
+  });
 
   it("reports no data instead of invented numbers", () => {
     const s = buildProfileStats(base);

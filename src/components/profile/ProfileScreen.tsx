@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, BookOpen, Bot, CalendarCheck, CheckSquare, ChevronRight, Flame, GraduationCap, ImageIcon, Network, Pencil,
+  ArrowLeft, BookOpen, Bot, CalendarCheck, CheckSquare, ChevronRight, Flame, ImageIcon, Network, Pencil,
   Quote, Settings as SettingsIcon, Trophy, Wallet, Zap, type LucideIcon,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +18,7 @@ import { navigateToScreen } from "@/lib/navigation";
 import { EditProfileDialog } from "./EditProfileDialog";
 import { CoverPicker } from "./CoverPicker";
 import { PathCard } from "./PathCard";
+import { EnglishCard } from "./EnglishCard";
 
 interface StatCardProps {
   testId: string;
@@ -220,6 +221,8 @@ const ProfileScreen = ({ onClose }: { onClose: () => void }) => {
           <>
             <PathCard progress={progress} stored={stored.data ?? []} onOpen={() => setView("achievements")} />
 
+            <EnglishCard english={stats.english} onOpen={go("english")} />
+
             <section className="space-y-3">
               <h2 className="text-sm font-semibold text-foreground">{t("Мой прогресс", "My progress")}</h2>
               <div className="grid grid-cols-2 gap-3">
@@ -270,21 +273,6 @@ const ProfileScreen = ({ onClose }: { onClose: () => void }) => {
                 </StatCard>
 
                 <StatCard
-                  testId="stat-english" icon={GraduationCap} title={t("Английский", "English")} onClick={go("english")}
-                  empty={stats.english.hasData ? null : t("Изучите первое слово или урок.", "Learn your first word or lesson.")}
-                >
-                  <span className="grid grid-cols-2 gap-2">
-                    <Metric value={stats.english.words} label={t("слов изучено", "words learned")} accent />
-                    <Metric value={stats.english.lessonsDone} label={t("уроков", "lessons")} />
-                  </span>
-                  <span className="mt-3 flex justify-between text-[11px] text-muted-foreground">
-                    <span>{stats.english.level ? t(`Уровень ${stats.english.level}`, `Level ${stats.english.level}`) : t("Словарь Cube", "Cube vocabulary")}</span>
-                    <span className="tabular-nums">{stats.english.wordsPercent ?? 0}%</span>
-                  </span>
-                  <Bar percent={stats.english.wordsPercent ?? 0} />
-                </StatCard>
-
-                <StatCard
                   testId="stat-tasks" icon={CheckSquare} title={t("Задачи", "Tasks")} onClick={go("diary")}
                   empty={stats.tasks.hasData ? null : t("Создайте первую задачу в дневнике.", "Create your first task in the diary.")}
                 >
@@ -300,7 +288,7 @@ const ProfileScreen = ({ onClose }: { onClose: () => void }) => {
                 </StatCard>
 
                 <StatCard
-                  testId="stat-diary" icon={BookOpen} title={t("Дневник", "Diary")} onClick={go("diary")}
+                  testId="stat-diary" icon={BookOpen} title={t("Дневник", "Diary")} onClick={go("diary")} wide
                   empty={stats.diary.entries || stats.mindMaps ? null : t("Сделайте первую запись или майнд-карту.", "Write your first note or mind map.")}
                 >
                   <span className="grid grid-cols-2 gap-2">

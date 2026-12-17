@@ -20,7 +20,11 @@ const IndexInner = () => {
   const { t } = useFinance();
   const [chatViewport, setChatViewport] = useState({ height: window.visualViewport?.height || window.innerHeight, top: 0 });
 
-  const fullHeight = active === "chats" || active === "ai_chat";
+  // The profile is where English is opened from, so leaving English returns there.
+  const [returnToProfile, setReturnToProfile] = useState(false);
+
+  // Screens that manage their own scrolling inside a fixed-height shell.
+  const fullHeight = active === "chats" || active === "ai_chat" || active === "habits";
 
   useEffect(() => {
     if (!fullHeight) return;
@@ -44,7 +48,7 @@ const IndexInner = () => {
   }, []);
 
   useEffect(() => {
-    const handler = (event: Event) => setActive((event as CustomEvent<Screen>).detail);
+    const handler = (event: Event) => { setReturnToProfile(false); setActive((event as CustomEvent<Screen>).detail); };
     window.addEventListener(CUBE_NAVIGATE_EVENT, handler);
     return () => window.removeEventListener(CUBE_NAVIGATE_EVENT, handler);
   }, []);
@@ -55,29 +59,26 @@ const IndexInner = () => {
 
   const handleNav = (screen: Screen) => {
     if (screen === "dashboard") window.dispatchEvent(new Event(CUBE_HOME_EVENT));
+    setReturnToProfile(false);
     setActive(screen);
   };
 
   const renderScreen = () => {
     switch (active) {
       case "dashboard":
-        return <Dashboard />;
+        return <Dashboard startInProfile={returnToProfile} />;
       case "habits":
-        return (
-          <div className="px-5 pt-12 pb-24 max-w-md mx-auto">
-            <HabitTracker onOpenEnglish={() => setActive("english")} />
-          </div>
-        );
+        return <HabitTracker />;
       case "english":
         return (
           <div className="relative">
             <div className="fixed top-0 left-0 right-0 z-40 max-w-md mx-auto bg-background/95 backdrop-blur-xl border-b border-border px-4 py-3 flex items-center gap-2">
               <button
-                onClick={() => setActive("habits")}
+                onClick={() => { setReturnToProfile(true); setActive("dashboard"); }}
                 className="flex items-center gap-2 text-foreground"
               >
                 <ArrowLeft size={18} />
-                <span className="text-sm font-medium">{t("Назад", "Back")}</span>
+                <span className="text-sm font-medium">{t("Профиль", "Profile")}</span>
               </button>
             </div>
             <div className="pt-12">
@@ -95,7 +96,7 @@ const IndexInner = () => {
   };
 
   return (
-    <div style={fullHeight ? { height: chatViewport.height, top: chatViewport.top } : undefined} className={`bg-background mx-auto relative ${fullHeight ? `${active === "chats" ? "max-w-6xl" : "max-w-3xl"} flex flex-col overflow-hidden` : "min-h-screen max-w-md overflow-x-hidden"}`}>
+    <div style={fullHeight ? { height: chatViewport.height, top: chatViewport.top } : undefined} className={`bg-background mx-auto relative ${fullHeight ? `${active === "chats" ? "max-w-6xl" : active === "habits" ? "max-w-md" : "max-w-3xl"} flex flex-col overflow-hidden` : "min-h-screen max-w-md overflow-x-hidden"}`}>
       <AnimatePresence mode="wait">
         <motion.div
           key={active}

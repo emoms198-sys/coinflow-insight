@@ -79,7 +79,7 @@ export function useMyProfile() {
 
 export interface ProfileExtras {
   rawHabits: RawHabit[];
-  lessons: { completed: boolean; completed_at: string | null; level: string; created_at: string }[];
+  lessons: { completed: boolean; completed_at: string | null; level: string; created_at: string; day_number: number; title: string }[];
   mindMaps: number;
 }
 
@@ -91,7 +91,7 @@ export function useProfileExtras() {
       const user = await currentUser();
       const [habits, lessons, maps] = await Promise.all([
         supabase.from("habits").select("id,schedule_type,weekdays,month_days,show_date,completed_dates,created_at").eq("user_id", user.id),
-        supabase.from("english_daily_lessons").select("completed,completed_at,level,created_at").eq("user_id", user.id),
+        supabase.from("english_daily_lessons").select("completed,completed_at,level,created_at,day_number,title").eq("user_id", user.id),
         supabase.from("mind_map_nodes").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_root", true),
       ]);
       const failed = [habits, lessons, maps].find((r) => r.error);
@@ -153,8 +153,10 @@ export function useProfileProgress() {
     lessons: extras.data?.lessons ?? [],
     wordsLearned: achievementInput.wordsLearned,
     wordsTotal: WORD_BANK.length,
+    levelLearned: achievementInput.levelLearned,
+    levelTotals: LEVEL_TOTALS,
     mindMaps: extras.data?.mindMaps ?? 0,
-  }), [transactions, debts, goals, diaryEntries, extras.data, achievementInput.wordsLearned]);
+  }), [transactions, debts, goals, diaryEntries, extras.data, achievementInput.wordsLearned, achievementInput.levelLearned]);
 
   return {
     progress,
