@@ -134,10 +134,8 @@ export function habitCompletion(habits: RawHabit[], r: DateRange, today: string,
   return { planned, doneScheduled, marks, rate: pct(doneScheduled, planned) };
 }
 
-/** Current and longest run of consecutive days with at least one habit mark. */
-export function habitStreaks(habits: RawHabit[], today: string) {
-  const days = new Set<string>();
-  for (const h of habits) for (const d of asStrSet(h.completed_dates)) if (d <= today) days.add(d);
+/** Current and longest run of consecutive days in a set of day keys, as of today. */
+export function dayStreaks(days: Set<string>, today: string) {
   if (days.size === 0) return { current: 0, max: 0 };
   const sorted = [...days].sort();
   let max = 1;
@@ -146,6 +144,7 @@ export function habitStreaks(habits: RawHabit[], today: string) {
     run = addDays(sorted[i - 1], 1) === sorted[i] ? run + 1 : 1;
     max = Math.max(max, run);
   }
+  // A streak is still alive today until the day ends without a mark.
   let cursor = days.has(today) ? today : addDays(today, -1);
   let current = 0;
   while (days.has(cursor)) {
@@ -153,6 +152,13 @@ export function habitStreaks(habits: RawHabit[], today: string) {
     cursor = addDays(cursor, -1);
   }
   return { current, max };
+}
+
+/** Current and longest run of consecutive days with at least one habit mark. */
+export function habitStreaks(habits: RawHabit[], today: string) {
+  const days = new Set<string>();
+  for (const h of habits) for (const d of asStrSet(h.completed_dates)) if (d <= today) days.add(d);
+  return dayStreaks(days, today);
 }
 
 function financeTotals(txs: RawTransaction[], r: DateRange): CurrencyTotals[] {
