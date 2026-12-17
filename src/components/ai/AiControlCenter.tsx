@@ -32,6 +32,8 @@ export function AiControlCenter({ open, onOpenChange, userId, settings, onSettin
   const [confirmClear, setConfirmClear] = useState(false);
   const [undoing, setUndoing] = useState<string | null>(null);
   const [limitsDraft, setLimitsDraft] = useState<Record<string, string>>({});
+  const [plans, setPlans] = useState<Record<string, Record<string, number>>>({});
+  const [adminPlan, setAdminPlan] = useState("free");
   const [budgetDraft, setBudgetDraft] = useState<{ daily_usd: string; monthly_usd: string }>({ daily_usd: "", monthly_usd: "" });
 
   const load = useCallback(async () => {
@@ -46,6 +48,11 @@ export function AiControlCenter({ open, onOpenChange, userId, settings, onSettin
     setStatus(statusResult);
     if (statusResult) {
       setLimitsDraft(Object.fromEntries(Object.entries(statusResult.limits).map(([k, v]) => [k, String(v)])));
+      setAdminPlan(statusResult.plan);
+      if (statusResult.is_admin) {
+        const { data: planRows } = await supabase.from("ai_plan_limits").select("plan,per_minute,per_day,max_concurrent,max_model_calls,max_tool_calls,voice_per_day").order("plan");
+        setPlans(Object.fromEntries((planRows ?? []).map(({ plan, ...limits }) => [plan, limits])));
+      }
       if (statusResult.budget) setBudgetDraft({ daily_usd: String(statusResult.budget.daily_usd), monthly_usd: String(statusResult.budget.monthly_usd) });
     }
     setLoading(false);
@@ -98,7 +105,7 @@ export function AiControlCenter({ open, onOpenChange, userId, settings, onSettin
     const limits = Object.fromEntries(Object.entries(limitsDraft).map(([k, v]) => [k, Math.round(Number(v))]));
     if (Object.values(limits).some((v) => !Number.isFinite(v) || v < 0)) { toast({ title: "Лимиты должны быть числами", variant: "destructive" }); return; }
     const [limitsResult, budgetResult] = await Promise.all([
-      supabase.from("ai_plan_limits").update({ ...limits, updated_at: new Date().toISOString() } as never).eq("plan", status.plan),
+      supabase.from("ai_plan_limits").update({ ...limits, updated_at: new Date().toISOString() } as never).eq("plan", adminPlan),
       supabase.from("ai_budget").update({ daily_usd: Number(budgetDraft.daily_usd), monthly_usd: Number(budgetDraft.monthly_usd), updated_at: new Date().toISOString() }).eq("id", true),
     ]);
     const error = limitsResult.error ?? budgetResult.error;
@@ -207,7 +214,15 @@ export function AiControlCenter({ open, onOpenChange, userId, settings, onSettin
             )}
             {status?.is_admin && (
               <div className="rounded-xl border border-primary/40 p-3 space-y-3" data-testid="ai-admin">
-                <p className="font-medium text-foreground text-sm">Администратор: лимиты тарифа {status.plan} и бюджет</p>
+                <p className="font-medium text-foreground text-sm">Администратор: лимиты тарифов и бюджет</p>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Тариф">
+                  {Object.keys(plans).map((plan) => (
+                    <Button key={plan} size="sm" variant={plan === adminPlan ? "default" : "outline"} className="h-8" aria-pressed={plan === adminPlan}
+                      onClick={() => { setAdminPlan(plan); setLimitsDraft(Object.fromEntries(Object.entries(plans[plan]).map(([k, v]) => [k, String(v)]))); }}>
+                      {plan}
+                    </Button>
+                  ))}
+                </div>
                 <p className="text-xs text-muted-foreground">Все пользователи сегодня: {usageLine(status.all_usage, "day")}</p>
                 <p className="text-xs text-muted-foreground">Все пользователи за месяц: {usageLine(status.all_usage, "month")}</p>
                 <div className="grid grid-cols-2 gap-2">

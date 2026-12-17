@@ -227,26 +227,31 @@ Deno.serve(async (req) => {
       if (!body.path.startsWith(`${userId}/`)) return json({ error: "forbidden" }, 403);
       const [{ ctx, settings }, { limits }] = await Promise.all([buildContext(db, userId, {}), loadLimits(admin, userId)]);
       if (!settings.server_transcription) return json({ error: "disabled", message: "Серверная расшифровка отключена в настройках ассистента." }, 403);
-      const since = new Date(Date.now() - 86400000).toISOString();
-      const { data: used } = await admin.from("ai_usage").select("created_at").eq("user_id", userId).eq("kind", "transcription").gte("created_at", since).order("created_at");
-      if ((used?.length ?? 0) >= limits.voice_per_day) {
-        const retryAt = new Date(Date.parse(used![used!.length - limits.voice_per_day].created_at) + 86400000).toISOString();
-        return json({ error: "rate_limit", scope: "voice", retry_at: retryAt, message: limitMessage("voice", retryAt, ctx.tz) }, 429);
-      }
       const blocked = await budgetBlock(admin);
       if (blocked) return json({ ...blocked, message: limitMessage(`budget_${blocked.scope}`, blocked.retry_at, ctx.tz) }, 429);
       const { data: blob, error: downloadError } = await db.storage.from("ai-voice").download(body.path);
       if (downloadError || !blob) return json({ error: "not_found", message: "Запись не найдена." }, 404);
       if (blob.size < 1024) return json({ error: "empty", message: "Запись слишком короткая — запиши ещё раз." }, 400);
       if (blob.size > 8 * 1024 * 1024) return json({ error: "too_large", message: "Запись слишком длинная для серверной расшифровки." }, 413);
+      // Spend is counted from the real file size, not only from the duration the client reports.
+      const minutes = Math.max(body.duration / 60, blob.size / 90000);
+      const cost = Math.round(minutes * TRANSCRIPTION_USD_PER_MINUTE * 1e6) / 1e6;
+      // The daily quota is taken before the paid call, in one step, so parallel calls cannot exceed it.
+      const { data: claim, error: voiceClaimError } = await admin.rpc("ai_claim_voice", { _user_id: userId, _per_day: limits.voice_per_day, _cost_usd: cost });
+      if (voiceClaimError) throw voiceClaimError;
+      if (!claim?.ok) {
+        if (claim?.scope === "off") return json({ error: "disabled", message: "Серверная расшифровка отключена администратором. Введи текст вручную." }, 403);
+        return json({ error: "rate_limit", scope: "voice", retry_at: claim.retry_at, message: limitMessage("voice", claim.retry_at, ctx.tz) }, 429);
+      }
       try {
         const { transcribeAudio } = await import("npm:@lovable.dev/ai-gateway@0.3.6");
         const ext = body.path.split(".").pop() || "webm";
         const result: any = await transcribeAudio({ model: "openai/gpt-transcribe", file: new File([blob], `voice.${ext}`, { type: blob.type || "audio/webm" }), language: body.language } as any);
-        await admin.from("ai_usage").insert({ user_id: userId, kind: "transcription", model: "openai/gpt-transcribe", cost_usd: Math.round((body.duration / 60) * TRANSCRIPTION_USD_PER_MINUTE * 1e6) / 1e6 });
         return json({ text: String(result?.text ?? "").trim() });
       } catch (error: any) {
         console.error("transcription failed", error?.code, error?.httpStatus, error?.message);
+        // A call the gateway rejected before running costs nothing and does not use up the quota.
+        if (error?.outcome !== "unknown") await admin.from("ai_usage").delete().eq("id", claim.id);
         const status = error?.httpStatus === 402 ? 402 : error?.httpStatus === 429 ? 429 : 502;
         return json({ error: "transcription_failed", message: status === 402 ? "На балансе Lovable AI закончились средства для расшифровки. Введи текст вручную." : "Не удалось расшифровать запись. Введи текст вручную или запиши ещё раз." }, status);
       }
@@ -302,6 +307,19 @@ Deno.serve(async (req) => {
     if (previous) {
       if (previous.status === "done" && previous.response) return json({ replay: true, ...previous.response });
       if (previous.status === "running" && Date.now() - Date.parse(previous.created_at) < 180000) return json({ error: "in_progress", message: "Этот запрос уже выполняется." }, 409);
+      // The earlier run stopped half-way. What it already changed must not be applied again:
+      // close the request with the actions it recorded instead of letting the message run a second time.
+      const { data: left } = await db.from("ai_actions").select("*").eq("request_id", body.request_id).order("created_at");
+      if (left?.length) {
+        const reply = "Прошлая попытка прервалась до ответа. Вот что уже было сделано — проверь карточки и напиши, что осталось доделать.";
+        const { data: saved } = await db.from("chat_messages").insert([
+          { user_id: userId, role: "user", content: body.message, created_at: previous.created_at, meta: body.voice ? { voice: body.voice } : {} },
+          { user_id: userId, role: "assistant", content: reply, created_at: new Date().toISOString(), meta: { actions: left.map((a: any) => a.id), context: cut(left.map((a: any) => `${a.tool}: ${a.status} — ${a.summary}`).join(" | "), 3000) } },
+        ]).select("id,role,content,created_at,meta");
+        const response = { reply, messages: saved ?? [], actions: left.map(actionView), client: [], steps: [] };
+        await admin.from("ai_requests").update({ status: "done", response }).eq("user_id", userId).eq("request_id", body.request_id);
+        return json({ replay: true, ...response });
+      }
       return json({ error: "failed_before", message: "Прошлая попытка не завершилась. Отправь сообщение ещё раз." }, 409);
     }
     const { limits } = await loadLimits(admin, userId);
@@ -310,8 +328,13 @@ Deno.serve(async (req) => {
     if (hit) return json({ error: "rate_limit", scope: hit.scope, retry_at: hit.retryAt, message: limitMessage(hit.scope, hit.retryAt, ctx.tz) }, 429);
     const blocked = await budgetBlock(admin);
     if (blocked) return json({ ...blocked, message: limitMessage(`budget_${blocked.scope}`, blocked.retry_at, ctx.tz) }, 429);
-    const { error: claimError } = await admin.from("ai_requests").insert({ user_id: userId, request_id: body.request_id });
-    if (claimError) return json({ error: "in_progress", message: "Этот запрос уже выполняется." }, 409);
+    // Limits are checked again and the request is recorded in one atomic step, so parallel requests cannot slip past them.
+    const { data: claimed, error: claimError } = await admin.rpc("ai_claim_request", { _user_id: userId, _request_id: body.request_id, _per_minute: limits.per_minute, _per_day: limits.per_day, _max_concurrent: limits.max_concurrent });
+    if (claimError) throw claimError;
+    if (!claimed?.ok) {
+      if (claimed?.scope === "duplicate") return json({ error: "in_progress", message: "Этот запрос уже выполняется." }, 409);
+      return json({ error: "rate_limit", scope: claimed.scope, retry_at: claimed.retry_at, message: limitMessage(claimed.scope, claimed.retry_at, ctx.tz) }, 429);
+    }
 
     const startedAt = new Date().toISOString();
     const encoder = new TextEncoder();

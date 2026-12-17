@@ -44,6 +44,8 @@ async function callAnthropic(model: string, req: Parameters<ModelProvider["compl
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
+    // A hung model call must end before the request is treated as abandoned (3 minutes).
+    signal: AbortSignal.timeout(100_000),
     // The fixed instructions and tool list are cached by Anthropic, so repeat requests pay a tenth for them.
     body: JSON.stringify({
       model, max_tokens: req.maxTokens, temperature: 0.3,

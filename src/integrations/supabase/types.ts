@@ -1897,6 +1897,20 @@ export type Database = {
         Args: { _conversation_id: string; _target_id: string }
         Returns: undefined
       }
+      ai_claim_request: {
+        Args: {
+          _max_concurrent: number
+          _per_day: number
+          _per_minute: number
+          _request_id: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      ai_claim_voice: {
+        Args: { _cost_usd: number; _per_day: number; _user_id: string }
+        Returns: Json
+      }
       ai_usage_summary: {
         Args: { _all?: boolean }
         Returns: {
