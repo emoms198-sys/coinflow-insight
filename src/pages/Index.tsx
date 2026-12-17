@@ -16,8 +16,10 @@ const IndexInner = () => {
   const { t } = useFinance();
   const [chatViewport, setChatViewport] = useState({ height: window.visualViewport?.height || window.innerHeight, top: 0 });
 
+  const fullHeight = active === "chats" || active === "ai_chat";
+
   useEffect(() => {
-    if (active !== "chats") return;
+    if (!fullHeight) return;
     const viewport = window.visualViewport;
     const update = () => setChatViewport({ height: viewport?.height || window.innerHeight, top: viewport?.offsetTop || 0 });
     update();
@@ -29,7 +31,7 @@ const IndexInner = () => {
       viewport?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, [active]);
+  }, [fullHeight]);
 
   useEffect(() => {
     const handler = () => setActive("ai_chat");
@@ -74,11 +76,11 @@ const IndexInner = () => {
   };
 
   return (
-    <div style={active === "chats" ? { height: chatViewport.height, top: chatViewport.top } : undefined} className={`bg-background mx-auto relative ${active === "chats" ? "max-w-6xl flex flex-col overflow-hidden" : "min-h-screen max-w-md overflow-x-hidden"}`}>
+    <div style={fullHeight ? { height: chatViewport.height, top: chatViewport.top } : undefined} className={`bg-background mx-auto relative ${fullHeight ? `${active === "chats" ? "max-w-6xl" : "max-w-3xl"} flex flex-col overflow-hidden` : "min-h-screen max-w-md overflow-x-hidden"}`}>
       <AnimatePresence mode="wait">
         <motion.div
           key={active}
-          className={active === "chats" ? "flex-1 min-h-0 overflow-hidden" : undefined}
+          className={fullHeight ? "flex-1 min-h-0 overflow-hidden" : undefined}
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -20 }}

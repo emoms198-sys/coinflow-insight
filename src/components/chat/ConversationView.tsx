@@ -343,7 +343,8 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
     {conversation.type === "community" && <ChatCover path={coverPath} name={title} />}
     {searchOpen && <div className="flex gap-2 p-2 border-b border-border"><Input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") loadMessages(undefined, search); }} placeholder="Поиск по сообщениям" /><Button variant="secondary" onClick={() => loadMessages(undefined, search)}>Найти</Button><Button variant="ghost" size="icon" onClick={() => { setSearch(""); loadMessages(undefined, ""); }}><X size={17} /></Button></div>}
     {pinned.length > 0 && <button onClick={() => document.getElementById(`message-${pinned[pinned.length - 1].id}`)?.scrollIntoView({ behavior: "smooth" })} className="flex items-center gap-2 px-4 py-2 text-xs bg-secondary/60 border-b border-border"><Pin size={13} /><span className="truncate">{pinned[pinned.length - 1].content}</span></button>}
-    <div ref={scrollRef} data-testid="chat-messages" onScroll={(event) => { const area = event.currentTarget; followBottom.current = isChatNearBottom(area.scrollHeight, area.scrollTop, area.clientHeight); }} className="flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-3 min-h-0">
+    <div className="chat-pattern flex-1 min-h-0">
+    <div ref={scrollRef} data-testid="chat-messages" onScroll={(event) => { const area = event.currentTarget; followBottom.current = isChatNearBottom(area.scrollHeight, area.scrollTop, area.clientHeight); }} className="h-full overflow-y-auto overscroll-contain px-3 py-4 space-y-3">
       {hasMore && <div className="text-center"><Button variant="ghost" size="sm" onClick={() => messages[0] && loadMessages(messages[0].created_at)}>Загрузить предыдущие</Button></div>}
       {loading && <div className="flex justify-center py-10"><Loader2 className="animate-spin text-muted-foreground" /></div>}
       {!loading && messages.length === 0 && <div className="text-center py-16 text-muted-foreground"><MessageCircleIcon /><p className="text-sm">Начните переписку первым сообщением</p></div>}
@@ -379,6 +380,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
           </div>
         </div>;
       })}
+    </div>
     </div>
     {replyTo && <div className="flex items-center gap-2 px-3 py-2 bg-secondary/60 border-t border-border"><Reply size={15} /><div className="min-w-0 flex-1"><p className="text-xs font-medium">Ответ на сообщение</p><p className="text-xs truncate text-muted-foreground">{replyTo.content || "Вложение"}</p></div><Button variant="ghost" size="icon" onClick={() => setReplyTo(null)}><X size={16} /></Button></div>}
     {uploadProgress !== null && <div className="px-4 py-2"><Progress value={uploadProgress} /><p className="text-xs text-muted-foreground mt-1">Загрузка: {uploadProgress}%</p></div>}

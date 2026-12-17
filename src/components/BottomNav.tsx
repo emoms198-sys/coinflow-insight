@@ -17,10 +17,11 @@ const tabs: { id: Screen; labelRu: string; labelEn: string; icon: React.ElementT
 
 const BottomNav = ({ active, onChange }: BottomNavProps) => {
   const { t, hiddenScreens } = useFinance();
+  const inFlow = active === "chats" || active === "ai_chat";
   const visibleTabs = tabs.filter((tab) => !hiddenScreens.includes(tab.id));
 
   return (
-    <nav style={active === "chats" ? { paddingBottom: "env(safe-area-inset-bottom, 0px)" } : undefined} className={`${active === "chats" ? "relative shrink-0" : "fixed bottom-0 left-0 right-0"} z-50 bg-card/95 backdrop-blur-xl border-t border-border`}>
+    <nav style={inFlow ? { paddingBottom: "env(safe-area-inset-bottom, 0px)" } : undefined} className={`${inFlow ? "relative shrink-0" : "fixed bottom-0 left-0 right-0"} z-50 bg-card/95 backdrop-blur-xl border-t border-border`}>
       <div className="max-w-md mx-auto flex items-center justify-around py-2 px-2">
         {visibleTabs.map((tab) => {
           const isActive = active === tab.id;

@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useFinance } from "@/contexts/FinanceContext";
-import { Send, Bot, User, Loader2, BookmarkPlus, Check, Trash2 } from "lucide-react";
+import { Send, Bot, Loader2, BookmarkPlus, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { toast } from "@/hooks/use-toast";
 import { consumeAiChatPrefill } from "@/lib/aiChatBridge";
 
@@ -165,15 +165,17 @@ const AiChat = () => {
 
 
   return (
-    <div className="px-4 pt-10 pb-24 max-w-md mx-auto flex flex-col h-[calc(100vh-4rem)] overflow-x-hidden w-full">
-      <div className="flex items-center gap-2 mb-4">
-        <Bot className="w-6 h-6 text-primary" />
-        <h1 className="text-xl font-bold text-foreground">
+    <div className="flex flex-col h-full min-h-0 w-full overflow-hidden">
+      <header className="shrink-0 flex items-center gap-2 px-3 sm:px-4 py-2 border-b border-border bg-card/70 backdrop-blur-xl" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.5rem)" }}>
+        <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+          <Bot className="w-4 h-4 text-primary" />
+        </div>
+        <h1 className="text-base font-semibold text-foreground truncate">
           {t("AI Ассистент", "AI Assistant")}
         </h1>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap gap-2 mb-3">
+      <div data-testid="ai-quick-prompts" className="shrink-0 flex gap-2 overflow-x-auto no-scrollbar px-3 sm:px-4 py-2 border-b border-border/60">
         {[
           { label: t("Дай отчёт", "Full report"), prompt: "Дай полный отчёт по всем разделам с цифрами и рекомендациями." },
           { label: t("Финансы", "Finance"), prompt: "Проанализируй мои финансы: долги, расходы, кассовый разрыв. Сколько откладывать в день?" },
@@ -184,15 +186,16 @@ const AiChat = () => {
             key={q.label}
             disabled={loading}
             onClick={() => sendMessage(q.prompt)}
-            className="text-xs px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-foreground disabled:opacity-50"
+            className="shrink-0 whitespace-nowrap text-xs px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-foreground disabled:opacity-50"
           >
             {q.label}
           </button>
         ))}
       </div>
 
-      <ScrollArea className="flex-1 pr-2 -mr-2 overflow-x-hidden">
-        <div className="space-y-3 pb-2">
+      <div className="chat-pattern flex-1 min-h-0">
+        <div data-testid="ai-messages" className="h-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 sm:px-4 py-3">
+          <div className="space-y-4">
           {messages.length === 0 && (
             <div className="text-center text-muted-foreground text-sm mt-16 whitespace-pre-line">
               {t(
@@ -205,35 +208,32 @@ const AiChat = () => {
             {messages.map((msg) => {
               const isMindmap = msg.role === "assistant" && msg.content.includes("[[MINDMAP]]");
               const displayContent = isMindmap ? msg.content.replace(/\[\[MINDMAP\]\]/g, "").trim() : msg.content;
+              const isUser = msg.role === "user";
               return (
               <motion.div
                 key={msg.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
-                className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                className={`flex min-w-0 ${isUser ? "justify-end" : "justify-start"}`}
               >
-                {msg.role === "assistant" && (
-                  <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
-                    <Bot className="w-4 h-4 text-primary" />
-                  </div>
-                )}
                 <div
+                  data-role={msg.role}
                   onPointerDown={() => startLongPress(msg.id)}
                   onPointerUp={cancelLongPress}
                   onPointerLeave={cancelLongPress}
                   onPointerCancel={cancelLongPress}
                   onContextMenu={(e) => { e.preventDefault(); setConfirmDeleteId(msg.id); }}
-                  className={`relative max-w-[85%] w-fit rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap box-border [word-break:break-word] select-none ${
-                    msg.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-br-md"
-                      : "bg-muted text-foreground rounded-bl-md"
+                  className={`relative min-w-0 select-none ${
+                    isUser
+                      ? "max-w-[85%] w-fit rounded-2xl rounded-br-md px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words [word-break:break-word] bg-primary text-primary-foreground"
+                      : "w-full text-foreground"
                   }`}
                 >
-                  {msg.role === "assistant" ? (
+                  {!isUser ? (
                     <>
-                      <div className="prose prose-sm dark:prose-invert w-full max-w-full break-words [overflow-wrap:anywhere] [word-break:break-word] [&>p]:m-0 [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_code]:break-words">
-                        <ReactMarkdown>{displayContent}</ReactMarkdown>
+                      <div className="ai-markdown">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{displayContent}</ReactMarkdown>
                       </div>
                       {isMindmap && (
                         <button
@@ -253,11 +253,6 @@ const AiChat = () => {
                     displayContent
                   )}
                 </div>
-                {msg.role === "user" && (
-                  <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center shrink-0 mt-1">
-                    <User className="w-4 h-4 text-primary-foreground" />
-                  </div>
-                )}
               </motion.div>
               );
             })}
@@ -266,28 +261,25 @@ const AiChat = () => {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="flex gap-2 items-center"
+              className="flex gap-2 items-center text-sm text-muted-foreground"
             >
-              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-                <Bot className="w-4 h-4 text-primary" />
-              </div>
-              <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3">
-                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-              </div>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              {t("Думаю…", "Thinking…")}
             </motion.div>
           )}
           <div ref={bottomRef} />
+          </div>
         </div>
-      </ScrollArea>
+      </div>
 
-
-      <div className="fixed bottom-16 left-0 right-0 z-40 px-4 pb-3 pt-2 bg-background/95 backdrop-blur-sm">
-        <div className="max-w-md mx-auto flex gap-2">
+      <footer data-testid="ai-composer" className="shrink-0 px-3 sm:px-4 py-2 border-t border-border bg-card/70 backdrop-blur-xl">
+        <div className="flex gap-2">
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={t("Напиши сообщение...", "Type a message...")}
+            aria-label={t("Сообщение ассистенту", "Message to assistant")}
             disabled={loading}
             className="rounded-full"
           />
@@ -295,12 +287,13 @@ const AiChat = () => {
             size="icon"
             onClick={() => sendMessage()}
             disabled={!input.trim() || loading}
+            aria-label={t("Отправить", "Send")}
             className="rounded-full shrink-0"
           >
             <Send className="w-4 h-4" />
           </Button>
         </div>
-      </div>
+      </footer>
 
       {confirmDeleteId && (
         <div
