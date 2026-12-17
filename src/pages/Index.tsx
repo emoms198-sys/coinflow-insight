@@ -10,6 +10,10 @@ import Diary from "@/components/Diary";
 import AiChat from "@/components/AiChat";
 import CubeChat from "@/components/chat/CubeChat";
 import { AI_CHAT_NAVIGATE_EVENT } from "@/lib/aiChatBridge";
+import { CUBE_HOME_EVENT, CUBE_NAVIGATE_EVENT } from "@/lib/navigation";
+import { AchievementSync } from "@/components/profile/AchievementSync";
+import { PROFILE_EXTRAS_KEY } from "@/hooks/useProfile";
+import { useQueryClient } from "@tanstack/react-query";
 
 const IndexInner = () => {
   const [active, setActive] = useState<Screen>(() => new URLSearchParams(window.location.search).has("chat_invite") ? "chats" : "dashboard");
@@ -38,6 +42,21 @@ const IndexInner = () => {
     window.addEventListener(AI_CHAT_NAVIGATE_EVENT, handler);
     return () => window.removeEventListener(AI_CHAT_NAVIGATE_EVENT, handler);
   }, []);
+
+  useEffect(() => {
+    const handler = (event: Event) => setActive((event as CustomEvent<Screen>).detail);
+    window.addEventListener(CUBE_NAVIGATE_EVENT, handler);
+    return () => window.removeEventListener(CUBE_NAVIGATE_EVENT, handler);
+  }, []);
+
+  // Lessons and mind maps are created inside sections, so re-read them when the section changes.
+  const queryClient = useQueryClient();
+  useEffect(() => { queryClient.invalidateQueries({ queryKey: PROFILE_EXTRAS_KEY }); }, [active, queryClient]);
+
+  const handleNav = (screen: Screen) => {
+    if (screen === "dashboard") window.dispatchEvent(new Event(CUBE_HOME_EVENT));
+    setActive(screen);
+  };
 
   const renderScreen = () => {
     switch (active) {
@@ -89,7 +108,8 @@ const IndexInner = () => {
           {renderScreen()}
         </motion.div>
       </AnimatePresence>
-      <BottomNav active={active} onChange={setActive} />
+      <BottomNav active={active} onChange={handleNav} />
+      <AchievementSync />
     </div>
   );
 };

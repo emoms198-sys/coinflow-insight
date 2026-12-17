@@ -113,6 +113,20 @@
       "when": 1797517834527,
       "tag": "0015_cube_ai_atomic_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797535238574,
+      "tag": "0016_profile_cover_and_achievements",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797535985330,
+      "tag": "0017_harden_user_achievements",
+      "breakpoints": true
     }
   ]
 }

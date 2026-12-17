@@ -1454,6 +1454,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string
+          cover_id: string | null
           created_at: string
           full_name: string | null
           id: string
@@ -1467,6 +1468,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string
+          cover_id?: string | null
           created_at?: string
           full_name?: string | null
           id: string
@@ -1479,6 +1481,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string
+          cover_id?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
@@ -1639,6 +1642,25 @@ export type Database = {
           description?: string | null
           id?: string
           type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_achievements: {
+        Row: {
+          achievement_id: string
+          unlocked_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          achievement_id: string
+          unlocked_at?: string
+          user_id?: string
+        }
+        Update: {
+          achievement_id?: string
+          unlocked_at?: string
           user_id?: string
         }
         Relationships: []

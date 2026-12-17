@@ -17,7 +17,7 @@ interface Word {
   level: number;
 }
 
-const WORD_BANK: Word[] = [
+export const WORD_BANK: Word[] = [
   // Level 1 - Basics
   { en: "yes", transcription: "[йес]", ru: "да", level: 1 },
   { en: "no", transcription: "[ноу]", ru: "нет", level: 1 },

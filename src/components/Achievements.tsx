@@ -1,264 +1,196 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { Trophy, BookOpen, Target, CreditCard, Flame, ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { useFinance } from "@/contexts/FinanceContext";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-
-interface Achievement {
-  id: string;
-  icon: string;
-  title: string;
-  description: string;
-  unlocked: boolean;
-  category: "english" | "habits" | "finance";
-}
+import { useProfileProgress, useStoredAchievements } from "@/hooks/useProfile";
+import { ACHIEVEMENT_CATEGORIES, type AchievementProgress, type Tier } from "@/lib/profile/achievements";
+import { Medal } from "@/components/profile/Medal";
 
 interface AchievementsProps {
   onClose: () => void;
 }
 
+const TIERS: { id: Tier; ru: string; en: string }[] = [
+  { id: "bronze", ru: "Бронза", en: "Bronze" },
+  { id: "silver", ru: "Серебро", en: "Silver" },
+  { id: "gold", ru: "Золото", en: "Gold" },
+  { id: "emerald", ru: "Изумруд", en: "Emerald" },
+];
+
 const Achievements = ({ onClose }: AchievementsProps) => {
-  const { learnedWords, passedExams, habits, debts, goals, t } = useFinance();
+  const { t, language } = useFinance();
+  const { progress, ready, error, refetch } = useProfileProgress();
+  const stored = useStoredAchievements();
+  const [selected, setSelected] = useState<AchievementProgress | null>(null);
 
-  const totalCompletions = habits.reduce((sum, h) => sum + h.completedDates.length, 0);
-  const paidDebts = debts.filter(d => d.paidAmount >= d.totalAmount);
-  const completedGoals = goals.filter(g => g.savedAmount >= g.targetAmount);
+  const unlockedAt = new Map((stored.data ?? []).map((row) => [row.achievement_id, row.unlocked_at]));
+  const total = progress.length;
+  const unlocked = progress.filter((p) => unlockedAt.has(p.def.id)).length;
+  const share = total ? unlocked / total : 0;
+  const loading = !ready || stored.isLoading;
+  const failed = error || stored.isError;
 
-  const [engStats, setEngStats] = useState<{ streak: number; done: number; level: string | null; words: number }>({
-    streak: 0, done: 0, level: null, words: 0,
-  });
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      const uid = u.user?.id;
-      if (!uid) return;
-      const { data } = await supabase
-        .from("english_daily_lessons")
-        .select("day_number,level,words,completed,completed_at")
-        .eq("user_id", uid)
-        .order("day_number");
-      if (!data?.length) return;
-      const doneRows = data.filter((l: any) => l.completed && l.completed_at);
-      const done = doneRows.length;
-      const wordsTotal = doneRows.reduce((s: number, l: any) => s + (Array.isArray(l.words) ? l.words.length : 0), 0);
-      // Streak: consecutive days ending today
-      const dates = new Set(doneRows.map((l: any) => l.completed_at.slice(0, 10)));
-      let streak = 0;
-      const d = new Date();
-      while (dates.has(d.toISOString().slice(0, 10))) { streak++; d.setDate(d.getDate() - 1); }
-      setEngStats({ streak, done, level: data[0]?.level ?? null, words: wordsTotal });
-    })();
-  }, []);
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(language === "ru" ? "ru-RU" : "en-US", { day: "numeric", month: "long", year: "numeric" });
 
-
-  // Count words per level learned
-  const wordsPerLevel = [100, 100, 100, 100, 100, 100];
-  const levelExamKeys = Array.from({ length: 6 }, (_, i) => {
-    const blocksPerLevel = 10;
-    return Array.from({ length: blocksPerLevel }, (_, b) => `level${i + 1}_block${b}`);
-  });
-
-  const isLevelComplete = (level: number) => {
-    return levelExamKeys[level - 1].every(key => passedExams.includes(key));
-  };
-
-  const levelEmojis = ["🏆", "⭐", "💎", "👑", "🔥", "🚀"];
-  const levelColors = [
-    "from-yellow-500/20 to-amber-500/20 border-yellow-500/30",
-    "from-blue-500/20 to-cyan-500/20 border-blue-500/30",
-    "from-purple-500/20 to-pink-500/20 border-purple-500/30",
-    "from-amber-500/20 to-orange-500/20 border-amber-500/30",
-    "from-red-500/20 to-rose-500/20 border-red-500/30",
-    "from-emerald-500/20 to-teal-500/20 border-emerald-500/30",
-  ];
-
-  const achievements: Achievement[] = [
-    // English levels
-    ...Array.from({ length: 6 }, (_, i) => ({
-      id: `english_level_${i + 1}`,
-      icon: levelEmojis[i],
-      title: t(`Уровень ${i + 1} пройден`, `Level ${i + 1} Complete`),
-      description: t(
-        `Изучены все слова ${i + 1} уровня английского`,
-        `All words of English level ${i + 1} learned`
-      ),
-      unlocked: isLevelComplete(i + 1),
-      category: "english" as const,
-    })),
-    // Habit milestones
-    {
-      id: "habits_10",
-      icon: "🎯",
-      title: t("Начинающий", "Beginner"),
-      description: t("10 выполненных привычек", "10 completed habits"),
-      unlocked: totalCompletions >= 10,
-      category: "habits",
-    },
-    {
-      id: "habits_30",
-      icon: "💪",
-      title: t("Упорный", "Persistent"),
-      description: t("30 выполненных привычек", "30 completed habits"),
-      unlocked: totalCompletions >= 30,
-      category: "habits",
-    },
-    {
-      id: "habits_100",
-      icon: "🏅",
-      title: t("Мастер привычек", "Habit Master"),
-      description: t("100 выполненных привычек", "100 completed habits"),
-      unlocked: totalCompletions >= 100,
-      category: "habits",
-    },
-    {
-      id: "habits_365",
-      icon: "👑",
-      title: t("Легенда", "Legend"),
-      description: t("365 выполненных привычек", "365 completed habits"),
-      unlocked: totalCompletions >= 365,
-      category: "habits",
-    },
-    // Finance
-    {
-      id: "debt_first",
-      icon: "💸",
-      title: t("Первый долг погашен", "First Debt Paid"),
-      description: t("Полностью погасил первый долг", "Fully paid off first debt"),
-      unlocked: paidDebts.length >= 1,
-      category: "finance",
-    },
-    {
-      id: "debt_all",
-      icon: "🎉",
-      title: t("Свободен от долгов", "Debt Free"),
-      description: t("Все долги погашены", "All debts paid off"),
-      unlocked: debts.length > 0 && paidDebts.length === debts.length,
-      category: "finance",
-    },
-    {
-      id: "goal_first",
-      icon: "🌟",
-      title: t("Первая цель достигнута", "First Goal Reached"),
-      description: t("Накопил на первую цель", "Saved for first goal"),
-      unlocked: completedGoals.length >= 1,
-      category: "finance",
-    },
-    {
-      id: "goal_three",
-      icon: "🏆",
-      title: t("Целеустремлённый", "Goal Getter"),
-      description: t("3 цели достигнуты", "3 goals reached"),
-      unlocked: completedGoals.length >= 3,
-      category: "finance",
-    },
-  ];
-
-  const unlockedCount = achievements.filter(a => a.unlocked).length;
-
-  const categoryLabel = (cat: string) => {
-    if (cat === "english") return t("🇬🇧 Английский", "🇬🇧 English");
-    if (cat === "habits") return t("✅ Привычки", "✅ Habits");
-    return t("💰 Финансы", "💰 Finance");
-  };
-
-  const grouped = {
-    english: achievements.filter(a => a.category === "english"),
-    habits: achievements.filter(a => a.category === "habits"),
-    finance: achievements.filter(a => a.category === "finance"),
-  };
+  const selectedDate = selected ? unlockedAt.get(selected.def.id) : undefined;
+  const selectedTier = selected ? TIERS.find((tier) => tier.id === selected.def.tier)! : null;
 
   return (
-    <div className="px-5 pt-8 pb-28 max-w-md mx-auto space-y-6">
+    <div className="px-5 pt-8 pb-28 max-w-md mx-auto space-y-6" data-testid="achievements-screen">
       <div className="flex items-center gap-3">
-        <button onClick={onClose} className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground">
+        <button onClick={onClose} aria-label={t("Назад", "Back")} className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground">
           <ArrowLeft size={20} />
         </button>
         <div>
           <h1 className="text-xl font-bold text-foreground">{t("Достижения", "Achievements")}</h1>
-          <p className="text-xs text-muted-foreground">
-            {unlockedCount}/{achievements.length} {t("разблокировано", "unlocked")}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("Коллекция наград за реальные результаты", "Awards for real results")}</p>
         </div>
       </div>
 
-      {/* Progress */}
-      <div className="card-glass p-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {t("Общий прогресс", "Overall Progress")}
-          </span>
-          <span className="text-sm font-bold text-primary">
-            {Math.round((unlockedCount / achievements.length) * 100)}%
-          </span>
+      {failed ? (
+        <div className="card-glass p-6 text-center space-y-3">
+          <p className="text-sm text-foreground">{t("Не удалось загрузить достижения.", "Could not load achievements.")}</p>
+          <Button variant="secondary" onClick={() => { refetch(); stored.refetch(); }}>{t("Повторить", "Retry")}</Button>
         </div>
-        <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${(unlockedCount / achievements.length) * 100}%` }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="h-full bg-primary rounded-full"
-          />
-        </div>
-      </div>
-
-      {/* English stats */}
-      {(engStats.level || engStats.done > 0) && (
-        <div className="card-glass p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-            {t("🇬🇧 Английский — статистика", "🇬🇧 English — stats")}
-          </p>
-          <div className="grid grid-cols-4 gap-2 text-center">
-            <div>
-              <p className="text-lg font-extrabold text-primary">{engStats.streak}</p>
-              <p className="text-[9px] text-muted-foreground uppercase">{t("Серия", "Streak")}</p>
-            </div>
-            <div>
-              <p className="text-lg font-extrabold text-foreground">{engStats.done}</p>
-              <p className="text-[9px] text-muted-foreground uppercase">{t("Уроков", "Lessons")}</p>
-            </div>
-            <div>
-              <p className="text-lg font-extrabold text-foreground">{engStats.words}</p>
-              <p className="text-[9px] text-muted-foreground uppercase">{t("Слов", "Words")}</p>
-            </div>
-            <div>
-              <p className="text-lg font-extrabold text-primary">{engStats.level ?? "—"}</p>
-              <p className="text-[9px] text-muted-foreground uppercase">{t("Уровень", "Level")}</p>
-            </div>
+      ) : loading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-40 w-full rounded-3xl" />
+          <div className="grid grid-cols-3 gap-3">
+            {Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
           </div>
         </div>
+      ) : (
+        <>
+          {/* Trophy case */}
+          <div className="relative overflow-hidden rounded-3xl bg-photo p-5 text-photo-foreground shadow-xl">
+            <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-gold/25 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-primary/25 blur-3xl" />
+            <div className="relative flex items-center gap-4">
+              <div className="relative h-24 w-24 shrink-0">
+                <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+                  <circle cx="50" cy="50" r="43" fill="none" stroke="hsl(var(--photo-foreground) / 0.14)" strokeWidth="7" />
+                  <motion.circle
+                    cx="50" cy="50" r="43" fill="none" stroke="hsl(var(--gold))" strokeWidth="7" strokeLinecap="round"
+                    style={{ filter: "drop-shadow(0 0 6px hsl(var(--gold) / 0.7))" }}
+                    initial={{ pathLength: 0 }} animate={{ pathLength: share }} transition={{ duration: 1.1, ease: "easeOut" }}
+                  />
+                </svg>
+                <div className="absolute inset-0 grid place-items-center">
+                  <span className="text-2xl font-extrabold tabular-nums" data-testid="achievements-count">{unlocked}</span>
+                </div>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">{t("Моя коллекция", "My collection")}</p>
+                <p className="mt-1 text-lg font-bold leading-tight">{t(`${unlocked} из ${total} наград`, `${unlocked} of ${total} awards`)}</p>
+                <p className="mt-1 text-xs text-photo-foreground/65">
+                  {unlocked === 0
+                    ? t("Первая награда ждёт за первым действием в Cube", "Your first award is one action away")
+                    : t("Каждая награда — пройденный этап твоего пути", "Each award is a stage of your path")}
+                </p>
+              </div>
+            </div>
+            <div className="relative mt-4 grid grid-cols-4 gap-2">
+              {TIERS.map((tier) => {
+                const list = progress.filter((p) => p.def.tier === tier.id);
+                const got = list.filter((p) => unlockedAt.has(p.def.id)).length;
+                return (
+                  <div key={tier.id} className="flex flex-col items-center gap-1 rounded-2xl photo-glass py-2">
+                    <Medal tier={tier.id} icon="star" size={30} locked={got === 0} />
+                    <span className="text-[10px] text-photo-foreground/70">{t(tier.ru, tier.en)}</span>
+                    <span className="text-xs font-semibold tabular-nums">{got}/{list.length}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {ACHIEVEMENT_CATEGORIES.map((category) => {
+            const list = progress.filter((p) => p.def.category === category.id);
+            const got = list.filter((p) => unlockedAt.has(p.def.id)).length;
+            return (
+              <section key={category.id} className="space-y-3">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-sm font-semibold text-foreground">{t(category.ru, category.en)}</h2>
+                  <span className="text-xs tabular-nums text-muted-foreground">{got}/{list.length}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {list.map((item, index) => {
+                    const isUnlocked = unlockedAt.has(item.def.id);
+                    return (
+                      <motion.button
+                        key={item.def.id}
+                        type="button"
+                        onClick={() => setSelected(item)}
+                        data-testid={`achievement-${item.def.id}`}
+                        data-unlocked={isUnlocked}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.04 }}
+                        whileTap={{ scale: 0.96 }}
+                        className={`card-glass flex min-w-0 flex-col items-center gap-2 px-2 py-3 text-center ${isUnlocked ? "" : "bg-secondary/40"}`}
+                      >
+                        <Medal tier={item.def.tier} icon={item.def.icon} size={58} locked={!isUnlocked} />
+                        <span className={`line-clamp-2 min-h-[2rem] text-[11px] font-semibold leading-tight ${isUnlocked ? "text-foreground" : "text-muted-foreground"}`}>
+                          {t(item.def.titleRu, item.def.titleEn)}
+                        </span>
+                        {!isUnlocked && (
+                          <span className="w-full space-y-1">
+                            <span className="block h-1 overflow-hidden rounded-full bg-secondary">
+                              <span className="block h-full rounded-full bg-primary/70" style={{ width: `${Math.round(item.ratio * 100)}%` }} />
+                            </span>
+                            <span className="block text-[10px] tabular-nums text-muted-foreground">{item.value}/{item.target}</span>
+                          </span>
+                        )}
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </>
       )}
 
-
-      {/* Categories */}
-      {(["english", "habits", "finance"] as const).map(cat => (
-        <div key={cat} className="space-y-3">
-          <p className="text-sm font-semibold text-foreground">{categoryLabel(cat)}</p>
-          <div className="grid grid-cols-2 gap-3">
-            {grouped[cat].map((ach, i) => (
+      <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+        <DialogContent className="max-w-sm">
+          {selected && selectedTier && (
+            <div className="flex flex-col items-center text-center" data-testid="achievement-detail">
               <motion.div
-                key={ach.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className={`relative p-4 rounded-2xl border transition-all ${
-                  ach.unlocked
-                    ? `bg-gradient-to-br ${levelColors[i % levelColors.length]} shadow-lg`
-                    : "bg-secondary/50 border-border opacity-60"
-                }`}
+                key={selected.def.id}
+                initial={{ scale: 0.6, opacity: 0, rotate: -12 }}
+                animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                className="my-2"
               >
-                {!ach.unlocked && (
-                  <div className="absolute top-2 right-2">
-                    <Lock size={12} className="text-muted-foreground" />
-                  </div>
-                )}
-                <div className="text-3xl mb-2">{ach.unlocked ? ach.icon : "🔒"}</div>
-                <p className="text-xs font-bold text-foreground leading-tight">{ach.title}</p>
-                <p className="text-[10px] text-muted-foreground mt-1 leading-tight">{ach.description}</p>
+                <Medal tier={selected.def.tier} icon={selected.def.icon} size={136} locked={!selectedDate} />
               </motion.div>
-            ))}
-          </div>
-        </div>
-      ))}
+              <DialogHeader className="items-center">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{t(selectedTier.ru, selectedTier.en)}</p>
+                <DialogTitle className="text-center text-xl">{t(selected.def.titleRu, selected.def.titleEn)}</DialogTitle>
+                <DialogDescription className="text-center">{t(selected.def.ruleRu, selected.def.ruleEn)}</DialogDescription>
+              </DialogHeader>
+              <div className="mt-4 w-full space-y-1.5">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{t("Прогресс", "Progress")}</span>
+                  <span className="tabular-nums">{selectedDate ? selected.target : selected.value}/{selected.target}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${selectedDate ? 100 : Math.round(selected.ratio * 100)}%` }} />
+                </div>
+              </div>
+              <p className="mt-4 text-sm font-medium text-foreground">
+                {selectedDate
+                  ? t(`Получена ${formatDate(selectedDate)}`, `Earned on ${formatDate(selectedDate)}`)
+                  : t("Ещё не получена", "Not earned yet")}
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

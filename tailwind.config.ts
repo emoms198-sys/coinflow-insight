@@ -50,6 +50,11 @@ export default {
         income: "hsl(var(--income))",
         expense: "hsl(var(--expense))",
         warning: "hsl(var(--warning))",
+        gold: "hsl(var(--gold))",
+        photo: {
+          DEFAULT: "hsl(var(--photo))",
+          foreground: "hsl(var(--photo-foreground))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -67,6 +72,10 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        "cover-drift": {
+          from: { transform: "scale(1.1)" },
+          to: { transform: "scale(1)" },
+        },
         "accordion-down": {
           from: {
             height: "0",
@@ -85,6 +94,7 @@ export default {
         },
       },
       animation: {
+        "cover-drift": "cover-drift 14s ease-out both",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },

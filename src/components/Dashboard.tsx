@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings as SettingsIcon, Lightbulb, Target, CalendarDays, Wallet, Coins, Trophy, Download, ChevronLeft, ChevronRight, Bot } from "lucide-react";
-import Achievements from "./Achievements";
+import { Lightbulb, Target, CalendarDays, Wallet, Coins, Download, ChevronLeft, ChevronRight, Bot } from "lucide-react";
+import ProfileScreen from "./profile/ProfileScreen";
+import { ChatAvatar } from "./chat/ChatAvatar";
+import { useMyProfile } from "@/hooks/useProfile";
+import { CUBE_HOME_EVENT } from "@/lib/navigation";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
 import StatCard from "./StatCard";
 import DebtManager from "./DebtManager";
 import MonthlyExpenses from "./MonthlyExpenses";
-import SettingsComponent from "./Settings";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
 import { downloadCsv } from "@/lib/csvExport";
@@ -22,14 +24,20 @@ const Dashboard = () => {
     selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
     totalsByCurrency,
   } = useFinance();
-  const [showSettings, setShowSettings] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const { data: myProfile } = useMyProfile();
   const [editType, setEditType] = useState<"income" | "expense" | null>(null);
-  const [showAchievements, setShowAchievements] = useState(false);
   const [showSavingsDetail, setShowSavingsDetail] = useState(false);
   
 
-  if (showSettings) return <SettingsComponent onClose={() => setShowSettings(false)} />;
-  if (showAchievements) return <Achievements onClose={() => setShowAchievements(false)} />;
+  // Tapping "Home" in the bottom navigation returns from the profile to the overview.
+  useEffect(() => {
+    const close = () => setShowProfile(false);
+    window.addEventListener(CUBE_HOME_EVENT, close);
+    return () => window.removeEventListener(CUBE_HOME_EVENT, close);
+  }, []);
+
+  if (showProfile) return <ProfileScreen onClose={() => setShowProfile(false)} />;
 
   const scoreColor = healthScore >= 70 ? "text-income" : healthScore >= 40 ? "text-warning" : "text-expense";
 
@@ -41,14 +49,19 @@ const Dashboard = () => {
           <p className="text-sm text-muted-foreground font-medium">{t("Добрый день", "Good day")}</p>
           <h1 className="text-xl font-bold text-foreground mt-0.5">{t("Обзор финансов", "Finance Overview")}</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setShowAchievements(true)} className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground">
-            <Trophy size={20} />
-          </button>
-          <button onClick={() => setShowSettings(true)} className="p-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground">
-            <SettingsIcon size={20} />
-          </button>
-        </div>
+        <button
+          onClick={() => setShowProfile(true)}
+          aria-label={t("Профиль", "Profile")}
+          data-testid="open-profile"
+          className="rounded-full p-0.5 bg-gradient-to-br from-primary to-primary/30 shadow-lg transition-transform active:scale-95"
+        >
+          <ChatAvatar
+            path={myProfile?.avatarPath}
+            name={myProfile?.fullName || myProfile?.email || "Cube"}
+            className="h-10 w-10 border-2 border-background"
+            fallbackClassName="bg-secondary text-foreground text-sm font-semibold"
+          />
+        </button>
       </div>
 
       {/* Month Selector */}

@@ -429,3 +429,62 @@
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 }
+
+/* Profile: theme-independent tokens for text over photographs and for award metals */
+@layer base {
+  :root {
+    --photo: 215 35% 7%;
+    --photo-foreground: 0 0% 100%;
+    --gold: 43 90% 55%;
+  }
+}
+
+@layer components {
+  .medal {
+    position: relative;
+    flex-shrink: 0;
+  }
+  .medal-earned {
+    filter: drop-shadow(0 6px 10px hsl(var(--photo) / 0.35)) drop-shadow(0 0 10px hsl(var(--m-mid) / 0.35));
+  }
+  .medal-gold {
+    --m-light: 48 96% 76%;
+    --m-mid: 43 90% 55%;
+    --m-dark: 34 85% 30%;
+    --m-plate: 38 70% 20%;
+    --m-ink: 48 100% 86%;
+  }
+  .medal-silver {
+    --m-light: 215 30% 94%;
+    --m-mid: 215 16% 70%;
+    --m-dark: 218 16% 38%;
+    --m-plate: 220 20% 24%;
+    --m-ink: 210 40% 96%;
+  }
+  .medal-bronze {
+    --m-light: 28 80% 74%;
+    --m-mid: 24 62% 48%;
+    --m-dark: 18 62% 24%;
+    --m-plate: 18 55% 17%;
+    --m-ink: 30 90% 86%;
+  }
+  .medal-emerald {
+    --m-light: 156 78% 72%;
+    --m-mid: 160 84% 39%;
+    --m-dark: 165 82% 16%;
+    --m-plate: 168 75% 11%;
+    --m-ink: 152 95% 86%;
+  }
+  .medal-locked {
+    filter: grayscale(1) brightness(0.8) drop-shadow(0 4px 6px hsl(var(--photo) / 0.25));
+    opacity: 0.55;
+  }
+  /* Frosted panel placed over a photograph */
+  .photo-glass {
+    background: hsl(var(--photo-foreground) / 0.12);
+    border: 1px solid hsl(var(--photo-foreground) / 0.2);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    color: hsl(var(--photo-foreground));
+  }
+}
