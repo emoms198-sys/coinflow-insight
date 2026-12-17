@@ -84,10 +84,13 @@ const AiChat = () => {
       if (error) {
         const response = (error as { context?: Response }).context;
         const detail = response ? await response.json().catch(() => null) : null;
-        throw new Error(detail?.message || t("Нет связи с ассистентом. Попробуй позже.", "No connection to the assistant. Try again later."));
+        throw new Error(detail?.message || (response
+          ? t(`Сервер ассистента вернул ошибку ${response.status}. Попробуй ещё раз через минуту.`, `The assistant server returned error ${response.status}. Try again in a minute.`)
+          : t("Нет связи с сервером Cube. Проверь интернет и попробуй ещё раз.", "Cannot reach the Cube server. Check your connection and try again.")));
       }
 
-      const reply = data?.reply || "Ошибка получения ответа";
+      if (!data?.reply) throw new Error(t("Ассистент вернул пустой ответ. Попробуй переформулировать вопрос.", "The assistant returned an empty answer. Try rephrasing."));
+      const reply = data.reply;
       setMessages((prev) => [
         ...prev,
         {
@@ -181,10 +184,11 @@ const AiChat = () => {
 
       <div data-testid="ai-quick-prompts" className="shrink-0 flex gap-2 overflow-x-auto no-scrollbar px-3 sm:px-4 py-2 border-b border-border/60">
         {[
+          { label: t("Дай отчёт", "Report"), prompt: "Дай отчёт по моим данным в Cube: финансы, долги, цели, привычки, английский, задачи и Mind Map. С конкретными цифрами, рекомендациями и планом действий." },
+          { label: t("Финансы", "Finance"), prompt: "Проанализируй мои финансы: доходы, расходы, долги, накопления и цели. Дай конкретные цифры, рекомендации и план действий." },
+          { label: t("Привычки", "Habits"), prompt: "Проанализируй мои привычки и статистику их выполнения: что получается, что нет и что с этим делать." },
+          { label: t("Английский", "English"), prompt: "Как у меня дела с английским и что учить дальше?" },
           { label: t("Возможности Cube", "Cube guide"), prompt: "Какие разделы и возможности есть в Cube?" },
-          { label: t("Финансы", "Finance"), prompt: "Как добавить долг и финансовую цель в Cube?" },
-          { label: t("Привычки", "Habits"), prompt: "Как настроить привычку и напоминания в Cube?" },
-          { label: t("Английский", "English"), prompt: "Как изучать английский в Cube?" },
         ].map((q) => (
           <button
             key={q.label}
@@ -203,8 +207,8 @@ const AiChat = () => {
           {messages.length === 0 && (
             <div className="text-center text-muted-foreground text-sm mt-16 whitespace-pre-line">
               {t(
-                "Привет! Я AI-ассистент Cube 👋\nЯ помогу разобраться в Cube: финансах, привычках, английском, дневнике и чатах. Спроси, как пользоваться нужной функцией. Я даю советы, но не управляю записями.",
-                "Hi! I'm the Cube AI assistant 👋\nI can explain Cube: finances, habits, English, diary and chats. Ask how to use a feature. I give advice but do not manage records."
+                "Привет! Я AI-ассистент Cube 👋\nПо твоей просьбе разберу твои финансы, долги, цели, привычки, английский и дневник с реальными цифрами, а ещё подскажу, как пользоваться Cube. Я даю советы, но не управляю записями.",
+                "Hi! I'm the Cube AI assistant 👋\nOn request I review your finances, debts, goals, habits, English and diary with real numbers, and explain how to use Cube. I give advice but do not manage records."
               )}
             </div>
           )}
