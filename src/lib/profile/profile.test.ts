@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACHIEVEMENTS, evaluateAchievements, longestRun, newlyEarned, type AchievementInput } from "./achievements";
+import { ACHIEVEMENTS, countLevelLearned, evaluateAchievements, longestRun, newlyEarned, type AchievementInput } from "./achievements";
 import { buildProfileStats } from "./stats";
 
 const empty: AchievementInput = {
@@ -50,6 +50,15 @@ describe("achievement rules", () => {
     expect(earnedIds({ ...empty, wordsLearned: 500 })).toEqual(["word_first", "words_100", "words_500"]);
     expect(earnedIds({ ...empty, wordsLearned: 199, levelLearned: [199, 0, 0, 0, 0, 0] })).not.toContain("english_level_1");
     expect(earnedIds({ ...empty, wordsLearned: 200, levelLearned: [200, 0, 0, 0, 0, 0] })).toContain("english_level_1");
+  });
+
+  it("a word listed in two levels counts toward both, so each level can be finished", () => {
+    const bank = [{ en: "go", level: 1 }, { en: "run", level: 1 }, { en: "go", level: 2 }, { en: "fly", level: 2 }];
+    const levelLearned = countLevelLearned(bank, new Set(["go", "run"]));
+    expect(levelLearned).toEqual([2, 1, 0, 0, 0, 0]);
+    const ids = earnedIds({ ...empty, wordsLearned: 2, levelLearned, levelTotals: [2, 2, 0, 0, 0, 0] });
+    expect(ids).toContain("english_level_1");
+    expect(ids).not.toContain("english_level_2");
   });
 
   it("tasks count only completed ones; notes and mind maps count once created", () => {

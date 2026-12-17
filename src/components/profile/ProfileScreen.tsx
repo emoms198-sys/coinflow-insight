@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, BookOpen, Bot, CalendarCheck, CheckSquare, ChevronRight, Flame, GraduationCap, ImageIcon, Network, Pencil,
@@ -78,6 +78,17 @@ const ProfileScreen = ({ onClose }: { onClose: () => void }) => {
   // Opening the profile always shows fresh numbers.
   useEffect(() => { queryClient.invalidateQueries({ queryKey: PROFILE_EXTRAS_KEY }); }, [queryClient]);
 
+  // The cover shown before the current one stays underneath, so a new cover fades in over it.
+  const coverId = getCover(profile.data?.coverId).id;
+  const lastCoverId = useRef(coverId);
+  const [previousCoverId, setPreviousCoverId] = useState<string | null>(null);
+  useEffect(() => {
+    if (lastCoverId.current !== coverId) {
+      setPreviousCoverId(lastCoverId.current);
+      lastCoverId.current = coverId;
+    }
+  }, [coverId]);
+
   if (view === "settings") return <Settings onClose={() => setView("main")} />;
   if (view === "achievements") return <Achievements onClose={() => setView("main")} />;
 
@@ -94,6 +105,7 @@ const ProfileScreen = ({ onClose }: { onClose: () => void }) => {
   const awards = stored.data?.length ?? 0;
   const loading = !ready || stored.isLoading;
   const failed = error || stored.isError;
+  const previousCover = previousCoverId ? getCover(previousCoverId) : null;
   const mainMonth = stats.finance.month[0];
   const otherMonths = stats.finance.month.slice(1);
 
@@ -102,22 +114,19 @@ const ProfileScreen = ({ onClose }: { onClose: () => void }) => {
       {/* Cover */}
       <div className="relative overflow-hidden rounded-b-[2rem] shadow-2xl">
         <div className="absolute inset-0 bg-photo" />
-        <AnimatePresence>
-          {data && (
-            <motion.img
+        {data && (
+          <div className="absolute inset-0 animate-cover-drift">
+            {previousCover && <img src={previousCover.src} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+            <img
               key={cover.id}
               src={cover.src}
               alt=""
               data-testid="profile-cover"
               data-cover={cover.id}
-              className="absolute inset-0 h-full w-full object-cover animate-cover-drift"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.9 }}
+              className="absolute inset-0 h-full w-full object-cover animate-in fade-in duration-1000"
             />
-          )}
-        </AnimatePresence>
+          </div>
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-photo/65 via-photo/25 to-photo/90" />
 
         <div className="relative px-5 pb-5 pt-8 text-photo-foreground">

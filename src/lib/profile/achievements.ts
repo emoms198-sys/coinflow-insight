@@ -156,3 +156,7 @@ export const newlyEarned = (progress: AchievementProgress[], storedIds: Iterable
   const stored = new Set(storedIds);
   return progress.filter((p) => p.earned && !stored.has(p.def.id)).map((p) => p.def.id);
 };
+
+/** Learned words per English level (index 0 = level 1); a word that belongs to two levels counts in each. */
+export const countLevelLearned = (bank: { en: string; level: number }[], learned: Set<string>, levels = 6): number[] =>
+  Array.from({ length: levels }, (_, i) => bank.filter((w) => w.level === i + 1 && learned.has(w.en)).length);

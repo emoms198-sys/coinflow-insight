@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
@@ -26,14 +26,24 @@ const Gate = () => {
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState(false);
 
+  // Cached profile data belongs to one account: drop it whenever the signed-in user changes.
+  const lastUserId = useRef<string | null | undefined>(undefined);
+  const trackUser = (next: Session | null) => {
+    const uid = next?.user?.id ?? null;
+    if (lastUserId.current !== undefined && lastUserId.current !== uid) queryClient.clear();
+    lastUserId.current = uid;
+  };
+
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
+      trackUser(session);
       setSession(session);
       setLoading(false);
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
+      trackUser(session);
       setSession(session);
       setLoading(false);
     });

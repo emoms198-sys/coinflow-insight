@@ -190,6 +190,9 @@ interface FinanceContextType {
   isCurrentMonth: boolean;
   /** True once the user's records have been read from the database. */
   dataLoaded: boolean;
+  /** True when the last read of the user's records failed. */
+  dataError: boolean;
+  reloadData: () => void;
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
@@ -208,6 +211,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [learnedWords, setLearnedWords] = useState<string[]>([]);
   const [passedExams, setPassedExams] = useState<string[]>([]);
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [dataError, setDataError] = useState(false);
 
   // === localStorage-backed state (no DB tables) ===
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
@@ -297,7 +301,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       dueDate: r.deadline || undefined,
       category: r.category || "",
     })));
-    if (![txRes, debtRes, habitRes, diaryRes, wordRes, goalRes].some((r) => r.error)) setDataLoaded(true);
+    const loadFailed = [txRes, debtRes, habitRes, diaryRes, wordRes, goalRes].some((r) => r.error);
+    setDataError(loadFailed);
+    if (!loadFailed) setDataLoaded(true);
   }, []);
 
   useEffect(() => { loadAll(); }, [loadAll]);
@@ -798,7 +804,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       categoryLabels, categoryEmojis: CATEGORY_EMOJIS, categoryColors: CATEGORY_COLORS, t,
       fmt: (n: number) => Math.round(n).toLocaleString('ru-RU', { maximumFractionDigits: 0 }),
       hiddenScreens, toggleScreenVisibility,
-      dataLoaded,
+      dataLoaded, dataError, reloadData: loadAll,
       theme, setTheme,
       selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
     }}>

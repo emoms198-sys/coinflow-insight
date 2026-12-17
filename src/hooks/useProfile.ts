@@ -5,7 +5,7 @@ import { useFinance } from "@/contexts/FinanceContext";
 import { WORD_BANK } from "@/components/EnglishWords";
 import { localDateToKey } from "@/lib/progress/period";
 import type { RawHabit } from "@/lib/progress/stats";
-import { evaluateAchievements, type AchievementInput } from "@/lib/profile/achievements";
+import { countLevelLearned, evaluateAchievements, type AchievementInput } from "@/lib/profile/achievements";
 import { buildProfileStats } from "@/lib/profile/stats";
 
 export interface MyProfile {
@@ -122,21 +122,18 @@ export function useStoredAchievements() {
 
 const LEVELS = [1, 2, 3, 4, 5, 6];
 const LEVEL_TOTALS = LEVELS.map((l) => WORD_BANK.filter((w) => w.level === l).length);
-const WORD_LEVEL = new Map(WORD_BANK.map((w) => [w.en, w.level]));
 
 /** Everything the profile shows, computed from the user's real records. */
 export function useProfileProgress() {
-  const { transactions, debts, goals, habits, diaryEntries, learnedWords, dataLoaded } = useFinance();
+  const { transactions, debts, goals, habits, diaryEntries, learnedWords, dataLoaded, dataError, reloadData } = useFinance();
   const extras = useProfileExtras();
 
   const words = useMemo(() => learnedWords.filter((w) => !w.startsWith("exam:")), [learnedWords]);
 
   const achievementInput = useMemo<AchievementInput>(() => {
-    const levelLearned = LEVELS.map(() => 0);
-    for (const w of new Set(words)) {
-      const level = WORD_LEVEL.get(w);
-      if (level) levelLearned[level - 1]++;
-    }
+    // Counted per level like the English screen does: a word listed in two levels counts in both.
+    const learned = new Set(words);
+    const levelLearned = countLevelLearned(WORD_BANK, learned);
     return {
       habits, transactions, debts, goals, diary: diaryEntries,
       wordsLearned: new Set(words).size,
@@ -164,7 +161,7 @@ export function useProfileProgress() {
     stats,
     /** False until every source has been read, so nothing is shown or awarded from partial data. */
     ready: dataLoaded && extras.isSuccess,
-    error: extras.isError,
-    refetch: extras.refetch,
+    error: extras.isError || dataError,
+    refetch: () => { if (dataError) reloadData(); if (extras.isError) extras.refetch(); },
   };
 }
