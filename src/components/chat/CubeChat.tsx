@@ -139,9 +139,9 @@ export default function CubeChat() {
 
   if (loading) return <div className="flex justify-center items-center h-[70vh]"><div className="animate-pulse text-muted-foreground">Загружаем Cube Chat…</div></div>;
 
-  return <div className="min-h-[calc(100dvh-68px)] bg-background">
-    <div className="md:grid md:grid-cols-[340px_minmax(0,1fr)] md:gap-0 md:border-x md:border-border md:min-h-[calc(100dvh-68px)]">
-      <section className={`${selected ? "hidden md:flex" : "flex"} flex-col min-h-[calc(100dvh-68px)] border-r border-border`}>
+  return <div className="h-full min-h-0 bg-background">
+    <div className="h-full min-h-0 md:grid md:grid-cols-[340px_minmax(0,1fr)] md:gap-0 md:border-x md:border-border">
+      <section className={`${selected ? "hidden md:flex" : "flex"} flex-col h-full min-h-0 border-r border-border`}>
         <header className="px-4 pt-6 pb-3 space-y-4">
           <div className="flex items-center justify-between">
             <div><h1 className="text-2xl font-bold tracking-tight">Чаты</h1><p className="text-xs text-muted-foreground">Люди, команды и сообщества Cube</p></div>
@@ -154,7 +154,7 @@ export default function CubeChat() {
           <div className="relative"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9" placeholder={activeTab === "community" ? "Поиск чатов и сообществ" : "Поиск переписок"} /></div>
           <div className="grid grid-cols-4 rounded-lg bg-secondary/50 p-1">{tabs.map((tab) => <Button key={tab.id} variant="ghost" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={`h-9 px-1 text-[11px] font-medium ${activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{tab.label}</Button>)}</div>
         </header>
-        <div className="flex-1 overflow-y-auto px-2 pb-24 md:pb-4">
+        <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
           <div className="px-2 pb-2"><Button className="w-full" variant="secondary" onClick={() => activeTab === "direct" ? setPeopleOpen(true) : setCreateOpen(true)}>{activeTab === "direct" ? <UserRound size={16} /> : <Plus size={16} />}{activeTab === "direct" ? "Найти людей" : activeTab === "group" ? "Создать группу" : activeTab === "community" ? "Создать сообщество" : "Создать рабочую группу"}</Button></div>
           {filtered.map((conversation) => <button key={conversation.conversation_id} onClick={() => setSelectedId(conversation.conversation_id)} className={`w-full flex items-center gap-3 rounded-xl p-3 text-left transition-colors ${selectedId === conversation.conversation_id ? "bg-primary/10" : "hover:bg-secondary/50"}`}>
             <ChatAvatar path={conversation.type === "direct" ? conversation.other_avatar_url : conversation.avatar_url} name={conversationName(conversation)} fallbackClassName="bg-primary/10 text-primary" />
@@ -164,7 +164,7 @@ export default function CubeChat() {
           {activeTab === "community" && <div className="mt-4 px-2 space-y-2"><h2 className="text-sm font-semibold text-muted-foreground">Каталог сообществ</h2>{communities.filter((community) => !community.is_member).map((community) => <div key={community.conversation_id} className="rounded-xl border border-border p-3"><div className="flex items-start gap-3"><ChatAvatar path={community.avatar_url} name={community.title} /><div className="min-w-0 flex-1"><p className="font-medium">{community.title}</p><p className="text-xs text-muted-foreground line-clamp-2">{community.description}</p><p className="text-[10px] text-muted-foreground mt-1">{community.member_count} участников · {community.is_public ? "публичное" : "закрытое"}</p></div></div><Button className="w-full mt-3" size="sm" variant="outline" disabled={community.request_status === "pending"} onClick={() => joinCommunity(community)}>{community.request_status === "pending" ? "Заявка на рассмотрении" : community.is_public ? "Вступить" : "Отправить заявку"}</Button></div>)}{communities.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">Сообщества не найдены</p>}</div>}
         </div>
       </section>
-      <section className={`${selected ? "block" : "hidden md:flex"} min-w-0`}>
+      <section className={`${selected ? "block" : "hidden md:flex"} h-full min-h-0 min-w-0`}>
         {selected ? <ConversationView conversation={selected} conversations={conversations} userId={userId} onBack={() => setSelectedId(null)} onChanged={loadConversations} onLeft={() => { setSelectedId(null); loadConversations(); }} /> : <div className="flex-1 flex flex-col items-center justify-center text-center p-8"><div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4"><MessageCircle className="text-primary" size={28} /></div><h2 className="font-semibold">Выберите переписку</h2><p className="text-sm text-muted-foreground mt-1">Сообщения и файлы доступны только участникам</p></div>}
       </section>
     </div>

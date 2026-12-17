@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildAttachmentPath, canUseChatPermission, isValidUsername, MAX_CHAT_FILE_SIZE, normalizeUsername, validateChatFile } from "./utils";
+import { buildAttachmentPath, canUseChatPermission, isChatNearBottom, isValidUsername, MAX_CHAT_FILE_SIZE, normalizeUsername, validateChatFile } from "./utils";
 
 describe("Cube Chat rules", () => {
+  it("follows new messages only when the reader is near the bottom", () => {
+    expect(isChatNearBottom(2000, 1500, 500)).toBe(true);
+    expect(isChatNearBottom(2000, 1460, 500)).toBe(true);
+    expect(isChatNearBottom(2000, 100, 500)).toBe(false);
+  });
   it("restricts invitations and info editing to managers when admins is selected", () => {
     expect(canUseChatPermission("owner", "admins")).toBe(true);
     expect(canUseChatPermission("admin", "admins")).toBe(true);

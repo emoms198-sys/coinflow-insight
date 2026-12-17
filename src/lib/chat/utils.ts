@@ -1,5 +1,9 @@
 export const MAX_CHAT_FILE_SIZE = 25 * 1024 * 1024;
 
+export function isChatNearBottom(scrollHeight: number, scrollTop: number, clientHeight: number) {
+  return scrollHeight - scrollTop - clientHeight <= 48;
+}
+
 export function canManageChat(role: string) {
   return role === "owner" || role === "admin";
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, CheckCheck, File as FileIcon, Forward, Loader2, Mic, MoreHorizontal, Paperclip, Pin, Reply, Search, Send, Settings, SmilePlus, Square, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import type { ChatProfile, ConversationSummary, CubeMessage, MessageAttachment } from "@/lib/chat/types";
-import { buildAttachmentPath, displayName, messageTypeForFile, validateChatFile } from "@/lib/chat/utils";
+import { buildAttachmentPath, displayName, isChatNearBottom, messageTypeForFile, validateChatFile } from "@/lib/chat/utils";
 import { AttachmentView } from "./AttachmentView";
 import { ConversationSettings } from "./ConversationSettings";
 import { ChatCover } from "./ChatCover";
@@ -47,6 +47,9 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
   const [typing, setTyping] = useState<Record<string, { name: string; at: number }>>({});
   const fileInput = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const followBottom = useRef(true);
+  const prependPosition = useRef<{ height: number; top: number } | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const typingChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeout = useRef<number | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -87,6 +90,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
     const rows = ((data || []) as unknown as CubeMessage[]).reverse();
     setHasMore((data || []).length > 30);
     const visible = rows.slice(data && data.length > 30 ? 1 : 0);
+    if (before && scrollRef.current) prependPosition.current = { height: scrollRef.current.scrollHeight, top: scrollRef.current.scrollTop };
     setMessages((current) => before ? [...visible, ...current] : visible);
     loadProfiles(visible);
     if (!before && !query) {
@@ -95,6 +99,8 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
   }, [conversation.conversation_id, loadProfiles, onChanged]);
 
   useEffect(() => {
+    followBottom.current = true;
+    prependPosition.current = null;
     setMessages([]); setSearch(""); setSearchOpen(false); setReplyTo(null);
     loadMessages(undefined, "");
     const channel = supabase.channel(`cube-messages-${conversation.conversation_id}-${crypto.randomUUID()}`)
@@ -136,9 +142,29 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
     return () => { supabase.removeChannel(channel); typingChannel.current = null; };
   }, [conversation.conversation_id, userId]);
 
+  useLayoutEffect(() => {
+    const area = scrollRef.current;
+    if (!area) return;
+    if (prependPosition.current) {
+      area.scrollTop = prependPosition.current.top + area.scrollHeight - prependPosition.current.height;
+      prependPosition.current = null;
+    } else if (followBottom.current) area.scrollTop = area.scrollHeight;
+  }, [messages, conversation.conversation_id]);
+
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages.length, conversation.conversation_id]);
+    const area = scrollRef.current;
+    if (!area) return;
+    const observer = new ResizeObserver(() => { if (followBottom.current) area.scrollTop = area.scrollHeight; });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const field = composerRef.current;
+    if (!field) return;
+    field.style.height = "40px";
+    field.style.height = `${Math.min(120, Math.max(40, field.scrollHeight))}px`;
+  }, [input]);
 
   const signalTyping = () => {
     if (typingTimeout.current) return;
@@ -306,7 +332,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
   const pinned = messages.filter((message) => message.is_pinned && !message.deleted_at);
   const typingNames = Object.values(typing).map((item) => item.name);
 
-  return <section className="flex flex-col h-[calc(100dvh-132px)] md:h-[calc(100dvh-90px)] min-h-0 bg-background">
+  return <section className="flex flex-col h-full min-h-0 bg-background">
     <header className="flex items-center gap-2 px-3 py-3 border-b border-border bg-card/70 backdrop-blur-xl shrink-0">
       <Button variant="ghost" size="icon" onClick={onBack} aria-label="Назад к чатам"><ArrowLeft size={20} /></Button>
       <ChatAvatar path={conversation.type === "direct" ? conversation.other_avatar_url : conversation.avatar_url} name={title} />
@@ -317,7 +343,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
     {conversation.type === "community" && <ChatCover path={coverPath} name={title} />}
     {searchOpen && <div className="flex gap-2 p-2 border-b border-border"><Input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") loadMessages(undefined, search); }} placeholder="Поиск по сообщениям" /><Button variant="secondary" onClick={() => loadMessages(undefined, search)}>Найти</Button><Button variant="ghost" size="icon" onClick={() => { setSearch(""); loadMessages(undefined, ""); }}><X size={17} /></Button></div>}
     {pinned.length > 0 && <button onClick={() => document.getElementById(`message-${pinned[pinned.length - 1].id}`)?.scrollIntoView({ behavior: "smooth" })} className="flex items-center gap-2 px-4 py-2 text-xs bg-secondary/60 border-b border-border"><Pin size={13} /><span className="truncate">{pinned[pinned.length - 1].content}</span></button>}
-    <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-4 space-y-3 min-h-0">
+    <div ref={scrollRef} data-testid="chat-messages" onScroll={(event) => { const area = event.currentTarget; followBottom.current = isChatNearBottom(area.scrollHeight, area.scrollTop, area.clientHeight); }} className="flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-3 min-h-0">
       {hasMore && <div className="text-center"><Button variant="ghost" size="sm" onClick={() => messages[0] && loadMessages(messages[0].created_at)}>Загрузить предыдущие</Button></div>}
       {loading && <div className="flex justify-center py-10"><Loader2 className="animate-spin text-muted-foreground" /></div>}
       {!loading && messages.length === 0 && <div className="text-center py-16 text-muted-foreground"><MessageCircleIcon /><p className="text-sm">Начните переписку первым сообщением</p></div>}
@@ -357,10 +383,10 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
     {replyTo && <div className="flex items-center gap-2 px-3 py-2 bg-secondary/60 border-t border-border"><Reply size={15} /><div className="min-w-0 flex-1"><p className="text-xs font-medium">Ответ на сообщение</p><p className="text-xs truncate text-muted-foreground">{replyTo.content || "Вложение"}</p></div><Button variant="ghost" size="icon" onClick={() => setReplyTo(null)}><X size={16} /></Button></div>}
     {uploadProgress !== null && <div className="px-4 py-2"><Progress value={uploadProgress} /><p className="text-xs text-muted-foreground mt-1">Загрузка: {uploadProgress}%</p></div>}
     {failedFiles.length > 0 && <div className="flex items-center gap-2 px-3 py-2 bg-destructive/10"><FileIcon size={15} /><span className="text-xs flex-1">Не отправлено: {failedFiles.map((file) => file.name).join(", ")}</span><Button size="sm" variant="outline" onClick={() => uploadFiles(failedFiles)}>Повторить</Button></div>}
-    <footer className="flex items-end gap-2 px-3 py-3 border-t border-border bg-card/70 shrink-0">
+    <footer data-testid="chat-composer" className="flex items-end gap-2 px-3 py-3 border-t border-border bg-card/70 shrink-0">
       <input ref={fileInput} type="file" multiple className="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.7z,.txt" onChange={(event) => { uploadFiles(Array.from(event.target.files || [])); event.target.value = ""; }} />
       <Button variant="ghost" size="icon" onClick={() => fileInput.current?.click()} disabled={uploadProgress !== null} aria-label="Прикрепить файлы"><Paperclip size={20} /></Button>
-      <Input value={input} onChange={(event) => { setInput(event.target.value); signalTyping(); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendText(); } }} placeholder={conversation.type === "community" ? "Новая публикация…" : "Сообщение…"} className="flex-1" maxLength={10000} />
+      <textarea ref={composerRef} rows={1} aria-label="Текст сообщения" value={input} onChange={(event) => { setInput(event.target.value); signalTyping(); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); sendText(); } }} placeholder={conversation.type === "community" ? "Новая публикация…" : "Сообщение…"} className="flex-1 min-w-0 h-10 max-h-[120px] resize-none rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" maxLength={10000} />
       {input.trim() ? <Button size="icon" onClick={sendText} aria-label="Отправить"><Send size={18} /></Button> : <Button variant={recording ? "destructive" : "ghost"} size="icon" onClick={toggleRecording} aria-label={recording ? "Остановить запись" : "Записать голосовое"}>{recording ? <Square size={17} /> : <Mic size={19} />}</Button>}
     </footer>
     <ConversationSettings conversation={conversation} userId={userId} open={settingsOpen} onOpenChange={setSettingsOpen} onChanged={onChanged} onLeft={onLeft} />

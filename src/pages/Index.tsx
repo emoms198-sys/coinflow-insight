@@ -14,6 +14,22 @@ import { AI_CHAT_NAVIGATE_EVENT } from "@/lib/aiChatBridge";
 const IndexInner = () => {
   const [active, setActive] = useState<Screen>(() => new URLSearchParams(window.location.search).has("chat_invite") ? "chats" : "dashboard");
   const { t } = useFinance();
+  const [chatViewport, setChatViewport] = useState({ height: window.visualViewport?.height || window.innerHeight, top: 0 });
+
+  useEffect(() => {
+    if (active !== "chats") return;
+    const viewport = window.visualViewport;
+    const update = () => setChatViewport({ height: viewport?.height || window.innerHeight, top: viewport?.offsetTop || 0 });
+    update();
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [active]);
 
   useEffect(() => {
     const handler = () => setActive("ai_chat");
@@ -58,10 +74,11 @@ const IndexInner = () => {
   };
 
   return (
-    <div className={`min-h-screen bg-background mx-auto relative overflow-x-hidden ${active === "chats" ? "max-w-6xl" : "max-w-md"}`}>
+    <div style={active === "chats" ? { height: chatViewport.height, top: chatViewport.top } : undefined} className={`bg-background mx-auto relative ${active === "chats" ? "max-w-6xl flex flex-col overflow-hidden" : "min-h-screen max-w-md overflow-x-hidden"}`}>
       <AnimatePresence mode="wait">
         <motion.div
           key={active}
+          className={active === "chats" ? "flex-1 min-h-0 overflow-hidden" : undefined}
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -20 }}
