@@ -4,6 +4,8 @@ import { ChevronDown, type LucideIcon } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export type FinTone = "debt" | "goal" | "social" | "archive";
+// Literal class names, so the stylesheet keeps every tone.
+const TONE_CLASS: Record<FinTone, string> = { debt: "fin-debt", goal: "fin-goal", social: "fin-social", archive: "fin-archive" };
 
 /** A number that counts up to its value when it changes. */
 export function AnimatedNumber({ value, format }: { value: number; format: (value: number) => string }) {
@@ -28,7 +30,7 @@ export function FinSection({ id, tone, icon: Icon, title, summary, badge, open, 
   id: string; tone: FinTone; icon: LucideIcon; title: string; summary: ReactNode; badge?: number; open: boolean; onToggle: () => void; children: ReactNode;
 }) {
   return (
-    <section className={`fin-${tone} fin-card overflow-hidden`} data-testid={`fin-section-${id}`}>
+    <section className={`${TONE_CLASS[tone]} fin-card overflow-hidden`} data-testid={`fin-section-${id}`}>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`fin-panel-${id}`} className="flex w-full items-center gap-3 p-4 text-left">
         <span className="fin-icon"><Icon size={20} /></span>
         <span className="min-w-0 flex-1">

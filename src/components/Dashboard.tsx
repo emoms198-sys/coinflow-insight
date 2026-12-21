@@ -8,7 +8,7 @@ import { getCover } from "@/lib/profile/covers";
 import { CUBE_HOME_EVENT } from "@/lib/navigation";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
-import DebtManager from "./DebtManager";
+import FinanceSections from "./finance/FinanceSections";
 import MonthlyExpenses from "./MonthlyExpenses";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
@@ -156,6 +156,9 @@ const Dashboard = ({ startInProfile }: { startInProfile?: boolean }) => {
 
       {/* Add Operation */}
       <AddOperationDialog />
+
+      {/* Debts, goals, social debts and the archive */}
+      <FinanceSections />
 
 
       {/* Savings Detail Modal */}

@@ -148,6 +148,13 @@
       "when": 1797886360061,
       "tag": "0020_finance_history_and_social_debt_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797887103102,
+      "tag": "0021_social_debts_live_updates",
+      "breakpoints": true
     }
   ]
 }
