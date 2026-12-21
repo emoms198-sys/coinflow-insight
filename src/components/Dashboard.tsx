@@ -1,24 +1,23 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lightbulb, Target, CalendarDays, Wallet, Coins, Download, ChevronLeft, ChevronRight, Bot } from "lucide-react";
+import { Lightbulb, Target, CalendarDays, Wallet, Coins, Download, ChevronLeft, ChevronRight, ArrowDownRight, ArrowUpRight, PiggyBank } from "lucide-react";
 import ProfileScreen from "./profile/ProfileScreen";
 import { ChatAvatar } from "./chat/ChatAvatar";
 import { useMyProfile } from "@/hooks/useProfile";
+import { getCover } from "@/lib/profile/covers";
 import { CUBE_HOME_EVENT } from "@/lib/navigation";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useFinance } from "@/contexts/FinanceContext";
-import StatCard from "./StatCard";
 import DebtManager from "./DebtManager";
 import MonthlyExpenses from "./MonthlyExpenses";
 import AddOperationDialog from "./AddOperationDialog";
 import TransactionEditor from "./TransactionEditor";
 import { downloadCsv } from "@/lib/csvExport";
-import { openAiChat } from "@/lib/aiChatBridge";
 
 const Dashboard = ({ startInProfile }: { startInProfile?: boolean }) => {
   const {
     monthlyIncome, monthlyExpenses, savings, savingsPercentage, insights,
-    dailyAverage, allocation, currency, t, fmt,
+    dailyAverage, allocation, currency, t, fmt, language,
     expensesByCategory, monthlyBalanceData, healthScore,
     transactions, debts, categoryLabels,
     selectedMonth, selectedYear, setSelectedMonth, setSelectedYear, isCurrentMonth,
@@ -41,111 +40,119 @@ const Dashboard = ({ startInProfile }: { startInProfile?: boolean }) => {
 
   const scoreColor = healthScore >= 70 ? "text-income" : healthScore >= 40 ? "text-warning" : "text-expense";
 
+  const locale = language === "ru" ? "ru-RU" : "en-US";
+  const cover = getCover(myProfile?.coverId);
+  const hour = new Date().getHours();
+  const greeting = hour < 5 ? t("Доброй ночи", "Good night") : hour < 12 ? t("Доброе утро", "Good morning") : hour < 18 ? t("Добрый день", "Good afternoon") : t("Добрый вечер", "Good evening");
+  const firstName = (myProfile?.fullName || "").trim().split(/\s+/)[0];
+  const ring = 2 * Math.PI * 34;
+  const shiftMonth = (step: number) => {
+    const date = new Date(selectedYear, selectedMonth + step, 1);
+    setSelectedMonth(date.getMonth());
+    setSelectedYear(date.getFullYear());
+  };
+  const tiles = [
+    { id: "income", icon: ArrowUpRight, label: t("Доходы", "Income"), value: monthlyIncome, onClick: () => setEditType("income"), tone: "text-income" },
+    { id: "expense", icon: ArrowDownRight, label: t("Расходы", "Expenses"), value: monthlyExpenses, onClick: () => setEditType("expense"), tone: "text-expense" },
+    { id: "savings", icon: PiggyBank, label: t("Накопления", "Savings"), value: savings, onClick: () => setShowSavingsDetail(true), tone: "text-gold" },
+  ];
+
   return (
-    <div className="px-5 pt-8 pb-28 max-w-md mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground font-medium">{t("Добрый день", "Good day")}</p>
-          <h1 className="text-xl font-bold text-foreground mt-0.5">{t("Обзор финансов", "Finance Overview")}</h1>
-        </div>
-        <button
-          onClick={() => setShowProfile(true)}
-          aria-label={t("Профиль", "Profile")}
-          data-testid="open-profile"
-          className="rounded-full p-0.5 bg-gradient-to-br from-primary to-primary/30 shadow-lg transition-transform active:scale-95"
-        >
-          <ChatAvatar
-            path={myProfile?.avatarPath}
-            name={myProfile?.fullName || myProfile?.email || "Cube"}
-            className="h-10 w-10 border-2 border-background"
-            fallbackClassName="bg-secondary text-foreground text-sm font-semibold"
-          />
-        </button>
-      </div>
+    <div className="mx-auto max-w-md pb-28" data-testid="home-screen">
+      {/* Command centre: the same photograph, glass and accents as the profile */}
+      <div className="relative overflow-hidden rounded-b-[2rem] shadow-2xl" data-testid="home-hero">
+        <div className="absolute inset-0 bg-photo" />
+        {myProfile && <img src={cover.src} alt="" data-testid="home-cover" data-cover={cover.id} className="absolute inset-0 h-full w-full object-cover animate-cover-drift" />}
+        <div className="absolute inset-0 bg-gradient-to-b from-photo/70 via-photo/35 to-photo/90" />
 
-      {/* Month Selector */}
-      <div className="flex items-center justify-between card-glass p-3 rounded-2xl">
-        <button
-          onClick={() => {
-            if (selectedMonth === 0) {
-              setSelectedMonth(11);
-              setSelectedYear(selectedYear - 1);
-            } else {
-              setSelectedMonth(selectedMonth - 1);
-            }
-          }}
-          className="p-1.5 rounded-xl bg-secondary text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <div className="text-center">
-          <p className="text-sm font-bold text-foreground capitalize">
-            {new Date(selectedYear, selectedMonth).toLocaleDateString(
-              t("ru-RU", "en-US"),
-              { month: "long", year: "numeric" }
-            )}
-          </p>
-          {!isCurrentMonth && (
+        <div className="relative px-5 pb-5 pt-8 text-photo-foreground">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-photo-foreground/75">{greeting}{firstName ? `, ${firstName}` : ""}</p>
+              <h1 className="mt-0.5 text-2xl font-bold leading-tight">{t("Обзор финансов", "Finance Overview")}</h1>
+            </div>
             <button
-              onClick={() => {
-                const now = new Date();
-                setSelectedMonth(now.getMonth());
-                setSelectedYear(now.getFullYear());
-              }}
-              className="text-[10px] text-primary font-semibold mt-0.5"
+              onClick={() => setShowProfile(true)}
+              aria-label={t("Профиль", "Profile")}
+              data-testid="open-profile"
+              className="relative shrink-0 rounded-full transition-transform active:scale-95"
             >
-              {t("← Текущий месяц", "← Current month")}
+              <span className="absolute -inset-1 rounded-full bg-gradient-to-br from-primary via-gold/70 to-primary/40 opacity-90 blur-[2px]" />
+              <ChatAvatar
+                path={myProfile?.avatarPath}
+                name={myProfile?.fullName || myProfile?.email || "Cube"}
+                className="relative h-11 w-11 border-2 border-photo-foreground/80"
+                fallbackClassName="bg-photo text-photo-foreground text-sm font-semibold"
+              />
             </button>
-          )}
+          </div>
+
+          {/* Month selector */}
+          <div className="photo-glass mt-5 flex items-center justify-between rounded-full p-1" data-testid="month-selector">
+            <button onClick={() => shiftMonth(-1)} aria-label={t("Предыдущий месяц", "Previous month")} className="grid h-9 w-9 place-items-center rounded-full hover:bg-photo-foreground/10">
+              <ChevronLeft size={18} />
+            </button>
+            <div className="text-center">
+              <p className="text-sm font-semibold first-letter:uppercase" data-testid="month-label">
+                {new Date(selectedYear, selectedMonth).toLocaleDateString(locale, { month: "long", year: "numeric" })}
+              </p>
+              {!isCurrentMonth && (
+                <button
+                  onClick={() => { const now = new Date(); setSelectedMonth(now.getMonth()); setSelectedYear(now.getFullYear()); }}
+                  className="text-[10px] font-semibold text-gold"
+                >
+                  {t("← Текущий месяц", "← Current month")}
+                </button>
+              )}
+            </div>
+            <button onClick={() => { if (!isCurrentMonth) shiftMonth(1); }} disabled={isCurrentMonth} aria-label={t("Следующий месяц", "Next month")} className="grid h-9 w-9 place-items-center rounded-full hover:bg-photo-foreground/10 disabled:opacity-30">
+              <ChevronRight size={18} />
+            </button>
+          </div>
+
+          {/* Balance and financial health */}
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-photo-foreground/65">{t("Остаток за месяц", "Left this month")}</p>
+              <motion.p key={`${selectedYear}-${selectedMonth}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-1 truncate text-4xl font-extrabold tabular-nums leading-none" data-testid="home-balance">
+                {currency}{fmt(savings)}
+              </motion.p>
+              <p className="mt-2 text-xs text-photo-foreground/70">
+                {t("Среднее в день", "Daily average")}: <span className="font-semibold text-photo-foreground">{currency}{fmt(dailyAverage)}</span>
+                {monthlyIncome > 0 && <> · {savingsPercentage.toFixed(0)}% {t("от дохода", "of income")}</>}
+              </p>
+            </div>
+            <div className="relative h-[84px] w-[84px] shrink-0" data-testid="health-score" aria-label={`${t("Индекс финансового здоровья", "Financial Health Score")}: ${healthScore}`}>
+              <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="hsl(var(--photo-foreground) / 0.18)" strokeWidth="6" />
+                <motion.circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" className={scoreColor}
+                  strokeDasharray={ring} initial={{ strokeDashoffset: ring }} animate={{ strokeDashoffset: ring * (1 - Math.max(0, Math.min(100, healthScore)) / 100) }} transition={{ duration: 1, ease: "easeOut" }} />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-2xl font-extrabold tabular-nums leading-none">{healthScore}</span>
+                <span className="mt-0.5 text-[8px] uppercase tracking-wider text-photo-foreground/65">{t("здоровье", "health")}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Key numbers: tap to open the records behind them */}
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            {tiles.map((tile, index) => (
+              <motion.button
+                key={tile.id} type="button" onClick={tile.onClick} data-testid={`home-${tile.id}`}
+                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * index }} whileTap={{ scale: 0.96 }}
+                className="photo-glass min-w-0 rounded-2xl px-2.5 py-3 text-left"
+              >
+                <tile.icon size={15} className={tile.tone} />
+                <p className="mt-1.5 truncate text-base font-bold tabular-nums leading-none">{currency}{fmt(tile.value)}</p>
+                <p className="mt-1 text-[10px] text-photo-foreground/70">{tile.label}</p>
+              </motion.button>
+            ))}
+          </div>
         </div>
-        <button
-          onClick={() => {
-            if (isCurrentMonth) return;
-            if (selectedMonth === 11) {
-              setSelectedMonth(0);
-              setSelectedYear(selectedYear + 1);
-            } else {
-              setSelectedMonth(selectedMonth + 1);
-            }
-          }}
-          className={`p-1.5 rounded-xl bg-secondary ${isCurrentMonth ? "text-muted-foreground/30 cursor-not-allowed" : "text-muted-foreground hover:text-foreground"}`}
-        >
-          <ChevronRight size={18} />
-        </button>
       </div>
 
-      {/* Debts & Goals Section */}
-      <DebtManager />
-
-      {/* Ask AI (opens AI Chat with prefilled prompt) */}
-      <button
-        onClick={() => openAiChat("Проанализируй мои финансы")}
-        className="w-full card-glass p-3.5 flex items-center gap-3 border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors"
-      >
-        <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center"><Bot size={18} className="text-primary" /></div>
-        <div className="flex-1 text-left">
-          <p className="text-sm font-bold text-foreground">{t("Спросить AI", "Ask AI")}</p>
-          <p className="text-[11px] text-muted-foreground">{t("Полный анализ финансов в AI Чате", "Full finance analysis in AI Chat")}</p>
-        </div>
-      </button>
-
-      {/* Stats Grid - clickable */}
-      <div className="flex gap-3">
-        <div className="flex-1 cursor-pointer" onClick={() => setEditType("income")}>
-          <StatCard label={t("Доходы", "Income")} value={`${currency}${fmt(monthlyIncome)}`} change={0} variant="income" />
-        </div>
-        <div className="flex-1 cursor-pointer" onClick={() => setEditType("expense")}>
-          <StatCard label={t("Расходы", "Expenses")} value={`${currency}${fmt(monthlyExpenses)}`} change={0} variant="expense" />
-        </div>
-        <div className="flex-1 cursor-pointer" onClick={() => setShowSavingsDetail(true)}>
-          <StatCard label={t("Накопления", "Savings")} value={`${currency}${fmt(savings)}`} change={savingsPercentage} />
-        </div>
-      </div>
-
-
-
-
+      <div className="space-y-6 px-5 pt-6">
 
       {/* Add Operation */}
       <AddOperationDialog />
@@ -247,14 +254,6 @@ const Dashboard = ({ startInProfile }: { startInProfile?: boolean }) => {
 
       {/* Analytics */}
       <div className="space-y-4">
-        <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-          className="card-glass-highlight p-5 text-center">
-          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">
-            {t("Индекс финансового здоровья", "Financial Health Score")}
-          </p>
-          <p className={`text-5xl font-extrabold ${scoreColor}`}>{healthScore}</p>
-        </motion.div>
-
         {expensesByCategory.length > 0 && (
           <div className="card-glass p-5">
             <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">
@@ -288,18 +287,19 @@ const Dashboard = ({ startInProfile }: { startInProfile?: boolean }) => {
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={monthlyBalanceData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 12%, 18%)" />
-                <XAxis dataKey="month" tick={{ fontSize: 10, fill: "hsl(220, 10%, 55%)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: "hsl(220, 10%, 55%)" }} axisLine={false} tickLine={false} width={40} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="month" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={40} />
                 <Tooltip contentStyle={{
-                  backgroundColor: "hsl(220, 15%, 10%)",
-                  border: "1px solid hsl(220, 12%, 18%)",
+                  backgroundColor: "hsl(var(--popover))",
+                  color: "hsl(var(--popover-foreground))",
+                  border: "1px solid hsl(var(--border))",
                   borderRadius: "12px",
                   fontSize: "11px",
                 }} />
-                <Line type="monotone" dataKey="balance" stroke="hsl(160, 84%, 39%)" strokeWidth={2} dot={{ r: 3, fill: "hsl(160, 84%, 39%)" }} />
-                <Line type="monotone" dataKey="income" stroke="hsl(200, 80%, 50%)" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
-                <Line type="monotone" dataKey="expenses" stroke="hsl(0, 72%, 51%)" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
+                <Line type="monotone" dataKey="balance" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3, fill: "hsl(var(--primary))" }} />
+                <Line type="monotone" dataKey="income" stroke="hsl(var(--income))" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
+                <Line type="monotone" dataKey="expenses" stroke="hsl(var(--expense))" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -332,8 +332,7 @@ const Dashboard = ({ startInProfile }: { startInProfile?: boolean }) => {
       <AnimatePresence>
         {editType && <TransactionEditor type={editType} onClose={() => setEditType(null)} />}
       </AnimatePresence>
-
-      
+      </div>
     </div>
   );
 };

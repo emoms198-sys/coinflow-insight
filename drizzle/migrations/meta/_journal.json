@@ -134,6 +134,13 @@
       "when": 1797882934531,
       "tag": "0018_channels_diary_mindmap_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797884747847,
+      "tag": "0019_ring_community_on_attachment",
+      "breakpoints": true
     }
   ]
 }

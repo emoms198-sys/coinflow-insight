@@ -488,3 +488,77 @@
     color: hsl(var(--photo-foreground));
   }
 }
+
+/* Diary: a sheet of fine paper. Matte black in dark themes, warm cream in the light one. */
+@layer base {
+  :root {
+    --paper: 30 6% 4%;
+    --paper-ink: 40 24% 90%;
+    --paper-muted: 40 8% 56%;
+    --paper-line: 40 10% 15%;
+    --paper-glow: 43 70% 62%;
+  }
+  [data-theme="light"] {
+    --paper: 42 40% 95%;
+    --paper-ink: 30 20% 15%;
+    --paper-muted: 30 10% 40%;
+    --paper-line: 36 24% 80%;
+    --paper-glow: 32 75% 40%;
+  }
+}
+
+@layer components {
+  .diary-paper {
+    background-color: hsl(var(--paper));
+    color: hsl(var(--paper-ink));
+    background-image:
+      radial-gradient(120% 60% at 50% -10%, hsl(var(--paper-glow) / 0.09), transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .diary-sheet {
+    background-color: hsl(var(--paper-ink) / 0.035);
+    border: 1px solid hsl(var(--paper-line));
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 40px -24px hsl(0 0% 0% / 0.7), inset 0 1px 0 hsl(var(--paper-ink) / 0.05);
+  }
+  .diary-field {
+    width: 100%;
+    background: transparent;
+    color: hsl(var(--paper-ink));
+    outline: none;
+    resize: none;
+  }
+  .diary-field::placeholder { color: hsl(var(--paper-muted) / 0.75); }
+  .diary-rule { border-top: 1px solid hsl(var(--paper-line)); }
+  .diary-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 1px solid hsl(var(--paper-line));
+    border-radius: 9999px;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    color: hsl(var(--paper-muted));
+    transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+  }
+  .diary-chip[aria-pressed="true"] {
+    color: hsl(var(--paper-ink));
+    border-color: hsl(var(--paper-glow) / 0.7);
+    background-color: hsl(var(--paper-glow) / 0.1);
+  }
+
+  /* Mind map canvas */
+  .map-canvas {
+    background-color: hsl(var(--background));
+    background-image:
+      radial-gradient(80% 60% at 50% 40%, hsl(var(--primary) / 0.08), transparent 70%),
+      radial-gradient(circle, hsl(var(--foreground) / 0.16) 1px, transparent 1.4px);
+  }
+  .map-glass {
+    background: hsl(var(--card) / 0.78);
+    border: 1px solid hsl(var(--border));
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: 0 12px 32px -14px hsl(0 0% 0% / 0.55);
+  }
+}

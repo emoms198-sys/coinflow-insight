@@ -51,6 +51,13 @@ export default {
         expense: "hsl(var(--expense))",
         warning: "hsl(var(--warning))",
         gold: "hsl(var(--gold))",
+        paper: {
+          DEFAULT: "hsl(var(--paper))",
+          ink: "hsl(var(--paper-ink))",
+          muted: "hsl(var(--paper-muted))",
+          line: "hsl(var(--paper-line))",
+          glow: "hsl(var(--paper-glow))",
+        },
         photo: {
           DEFAULT: "hsl(var(--photo))",
           foreground: "hsl(var(--photo-foreground))",
@@ -66,6 +73,10 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      fontFamily: {
+        display: ['"Cormorant Garamond"', "Georgia", "serif"],
+        diary: ["Lora", "Georgia", "serif"],
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
@@ -75,6 +86,10 @@ export default {
         "cover-drift": {
           from: { transform: "scale(1.1)" },
           to: { transform: "scale(1)" },
+        },
+        "node-in": {
+          from: { opacity: "0", transform: "scale(0.6)" },
+          to: { opacity: "1", transform: "scale(1)" },
         },
         "accordion-down": {
           from: {
@@ -95,6 +110,7 @@ export default {
       },
       animation: {
         "cover-drift": "cover-drift 14s ease-out both",
+        "node-in": "node-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },
