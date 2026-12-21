@@ -448,6 +448,7 @@ export type Database = {
           cover_url: string | null
           created_at: string
           updated_at: string
+          username: string | null
         }
         ComputedFields: never
         Insert: {
@@ -456,6 +457,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           updated_at?: string
+          username?: string | null
         }
         Update: {
           category?: string | null
@@ -463,6 +465,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           updated_at?: string
+          username?: string | null
         }
         Relationships: [
           {
@@ -576,6 +579,113 @@ export type Database = {
             columns: ["target_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_permissions: {
+        Row: {
+          can_delete: boolean
+          can_edit_others: boolean
+          can_edit_own: boolean
+          can_manage_appearance: boolean
+          can_manage_subscribers: boolean
+          can_pin: boolean
+          can_post: boolean
+          conversation_id: string
+          granted_by: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          can_delete?: boolean
+          can_edit_others?: boolean
+          can_edit_own?: boolean
+          can_manage_appearance?: boolean
+          can_manage_subscribers?: boolean
+          can_pin?: boolean
+          can_post?: boolean
+          conversation_id: string
+          granted_by: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          can_delete?: boolean
+          can_edit_others?: boolean
+          can_edit_own?: boolean
+          can_manage_appearance?: boolean
+          can_manage_subscribers?: boolean
+          can_pin?: boolean
+          can_post?: boolean
+          conversation_id?: string
+          granted_by?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_permissions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_post_drafts: {
+        Row: {
+          author_id: string
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          poll_options: string[]
+          poll_question: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          content?: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          poll_options?: string[]
+          poll_question?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          poll_options?: string[]
+          poll_question?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_post_drafts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_post_drafts_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
             referencedColumns: ["id"]
           },
         ]
@@ -715,6 +825,7 @@ export type Database = {
           id: string
           joined_at: string
           last_read_at: string | null
+          muted: boolean
           role: string
           user_id: string
         }
@@ -724,6 +835,7 @@ export type Database = {
           id?: string
           joined_at?: string
           last_read_at?: string | null
+          muted?: boolean
           role?: string
           user_id: string
         }
@@ -732,6 +844,7 @@ export type Database = {
           id?: string
           joined_at?: string
           last_read_at?: string | null
+          muted?: boolean
           role?: string
           user_id?: string
         }
@@ -918,9 +1031,14 @@ export type Database = {
           completed: boolean
           content: string
           created_at: string
+          day_summary: string
           entry_type: string
+          gratitude: string
           id: string
+          lessons: string
           mood: string | null
+          photos: string[]
+          title: string
           user_id: string
         }
         ComputedFields: never
@@ -928,18 +1046,28 @@ export type Database = {
           completed?: boolean
           content?: string
           created_at?: string
+          day_summary?: string
           entry_type?: string
+          gratitude?: string
           id?: string
+          lessons?: string
           mood?: string | null
+          photos?: string[]
+          title?: string
           user_id: string
         }
         Update: {
           completed?: boolean
           content?: string
           created_at?: string
+          day_summary?: string
           entry_type?: string
+          gratitude?: string
           id?: string
+          lessons?: string
           mood?: string | null
+          photos?: string[]
+          title?: string
           user_id?: string
         }
         Relationships: []
@@ -1229,6 +1357,7 @@ export type Database = {
           conversation_id: string
           created_at: string
           deleted_at: string | null
+          edited_at: string | null
           forwarded_from_message_id: string | null
           id: string
           is_pinned: boolean
@@ -1244,6 +1373,7 @@ export type Database = {
           conversation_id: string
           created_at?: string
           deleted_at?: string | null
+          edited_at?: string | null
           forwarded_from_message_id?: string | null
           id?: string
           is_pinned?: boolean
@@ -1258,6 +1388,7 @@ export type Database = {
           conversation_id?: string
           created_at?: string
           deleted_at?: string | null
+          edited_at?: string | null
           forwarded_from_message_id?: string | null
           id?: string
           is_pinned?: boolean
@@ -1306,6 +1437,7 @@ export type Database = {
       }
       mind_map_nodes: {
         Row: {
+          collapsed: boolean
           color: string
           created_at: string
           description: string
@@ -1324,6 +1456,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          collapsed?: boolean
           color?: string
           created_at?: string
           description?: string
@@ -1341,6 +1474,7 @@ export type Database = {
           view_zoom?: number
         }
         Update: {
+          collapsed?: boolean
           color?: string
           created_at?: string
           description?: string
@@ -1446,6 +1580,138 @@ export type Database = {
             columns: ["habit_id"]
             isOneToOne: false
             referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_poll_options: {
+        Row: {
+          id: string
+          label: string
+          message_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          label: string
+          message_id: string
+          position: number
+        }
+        Update: {
+          id?: string
+          label?: string
+          message_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_poll_options_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "post_polls"
+            referencedColumns: ["message_id"]
+          },
+        ]
+      }
+      post_poll_votes: {
+        Row: {
+          created_at: string
+          message_id: string
+          option_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          option_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          option_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_poll_votes_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "post_polls"
+            referencedColumns: ["message_id"]
+          },
+          {
+            foreignKeyName: "post_poll_votes_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "post_poll_options"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_poll_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_polls: {
+        Row: {
+          message_id: string
+          question: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_id: string
+          question: string
+        }
+        Update: {
+          message_id?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_polls_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_views: {
+        Row: {
+          message_id: string
+          user_id: string
+          viewed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_id: string
+          user_id: string
+          viewed_at?: string
+        }
+        Update: {
+          message_id?: string
+          user_id?: string
+          viewed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_views_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_views_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1703,8 +1969,10 @@ export type Database = {
         Row: {
           activity_visibility: string
           avatar_visibility: string
+          communities_visibility: string
           community_invites: string
           contact_requests: string
+          cover_visibility: string
           created_at: string
           direct_messages: string
           group_invites: string
@@ -1718,8 +1986,10 @@ export type Database = {
         Insert: {
           activity_visibility?: string
           avatar_visibility?: string
+          communities_visibility?: string
           community_invites?: string
           contact_requests?: string
+          cover_visibility?: string
           created_at?: string
           direct_messages?: string
           group_invites?: string
@@ -1732,8 +2002,10 @@ export type Database = {
         Update: {
           activity_visibility?: string
           avatar_visibility?: string
+          communities_visibility?: string
           community_invites?: string
           contact_requests?: string
+          cover_visibility?: string
           created_at?: string
           direct_messages?: string
           group_invites?: string
@@ -1957,6 +2229,10 @@ export type Database = {
         Args: { _name: string; _user_id: string }
         Returns: boolean
       }
+      can_access_community_topic: {
+        Args: { _topic: string; _user_id: string }
+        Returns: boolean
+      }
       can_access_typing_topic: {
         Args: { _topic: string; _user_id: string }
         Returns: boolean
@@ -1989,6 +2265,23 @@ export type Database = {
         Args: { _name: string; _user_id: string }
         Returns: boolean
       }
+      community_can: {
+        Args: {
+          _conversation_id: string
+          _permission: string
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      community_post_stats: {
+        Args: { _message_ids: string[] }
+        Returns: {
+          poll: Json
+          post_id: string
+          views: number
+        }[]
+      }
+      community_stats: { Args: { _conversation_id: string }; Returns: Json }
       conversation_role: {
         Args: { _conversation_id: string; _user_id: string }
         Returns: string
@@ -2015,6 +2308,10 @@ export type Database = {
         }
         Returns: string
       }
+      delete_community: {
+        Args: { _conversation_id: string }
+        Returns: undefined
+      }
       delete_cube_message: { Args: { _message_id: string }; Returns: undefined }
       discover_cube_communities: {
         Args: { _query?: string }
@@ -2029,6 +2326,11 @@ export type Database = {
           title: string
         }[]
       }
+      edit_community_post: {
+        Args: { _content: string; _message_id: string }
+        Returns: undefined
+      }
+      get_community: { Args: { _conversation_id: string }; Returns: Json }
       get_cube_profiles: {
         Args: { _ids: string[] }
         Returns: {
@@ -2040,6 +2342,7 @@ export type Database = {
           username: string
         }[]
       }
+      get_cube_public_profile: { Args: { _user_id: string }; Returns: Json }
       get_shared_debt_by_token: {
         Args: { _token: string }
         Returns: {
@@ -2103,8 +2406,33 @@ export type Database = {
           unread_count: number
         }[]
       }
+      log_community_action: {
+        Args: {
+          _action: string
+          _conversation_id: string
+          _message?: string
+          _reason?: string
+          _target?: string
+        }
+        Returns: undefined
+      }
       mark_conversation_read: {
         Args: { _conversation_id: string; _mark_read?: boolean }
+        Returns: undefined
+      }
+      publish_community_post: {
+        Args: {
+          _client_id?: string
+          _content: string
+          _conversation_id: string
+          _draft_id?: string
+          _poll_options?: string[]
+          _poll_question?: string
+        }
+        Returns: string
+      }
+      record_post_views: {
+        Args: { _message_ids: string[] }
         Returns: undefined
       }
       remove_conversation_member: {
@@ -2123,6 +2451,10 @@ export type Database = {
         Args: { _accept: boolean; _request_id: string }
         Returns: undefined
       }
+      ring_community: {
+        Args: { _conversation_id: string; _message_id: string }
+        Returns: undefined
+      }
       search_cube_users: {
         Args: { _limit?: number; _query: string }
         Returns: {
@@ -2135,8 +2467,21 @@ export type Database = {
         }[]
       }
       send_contact_request: { Args: { _recipient_id: string }; Returns: string }
+      set_community_staff: {
+        Args: {
+          _conversation_id: string
+          _permissions?: Json
+          _role: string
+          _target_id: string
+        }
+        Returns: undefined
+      }
       set_conversation_member_role: {
         Args: { _conversation_id: string; _role: string; _target_id: string }
+        Returns: undefined
+      }
+      set_conversation_muted: {
+        Args: { _conversation_id: string; _muted: boolean }
         Returns: undefined
       }
       toggle_cube_message_pin: {
@@ -2147,6 +2492,7 @@ export type Database = {
         Args: { _conversation_id: string; _target_id: string }
         Returns: undefined
       }
+      vote_community_poll: { Args: { _option_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

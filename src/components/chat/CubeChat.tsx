@@ -12,6 +12,7 @@ import { ChatPeople } from "./ChatPeople";
 import { ChatPrivacySettings } from "./ChatPrivacySettings";
 import { CreateConversationDialog } from "./CreateConversationDialog";
 import { ConversationView } from "./ConversationView";
+import { CommunityView } from "./CommunityView";
 import { toast } from "sonner";
 
 interface CommunityDiscovery {
@@ -46,9 +47,11 @@ export default function CubeChat() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [communities, setCommunities] = useState<CommunityDiscovery[]>([]);
+  // A community opened from the catalogue, a link or a profile, whether or not the reader is subscribed.
+  const [communityVisit, setCommunityVisit] = useState<string | null>(null);
   const refreshTimer = useRef<number | null>(null);
   const selectedRef = useRef<string | null>(null);
-  useEffect(() => { selectedRef.current = selectedId; }, [selectedId]);
+  useEffect(() => { selectedRef.current = selectedId ?? communityVisit; }, [selectedId, communityVisit]);
 
   const loadConversations = useCallback(async () => {
     const { data, error } = await supabase.rpc("list_cube_conversations");
@@ -85,7 +88,7 @@ export default function CubeChat() {
         if (notification.conversation_id !== selectedRef.current) {
           toast(notification.title || "Новое сообщение", {
             description: notification.body,
-            action: { label: "Открыть", onClick: () => { loadConversations(); setSelectedId(notification.conversation_id); } },
+            action: { label: "Открыть", onClick: () => { loadConversations(); setCommunityVisit(null); setSelectedId(notification.conversation_id); } },
           });
         }
         if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
@@ -107,13 +110,28 @@ export default function CubeChat() {
     if (!token) return;
     supabase.rpc("join_conversation_invite", { _token: token }).then(async ({ data, error }) => {
       if (error) toast.error(error.message);
-      else { toast.success("Вы вступили в переписку"); await loadConversations(); setSelectedId(data); }
+      else { toast.success("Вы вступили в переписку"); await loadConversations(); setCommunityVisit(null); setSelectedId(data); }
       const url = new URL(window.location.href); url.searchParams.delete("chat_invite");
       window.history.replaceState({}, "", `${url.pathname}${url.search}`);
     });
   }, [userId, loadConversations]);
 
+  useEffect(() => {
+    if (!userId) return;
+    const shared = new URLSearchParams(window.location.search).get("community");
+    if (!shared || !/^[0-9a-f-]{36}$/i.test(shared)) return;
+    setActiveTab("community"); setSelectedId(null); setCommunityVisit(shared);
+    const url = new URL(window.location.href); url.searchParams.delete("community");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}`);
+  }, [userId]);
+
+  const openConversation = (id: string | null) => { setCommunityVisit(null); setSelectedId(id); };
+  const openCommunity = (id: string) => { setSelectedId(null); setCommunityVisit(id); };
+  const closeOpen = () => { setSelectedId(null); setCommunityVisit(null); loadConversations(); loadCommunities(); };
+
   const selected = conversations.find((conversation) => conversation.conversation_id === selectedId) || null;
+  const openCommunityId = selected?.type === "community" ? selected.conversation_id : communityVisit;
+  const isOpen = !!selected || !!communityVisit;
   const filtered = conversations.filter((conversation) => {
     if (conversation.type !== activeTab) return false;
     const name = conversation.type === "direct" ? `${conversation.other_full_name} ${conversation.other_username}` : `${conversation.title} ${conversation.description}`;
@@ -121,18 +139,7 @@ export default function CubeChat() {
   });
 
   const openCreated = async (id: string) => {
-    setCreateOpen(false); setPeopleOpen(false); await loadConversations(); setSelectedId(id);
-  };
-
-  const joinCommunity = async (community: CommunityDiscovery) => {
-    if (community.is_public) {
-      const { error } = await supabase.rpc("join_public_community", { _conversation_id: community.conversation_id });
-      if (error) { toast.error(error.message); return; }
-      await loadConversations(); await loadCommunities(); setSelectedId(community.conversation_id);
-    } else {
-      const { error } = await supabase.rpc("request_community_join", { _conversation_id: community.conversation_id });
-      if (error) toast.error(error.message); else { toast.success("Заявка отправлена"); loadCommunities(); }
-    }
+    setCreateOpen(false); setPeopleOpen(false); await loadConversations(); openConversation(id);
   };
 
   const conversationName = (conversation: ConversationSummary) => conversation.type === "direct" ? displayName(conversation.other_username, conversation.other_full_name) : conversation.title || "Cube Chat";
@@ -141,7 +148,7 @@ export default function CubeChat() {
 
   return <div className="h-full min-h-0 bg-background">
     <div className="h-full min-h-0 md:grid md:grid-cols-[340px_minmax(0,1fr)] md:gap-0 md:border-x md:border-border">
-      <section className={`${selected ? "hidden md:flex" : "flex"} flex-col h-full min-h-0 border-r border-border`}>
+      <section className={`${isOpen ? "hidden md:flex" : "flex"} flex-col h-full min-h-0 border-r border-border`}>
         <header className="px-4 pt-6 pb-3 space-y-4">
           <div className="flex items-center justify-between">
             <div><h1 className="text-2xl font-bold tracking-tight">Чаты</h1><p className="text-xs text-muted-foreground">Люди, команды и сообщества Cube</p></div>
@@ -156,16 +163,20 @@ export default function CubeChat() {
         </header>
         <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
           <div className="px-2 pb-2"><Button className="w-full" variant="secondary" onClick={() => activeTab === "direct" ? setPeopleOpen(true) : setCreateOpen(true)}>{activeTab === "direct" ? <UserRound size={16} /> : <Plus size={16} />}{activeTab === "direct" ? "Найти людей" : activeTab === "group" ? "Создать группу" : activeTab === "community" ? "Создать сообщество" : "Создать рабочую группу"}</Button></div>
-          {filtered.map((conversation) => <button key={conversation.conversation_id} onClick={() => setSelectedId(conversation.conversation_id)} className={`w-full flex items-center gap-3 rounded-xl p-3 text-left transition-colors ${selectedId === conversation.conversation_id ? "bg-primary/10" : "hover:bg-secondary/50"}`}>
+          {filtered.map((conversation) => <button key={conversation.conversation_id} onClick={() => openConversation(conversation.conversation_id)} className={`w-full flex items-center gap-3 rounded-xl p-3 text-left transition-colors ${selectedId === conversation.conversation_id ? "bg-primary/10" : "hover:bg-secondary/50"}`}>
             <ChatAvatar path={conversation.type === "direct" ? conversation.other_avatar_url : conversation.avatar_url} name={conversationName(conversation)} fallbackClassName="bg-primary/10 text-primary" />
             <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><p className="font-medium truncate flex-1">{conversationName(conversation)}</p>{conversation.last_message_created_at && <span className="text-[10px] text-muted-foreground">{new Date(conversation.last_message_created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</span>}</div><div className="flex items-center gap-2"><p className="text-xs text-muted-foreground truncate flex-1">{conversation.last_message_content || conversation.description || "Пока нет сообщений"}</p>{conversation.unread_count > 0 && <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center">{conversation.unread_count}</span>}</div></div>
           </button>)}
           {filtered.length === 0 && activeTab !== "community" && <div className="text-center px-6 py-14"><MessageCircle className="mx-auto mb-3 text-muted-foreground" /><p className="text-sm text-muted-foreground">{search ? "Ничего не найдено" : "Здесь появятся ваши переписки"}</p></div>}
-          {activeTab === "community" && <div className="mt-4 px-2 space-y-2"><h2 className="text-sm font-semibold text-muted-foreground">Каталог сообществ</h2>{communities.filter((community) => !community.is_member).map((community) => <div key={community.conversation_id} className="rounded-xl border border-border p-3"><div className="flex items-start gap-3"><ChatAvatar path={community.avatar_url} name={community.title} /><div className="min-w-0 flex-1"><p className="font-medium">{community.title}</p><p className="text-xs text-muted-foreground line-clamp-2">{community.description}</p><p className="text-[10px] text-muted-foreground mt-1">{community.member_count} участников · {community.is_public ? "публичное" : "закрытое"}</p></div></div><Button className="w-full mt-3" size="sm" variant="outline" disabled={community.request_status === "pending"} onClick={() => joinCommunity(community)}>{community.request_status === "pending" ? "Заявка на рассмотрении" : community.is_public ? "Вступить" : "Отправить заявку"}</Button></div>)}{communities.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">Сообщества не найдены</p>}</div>}
+          {activeTab === "community" && <div className="mt-4 px-2 space-y-2"><h2 className="text-sm font-semibold text-muted-foreground">Каталог сообществ</h2>{communities.filter((community) => !community.is_member).map((community) => <button type="button" key={community.conversation_id} data-testid="catalog-community" onClick={() => openCommunity(community.conversation_id)} className={`w-full rounded-xl border p-3 text-left transition-colors hover:bg-secondary/50 ${communityVisit === community.conversation_id ? "border-primary" : "border-border"}`}><span className="flex items-start gap-3"><ChatAvatar path={community.avatar_url} name={community.title} /><span className="min-w-0 flex-1"><span className="block font-medium">{community.title}</span><span className="block text-xs text-muted-foreground line-clamp-2">{community.description}</span><span className="mt-1 block text-[10px] text-muted-foreground">Подписчиков: {community.member_count} · {community.is_public ? "публичное" : community.request_status === "pending" ? "заявка на рассмотрении" : "закрытое"}</span></span></span></button>)}{communities.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">Сообщества не найдены</p>}</div>}
         </div>
       </section>
-      <section className={`${selected ? "block" : "hidden md:flex"} h-full min-h-0 min-w-0`}>
-        {selected ? <ConversationView conversation={selected} conversations={conversations} userId={userId} onBack={() => setSelectedId(null)} onChanged={loadConversations} onLeft={() => { setSelectedId(null); loadConversations(); }} /> : <div className="flex-1 flex flex-col items-center justify-center text-center p-8"><div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4"><MessageCircle className="text-primary" size={28} /></div><h2 className="font-semibold">Выберите переписку</h2><p className="text-sm text-muted-foreground mt-1">Сообщения и файлы доступны только участникам</p></div>}
+      <section className={`${isOpen ? "block" : "hidden md:flex"} h-full min-h-0 min-w-0`}>
+        {openCommunityId
+          ? <CommunityView key={openCommunityId} conversationId={openCommunityId} userId={userId} onBack={closeOpen} onChanged={loadConversations} onLeft={closeOpen} />
+          : selected
+            ? <ConversationView conversation={selected} conversations={conversations} userId={userId} onBack={() => setSelectedId(null)} onChanged={loadConversations} onLeft={() => { setSelectedId(null); loadConversations(); }} onOpenCommunity={openCommunity} />
+            : <div className="flex-1 flex flex-col items-center justify-center text-center p-8"><div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4"><MessageCircle className="text-primary" size={28} /></div><h2 className="font-semibold">Выберите переписку</h2><p className="text-sm text-muted-foreground mt-1">Сообщения и файлы доступны только участникам</p></div>}
       </section>
     </div>
     <ChatProfileSetup userId={userId} email={email} profile={profile} open={profileOpen} onSaved={(saved) => { setProfile(saved); setProfileOpen(false); loadConversations(); }} />

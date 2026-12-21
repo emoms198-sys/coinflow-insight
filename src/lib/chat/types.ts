@@ -16,7 +16,7 @@ export interface ConversationSummary {
   description: string | null;
   avatar_url: string | null;
   is_public: boolean;
-  role: "owner" | "admin" | "moderator" | "member";
+  role: "owner" | "admin" | "moderator" | "editor" | "member";
   last_read_at: string | null;
   other_user_id: string | null;
   other_username: string | null;
@@ -76,6 +76,7 @@ export interface CubeMessage {
   shared_result_id: string | null;
   is_pinned: boolean;
   deleted_at: string | null;
+  edited_at?: string | null;
   created_at: string;
   message_attachments?: MessageAttachment[];
   message_reactions?: MessageReaction[];

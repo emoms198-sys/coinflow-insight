@@ -16,7 +16,7 @@ import { PROFILE_EXTRAS_KEY } from "@/hooks/useProfile";
 import { useQueryClient } from "@tanstack/react-query";
 
 const IndexInner = () => {
-  const [active, setActive] = useState<Screen>(() => new URLSearchParams(window.location.search).has("chat_invite") ? "chats" : "dashboard");
+  const [active, setActive] = useState<Screen>(() => /[?&](chat_invite|community)=/.test(window.location.search) ? "chats" : "dashboard");
   const { t } = useFinance();
   const [chatViewport, setChatViewport] = useState({ height: window.visualViewport?.height || window.innerHeight, top: 0 });
 

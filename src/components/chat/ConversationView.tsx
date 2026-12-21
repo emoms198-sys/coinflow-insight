@@ -12,6 +12,7 @@ import { buildAttachmentPath, displayName, isChatNearBottom, messageTypeForFile,
 import { AttachmentView } from "./AttachmentView";
 import { ConversationSettings } from "./ConversationSettings";
 import { ChatCover } from "./ChatCover";
+import { PeerProfile } from "./PeerProfile";
 import { toast } from "sonner";
 
 const MESSAGE_SELECT = "*,message_attachments(*),message_reactions(*),message_reads(*),shared_results(*)";
@@ -24,9 +25,11 @@ interface Props {
   onBack: () => void;
   onChanged: () => void;
   onLeft: () => void;
+  onOpenCommunity?: (conversationId: string) => void;
 }
 
-export function ConversationView({ conversation, conversations, userId, onBack, onChanged, onLeft }: Props) {
+export function ConversationView({ conversation, conversations, userId, onBack, onChanged, onLeft, onOpenCommunity }: Props) {
+  const [peerOpen, setPeerOpen] = useState(false);
   const [messages, setMessages] = useState<CubeMessage[]>([]);
   const messagesRef = useRef<CubeMessage[]>([]);
   const [profiles, setProfiles] = useState<Record<string, ChatProfile>>({});
@@ -101,7 +104,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
   useEffect(() => {
     followBottom.current = true;
     prependPosition.current = null;
-    setMessages([]); setSearch(""); setSearchOpen(false); setReplyTo(null);
+    setMessages([]); setSearch(""); setSearchOpen(false); setReplyTo(null); setPeerOpen(false);
     loadMessages(undefined, "");
     const channel = supabase.channel(`cube-messages-${conversation.conversation_id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversation.conversation_id}` }, async (payload) => {
@@ -332,11 +335,12 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
   const pinned = messages.filter((message) => message.is_pinned && !message.deleted_at);
   const typingNames = Object.values(typing).map((item) => item.name);
 
-  return <section className="flex flex-col h-full min-h-0 bg-background">
+  return <section className="relative flex flex-col h-full min-h-0 bg-background">
     <header className="flex items-center gap-2 px-3 py-3 border-b border-border bg-card/70 backdrop-blur-xl shrink-0">
       <Button variant="ghost" size="icon" onClick={onBack} aria-label="Назад к чатам"><ArrowLeft size={20} /></Button>
-      <ChatAvatar path={conversation.type === "direct" ? conversation.other_avatar_url : conversation.avatar_url} name={title} />
-      <div className="min-w-0 flex-1"><h2 className="font-semibold truncate">{title}</h2><p className="text-xs text-muted-foreground truncate">{typingNames.length ? `${typingNames.join(", ")} печатает…` : conversation.type === "direct" ? `@${conversation.other_username}` : conversation.type === "community" ? "Сообщество" : conversation.type === "workgroup" ? "Рабочая группа" : "Группа"}</p></div>
+      {conversation.type === "direct" && conversation.other_user_id
+        ? <button type="button" onClick={() => setPeerOpen(true)} data-testid="open-peer-profile" aria-label={`Открыть профиль: ${title}`} className="flex min-w-0 flex-1 items-center gap-2 text-left"><ChatAvatar path={conversation.other_avatar_url} name={title} /><span className="block min-w-0 flex-1"><span className="block font-semibold truncate">{title}</span><span className="block text-xs text-muted-foreground truncate">{typingNames.length ? `${typingNames.join(", ")} печатает…` : conversation.type === "direct" ? `@${conversation.other_username}` : conversation.type === "community" ? "Сообщество" : conversation.type === "workgroup" ? "Рабочая группа" : "Группа"}</span></span></button>
+        : <><ChatAvatar path={conversation.avatar_url} name={title} /><div className="min-w-0 flex-1"><h2 className="font-semibold truncate">{title}</h2><p className="text-xs text-muted-foreground truncate">{typingNames.length ? `${typingNames.join(", ")} печатает…` : conversation.type === "direct" ? `@${conversation.other_username}` : conversation.type === "community" ? "Сообщество" : conversation.type === "workgroup" ? "Рабочая группа" : "Группа"}</p></div></>}
       <Button variant="ghost" size="icon" onClick={() => setSearchOpen((value) => !value)} aria-label="Поиск по сообщениям"><Search size={18} /></Button>
       {conversation.type !== "direct" && <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Настройки группы"><Settings size={18} /></Button>}
     </header>
@@ -391,6 +395,7 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
       <textarea ref={composerRef} rows={1} aria-label="Текст сообщения" value={input} onChange={(event) => { setInput(event.target.value); signalTyping(); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); sendText(); } }} placeholder={conversation.type === "community" ? "Новая публикация…" : "Сообщение…"} className="flex-1 min-w-0 h-10 max-h-[120px] resize-none rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" maxLength={10000} />
       {input.trim() ? <Button size="icon" onClick={sendText} aria-label="Отправить"><Send size={18} /></Button> : <Button variant={recording ? "destructive" : "ghost"} size="icon" onClick={toggleRecording} aria-label={recording ? "Остановить запись" : "Записать голосовое"}>{recording ? <Square size={17} /> : <Mic size={19} />}</Button>}
     </footer>
+    {peerOpen && conversation.other_user_id && <PeerProfile peerId={conversation.other_user_id} userId={userId} conversationId={conversation.conversation_id} onBack={() => setPeerOpen(false)} onMessage={() => setPeerOpen(false)} onOpenCommunity={onOpenCommunity} />}
     <ConversationSettings conversation={conversation} userId={userId} open={settingsOpen} onOpenChange={setSettingsOpen} onChanged={onChanged} onLeft={onLeft} />
     <Dialog open={!!forwarding} onOpenChange={(open) => !open && setForwarding(null)}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Переслать сообщение</DialogTitle></DialogHeader><Select value={forwardTarget} onValueChange={setForwardTarget}><SelectTrigger><SelectValue placeholder="Выберите переписку" /></SelectTrigger><SelectContent>{conversations.filter((item) => item.conversation_id !== conversation.conversation_id).map((item) => <SelectItem key={item.conversation_id} value={item.conversation_id}>{item.type === "direct" ? displayName(item.other_username, item.other_full_name) : item.title}</SelectItem>)}</SelectContent></Select><Button onClick={forward} disabled={!forwardTarget}>Переслать</Button></DialogContent></Dialog>
   </section>;

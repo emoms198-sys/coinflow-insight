@@ -127,6 +127,13 @@
       "when": 1797535985330,
       "tag": "0017_harden_user_achievements",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797882934531,
+      "tag": "0018_channels_diary_mindmap_profiles",
+      "breakpoints": true
     }
   ]
 }
