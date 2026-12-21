@@ -298,6 +298,52 @@ export type Database = {
           },
         ]
       }
+      cart_items: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          listing_id: string
+          quantity: number
+          size: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          listing_id: string
+          quantity?: number
+          size?: string
+          user_id?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          listing_id?: string
+          quantity?: number
+          size?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           content: string
@@ -1283,6 +1329,255 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_favorites: {
+        Row: {
+          created_at: string
+          listing_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listing_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_favorites_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_private: {
+        Row: {
+          cost_price: number | null
+          listing_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_price?: number | null
+          listing_id: string
+        }
+        Update: {
+          cost_price?: number | null
+          listing_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_private_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_views: {
+        Row: {
+          listing_id: string
+          user_id: string
+          viewed_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id: string
+          user_id: string
+          viewed_on?: string
+        }
+        Update: {
+          listing_id?: string
+          user_id?: string
+          viewed_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_views_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_views_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listings: {
+        Row: {
+          attributes: NonNullable<Json>
+          category: string
+          colors: string[]
+          condition: string
+          created_at: string
+          delivery: string
+          description: string
+          discount_price: number | null
+          id: string
+          in_feed: boolean
+          photos: string[]
+          price: number
+          region: string
+          seller_id: string
+          shop_category: string
+          shop_id: string | null
+          sizes: string[]
+          status: string
+          stock: number | null
+          title: string
+          updated_at: string
+          views_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          attributes?: NonNullable<Json>
+          category: string
+          colors?: string[]
+          condition?: string
+          created_at?: string
+          delivery?: string
+          description?: string
+          discount_price?: number | null
+          id?: string
+          in_feed?: boolean
+          photos?: string[]
+          price: number
+          region?: string
+          seller_id: string
+          shop_category?: string
+          shop_id?: string | null
+          sizes?: string[]
+          status?: string
+          stock?: number | null
+          title: string
+          updated_at?: string
+          views_count?: number
+        }
+        Update: {
+          attributes?: NonNullable<Json>
+          category?: string
+          colors?: string[]
+          condition?: string
+          created_at?: string
+          delivery?: string
+          description?: string
+          discount_price?: number | null
+          id?: string
+          in_feed?: boolean
+          photos?: string[]
+          price?: number
+          region?: string
+          seller_id?: string
+          shop_category?: string
+          shop_id?: string | null
+          sizes?: string[]
+          status?: string
+          stock?: number | null
+          title?: string
+          updated_at?: string
+          views_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      market_reports: {
+        Row: {
+          created_at: string
+          details: string
+          id: string
+          listing_id: string | null
+          reason: string
+          reporter_id: string
+          review_id: string | null
+          shop_id: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: string
+          id?: string
+          listing_id?: string | null
+          reason: string
+          reporter_id?: string
+          review_id?: string | null
+          shop_id?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          id?: string
+          listing_id?: string | null
+          reason?: string
+          reporter_id?: string
+          review_id?: string | null
+          shop_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_reports_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_reports_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_reports_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_attachments: {
         Row: {
           bucket_id: string
@@ -1318,6 +1613,40 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "message_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_listings: {
+        Row: {
+          listing_id: string
+          message_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id: string
+          message_id: string
+          position?: number
+        }
+        Update: {
+          listing_id?: string
+          message_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_listings_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_listings_message_id_fkey"
             columns: ["message_id"]
             isOneToOne: false
             referencedRelation: "messages"
@@ -1411,6 +1740,7 @@ export type Database = {
           id: string
           is_pinned: boolean
           message_type: string
+          order_id: string | null
           reply_to_message_id: string | null
           sender_id: string
           shared_result_id: string | null
@@ -1427,6 +1757,7 @@ export type Database = {
           id?: string
           is_pinned?: boolean
           message_type?: string
+          order_id?: string | null
           reply_to_message_id?: string | null
           sender_id: string
           shared_result_id?: string | null
@@ -1442,6 +1773,7 @@ export type Database = {
           id?: string
           is_pinned?: boolean
           message_type?: string
+          order_id?: string | null
           reply_to_message_id?: string | null
           sender_id?: string
           shared_result_id?: string | null
@@ -1459,6 +1791,13 @@ export type Database = {
             columns: ["forwarded_from_message_id"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
           {
@@ -1629,6 +1968,175 @@ export type Database = {
             columns: ["habit_id"]
             isOneToOne: false
             referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_item_costs: {
+        Row: {
+          cost_price: number | null
+          order_item_id: string
+          shop_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_price?: number | null
+          order_item_id: string
+          shop_id: string
+        }
+        Update: {
+          cost_price?: number | null
+          order_item_id?: string
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_item_costs_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: true
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_item_costs_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          color: string
+          id: string
+          listing_id: string | null
+          order_id: string
+          photo: string | null
+          price: number
+          quantity: number
+          size: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          id?: string
+          listing_id?: string | null
+          order_id: string
+          photo?: string | null
+          price: number
+          quantity: number
+          size?: string
+          title: string
+        }
+        Update: {
+          color?: string
+          id?: string
+          listing_id?: string | null
+          order_id?: string
+          photo?: string | null
+          price?: number
+          quantity?: number
+          size?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          buyer_id: string
+          cancelled_at: string | null
+          cancelled_by: string | null
+          client_id: string
+          comment: string
+          completed_at: string | null
+          conversation_id: string | null
+          created_at: string
+          id: string
+          number: number
+          payment_confirmed_at: string | null
+          payment_received: boolean
+          refunded: boolean
+          shop_id: string
+          status: string
+          total: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_id: string
+          comment?: string
+          completed_at?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          number?: never
+          payment_confirmed_at?: string | null
+          payment_received?: boolean
+          refunded?: boolean
+          shop_id: string
+          status?: string
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          buyer_id?: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          client_id?: string
+          comment?: string
+          completed_at?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          number?: never
+          payment_confirmed_at?: string | null
+          payment_received?: boolean
+          refunded?: boolean
+          shop_id?: string
+          status?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
             referencedColumns: ["id"]
           },
         ]
@@ -1808,6 +2316,77 @@ export type Database = {
         }
         Relationships: []
       }
+      reviews: {
+        Row: {
+          body: string
+          buyer_id: string
+          created_at: string
+          id: string
+          order_id: string
+          photos: string[]
+          quality: number
+          rating: number
+          replied_at: string | null
+          reply: string | null
+          service: number
+          shop_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          buyer_id: string
+          created_at?: string
+          id?: string
+          order_id: string
+          photos?: string[]
+          quality: number
+          rating: number
+          replied_at?: string | null
+          reply?: string | null
+          service: number
+          shop_id: string
+          status?: string
+        }
+        Update: {
+          body?: string
+          buyer_id?: string
+          created_at?: string
+          id?: string
+          order_id?: string
+          photos?: string[]
+          quality?: number
+          rating?: number
+          replied_at?: string | null
+          reply?: string | null
+          service?: number
+          shop_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shared_debts: {
         Row: {
           amount: number
@@ -1915,6 +2494,237 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_expenses: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          id: string
+          shop_id: string
+          spent_on: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          shop_id: string
+          spent_on?: string
+          title: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          shop_id?: string
+          spent_on?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_expenses_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_staff: {
+        Row: {
+          can_finance: boolean
+          can_orders: boolean
+          can_products: boolean
+          can_stock: boolean
+          created_at: string
+          role: string
+          shop_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          can_finance?: boolean
+          can_orders?: boolean
+          can_products?: boolean
+          can_stock?: boolean
+          created_at?: string
+          role?: string
+          shop_id: string
+          user_id: string
+        }
+        Update: {
+          can_finance?: boolean
+          can_orders?: boolean
+          can_products?: boolean
+          can_stock?: boolean
+          created_at?: string
+          role?: string
+          shop_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_staff_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_staff_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shops: {
+        Row: {
+          categories: string[]
+          community_id: string | null
+          contacts: string
+          cover_path: string | null
+          created_at: string
+          delivery_terms: string
+          description: string
+          id: string
+          is_blocked: boolean
+          logo_path: string | null
+          name: string
+          owner_id: string
+          payment_terms: string
+          rating_avg: number
+          rating_count: number
+          settings: NonNullable<Json>
+          theme: NonNullable<Json>
+          updated_at: string
+          username: string
+          working_hours: string
+        }
+        ComputedFields: never
+        Insert: {
+          categories?: string[]
+          community_id?: string | null
+          contacts?: string
+          cover_path?: string | null
+          created_at?: string
+          delivery_terms?: string
+          description?: string
+          id?: string
+          is_blocked?: boolean
+          logo_path?: string | null
+          name: string
+          owner_id: string
+          payment_terms?: string
+          rating_avg?: number
+          rating_count?: number
+          settings?: NonNullable<Json>
+          theme?: NonNullable<Json>
+          updated_at?: string
+          username: string
+          working_hours?: string
+        }
+        Update: {
+          categories?: string[]
+          community_id?: string | null
+          contacts?: string
+          cover_path?: string | null
+          created_at?: string
+          delivery_terms?: string
+          description?: string
+          id?: string
+          is_blocked?: boolean
+          logo_path?: string | null
+          name?: string
+          owner_id?: string
+          payment_terms?: string
+          rating_avg?: number
+          rating_count?: number
+          settings?: NonNullable<Json>
+          theme?: NonNullable<Json>
+          updated_at?: string
+          username?: string
+          working_hours?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shops_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shops_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          listing_id: string | null
+          listing_title: string
+          note: string
+          order_id: string | null
+          quantity: number
+          shop_id: string
+          unit_cost: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          listing_id?: string | null
+          listing_title?: string
+          note?: string
+          order_id?: string | null
+          quantity: number
+          shop_id: string
+          unit_cost?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          listing_id?: string | null
+          listing_title?: string
+          note?: string
+          order_id?: string | null
+          quantity?: number
+          shop_id?: string
+          unit_cost?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
             referencedColumns: ["id"]
           },
         ]
@@ -2254,6 +3064,16 @@ export type Database = {
         Args: { _conversation_id: string; _target_id: string }
         Returns: undefined
       }
+      adjust_stock: {
+        Args: {
+          _kind: string
+          _listing_id: string
+          _note: string
+          _quantity: number
+          _unit_cost: number
+        }
+        Returns: number
+      }
       ai_claim_request: {
         Args: {
           _max_concurrent: number
@@ -2439,6 +3259,7 @@ export type Database = {
         Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
       }
+      is_market_moderator: { Args: { _uid: string }; Returns: boolean }
       join_conversation_invite: { Args: { _token: string }; Returns: string }
       join_public_community: {
         Args: { _conversation_id: string }
@@ -2492,12 +3313,30 @@ export type Database = {
         Args: { _conversation_id: string; _mark_read?: boolean }
         Returns: undefined
       }
+      market_forbidden: { Args: { _text: string }; Returns: boolean }
+      moderate_market: {
+        Args: { _block: boolean; _id: string; _kind: string }
+        Returns: undefined
+      }
+      place_order: {
+        Args: { _client_id: string; _comment: string; _shop_id: string }
+        Returns: string
+      }
       propose_shared_debt_terms: {
         Args: {
           _amount: number
           _deadline: string
           _debt_id: string
           _description: string
+        }
+        Returns: string
+      }
+      publish_community_listings: {
+        Args: {
+          _client_id: string
+          _content: string
+          _conversation_id: string
+          _listing_ids: string[]
         }
         Returns: string
       }
@@ -2521,12 +3360,18 @@ export type Database = {
         }
         Returns: number
       }
+      record_listing_view: { Args: { _listing_id: string }; Returns: undefined }
       record_post_views: {
         Args: { _message_ids: string[] }
         Returns: undefined
       }
+      refresh_shop_rating: { Args: { _shop_id: string }; Returns: undefined }
       remove_conversation_member: {
         Args: { _conversation_id: string; _target_id: string }
+        Returns: undefined
+      }
+      reply_review: {
+        Args: { _reply: string; _review_id: string }
         Returns: undefined
       }
       request_community_join: {
@@ -2586,12 +3431,39 @@ export type Database = {
         Args: { _conversation_id: string; _muted: boolean }
         Returns: undefined
       }
+      set_order_payment: {
+        Args: { _order_id: string; _received: boolean }
+        Returns: undefined
+      }
+      shop_analytics: {
+        Args: { _days: number; _shop_id: string }
+        Returns: Json
+      }
+      shop_can: {
+        Args: { _permission: string; _shop_id: string; _uid: string }
+        Returns: boolean
+      }
+      submit_review: {
+        Args: {
+          _body: string
+          _order_id: string
+          _photos: string[]
+          _quality: number
+          _rating: number
+          _service: number
+        }
+        Returns: string
+      }
       toggle_cube_message_pin: {
         Args: { _message_id: string; _pinned: boolean }
         Returns: undefined
       }
       transfer_conversation_ownership: {
         Args: { _conversation_id: string; _target_id: string }
+        Returns: undefined
+      }
+      update_order_status: {
+        Args: { _order_id: string; _status: string }
         Returns: undefined
       }
       vote_community_poll: { Args: { _option_id: string }; Returns: undefined }
