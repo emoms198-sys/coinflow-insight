@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type TransactionCategory =
@@ -38,6 +38,7 @@ export interface SavingsGoal {
   targetAmount: number;
   savedAmount: number;
   dueDate?: string;
+  archivedAt?: string | null;
 }
 
 export interface MonthlyExpense {
@@ -172,13 +173,15 @@ interface FinanceContextType {
   totalDebt: number;
   addDebt: (title: string, amount: number, dueDate: string) => void;
   removeDebt: (id: string) => void;
-  payDebt: (id: string, amount: number) => void;
+  payDebt: (id: string, amount: number) => Promise<boolean>;
   updateDebt: (id: string, updates: { title?: string; totalAmount?: number; dueDate?: string }) => void;
   goals: SavingsGoal[];
   totalGoalTarget: number;
   addGoal: (title: string, targetAmount: number, dueDate?: string) => void;
   removeGoal: (id: string) => void;
-  addToGoal: (id: string, amount: number) => void;
+  addToGoal: (id: string, amount: number) => Promise<boolean>;
+  updateGoal: (id: string, updates: { title?: string; targetAmount?: number; dueDate?: string }) => Promise<boolean>;
+  setGoalArchived: (id: string, archived: boolean) => Promise<void>;
   recurringExpenses: MonthlyExpense[];
   totalRecurring: number;
   addRecurringExpense: (title: string, amount: number, category: TransactionCategory) => void;
@@ -327,6 +330,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       savedAmount: Number(r.current_amount),
       dueDate: r.deadline || undefined,
       category: r.category || "",
+      archivedAt: r.archived_at || null,
     })));
     const loadFailed = [txRes, debtRes, habitRes, diaryRes, wordRes, goalRes].some((r) => r.error);
     setDataError(loadFailed);
@@ -449,14 +453,24 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await supabase.from("debts").delete().eq("id", id);
     setDebts((prev) => prev.filter((d) => d.id !== id));
   };
+  // A payment and its history row are written together on the server, so one tap is never counted twice.
+  const paymentsInFlight = useRef(new Set<string>());
+  const recordPayment = async (kind: "debt" | "goal", id: string, amount: number): Promise<number | null> => {
+    if (!(amount > 0) || paymentsInFlight.current.has(id)) return null;
+    paymentsInFlight.current.add(id);
+    try {
+      const { data, error } = await supabase.rpc("record_finance_payment", { _kind: kind, _target_id: id, _amount: amount, _client_id: crypto.randomUUID() });
+      if (error) { console.error("record_finance_payment", error); return null; }
+      return Number(data);
+    } finally {
+      paymentsInFlight.current.delete(id);
+    }
+  };
   const payDebt = async (id: string, amount: number) => {
-    const debt = debts.find((d) => d.id === id);
-    if (!debt) return;
-    const newPaid = Math.min(debt.totalAmount, debt.paidAmount + amount);
-    await supabase.from("debts").update({ paid_amount: newPaid }).eq("id", id);
-    setDebts((prev) =>
-      prev.map((d) => d.id === id ? { ...d, paidAmount: newPaid } : d)
-    );
+    const paid = await recordPayment("debt", id, amount);
+    if (paid === null) return false;
+    setDebts((prev) => prev.map((d) => d.id === id ? { ...d, paidAmount: paid } : d));
+    return true;
   };
   const updateDebt = async (id: string, updates: { title?: string; totalAmount?: number; dueDate?: string }) => {
     const dbUpdates: any = {};
@@ -496,11 +510,28 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setGoals((prev) => prev.filter((g) => g.id !== id));
   };
   const addToGoal = async (id: string, amount: number) => {
+    const saved = await recordPayment("goal", id, amount);
+    if (saved === null) return false;
+    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, savedAmount: saved } : g));
+    return true;
+  };
+  const updateGoal = async (id: string, updates: { title?: string; targetAmount?: number; dueDate?: string }) => {
     const goal = goals.find((g) => g.id === id);
-    if (!goal) return;
-    const newAmount = Math.min(goal.targetAmount, goal.savedAmount + amount);
-    await supabase.from("goals").update({ current_amount: newAmount }).eq("id", id);
-    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, savedAmount: newAmount } : g));
+    if (!goal) return false;
+    const target = updates.targetAmount ?? goal.targetAmount;
+    const dbUpdates: any = { is_completed: goal.savedAmount >= target };
+    if (updates.title !== undefined) dbUpdates.name = updates.title;
+    if (updates.targetAmount !== undefined) dbUpdates.target_amount = updates.targetAmount;
+    if (updates.dueDate !== undefined) dbUpdates.deadline = updates.dueDate || null;
+    const { error } = await supabase.from("goals").update(dbUpdates).eq("id", id);
+    if (error) return false;
+    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, ...updates, dueDate: updates.dueDate !== undefined ? (updates.dueDate || undefined) : g.dueDate } : g));
+    return true;
+  };
+  const setGoalArchived = async (id: string, archived: boolean) => {
+    const archivedAt = archived ? new Date().toISOString() : null;
+    const { error } = await supabase.from("goals").update({ archived_at: archivedAt } as any).eq("id", id);
+    if (!error) setGoals((prev) => prev.map((g) => g.id === id ? { ...g, archivedAt } : g));
   };
 
   // === RECURRING EXPENSES (localStorage) ===
@@ -829,7 +860,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       healthScore, insights,
       totalsByCurrency,
       debts, totalDebt, addDebt, removeDebt, payDebt, updateDebt,
-      goals, totalGoalTarget, addGoal, removeGoal, addToGoal,
+      goals, totalGoalTarget, addGoal, removeGoal, addToGoal, updateGoal, setGoalArchived,
       recurringExpenses, totalRecurring, addRecurringExpense, removeRecurringExpense,
       allocation,
       habits, habitCategories, addHabitCategory, removeHabitCategory, addHabit, removeHabit, toggleHabit,

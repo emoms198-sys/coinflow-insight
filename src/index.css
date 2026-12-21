@@ -562,3 +562,30 @@
     box-shadow: 0 12px 32px -14px hsl(0 0% 0% / 0.55);
   }
 }
+
+/* Finance sections on the home screen: one glass card language, tinted per section by --fin */
+@layer components {
+  .fin-debt { --fin: var(--expense); }
+  .fin-goal { --fin: var(--gold); }
+  .fin-social { --fin: var(--income); }
+  .fin-archive { --fin: var(--muted-foreground); }
+  .fin-card {
+    @apply rounded-3xl border backdrop-blur-xl;
+    border-color: hsl(var(--fin) / 0.22);
+    background: linear-gradient(155deg, hsl(var(--fin) / 0.11), hsl(var(--card) / 0.92) 58%);
+    box-shadow: 0 18px 44px -24px hsl(var(--fin) / 0.55), inset 0 1px 0 hsl(var(--foreground) / 0.05);
+  }
+  .fin-item {
+    @apply rounded-2xl border;
+    border-color: hsl(var(--fin) / 0.16);
+    background: hsl(var(--card) / 0.72);
+  }
+  .fin-text { color: hsl(var(--fin)); }
+  .fin-soft { background: hsl(var(--fin) / 0.13); color: hsl(var(--fin)); }
+  .fin-solid { background: linear-gradient(135deg, hsl(var(--fin)), hsl(var(--fin) / 0.78)); color: hsl(var(--background)); box-shadow: 0 8px 22px -10px hsl(var(--fin) / 0.8); }
+  .fin-icon { @apply grid h-11 w-11 shrink-0 place-items-center rounded-2xl; background: hsl(var(--fin) / 0.15); color: hsl(var(--fin)); box-shadow: 0 0 22px -6px hsl(var(--fin) / 0.7); }
+  .fin-track { @apply h-2 w-full overflow-hidden rounded-full; background: hsl(var(--fin) / 0.14); }
+  .fin-bar { @apply h-full rounded-full; background: linear-gradient(90deg, hsl(var(--fin) / 0.65), hsl(var(--fin))); box-shadow: 0 0 12px hsl(var(--fin) / 0.6); }
+  .fin-input { @apply w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground; }
+  .fin-input:focus { border-color: hsl(var(--fin) / 0.7); }
+}

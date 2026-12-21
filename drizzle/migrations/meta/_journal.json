@@ -141,6 +141,13 @@
       "when": 1797884747847,
       "tag": "0019_ring_community_on_attachment",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797886360061,
+      "tag": "0020_finance_history_and_social_debt_consent",
+      "breakpoints": true
     }
   ]
 }

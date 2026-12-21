@@ -1127,8 +1127,55 @@ export type Database = {
         }
         Relationships: []
       }
+      finance_payments: {
+        Row: {
+          amount: number
+          client_id: string
+          created_at: string
+          debt_id: string | null
+          goal_id: string | null
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          client_id: string
+          created_at?: string
+          debt_id?: string | null
+          goal_id?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          client_id?: string
+          created_at?: string
+          debt_id?: string | null
+          goal_id?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_payments_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "finance_payments_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       goals: {
         Row: {
+          archived_at: string | null
           category: string | null
           created_at: string
           current_amount: number
@@ -1142,6 +1189,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           category?: string | null
           created_at?: string
           current_amount?: number
@@ -1154,6 +1202,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived_at?: string | null
           category?: string | null
           created_at?: string
           current_amount?: number
@@ -1774,6 +1823,8 @@ export type Database = {
           invite_expires_at: string | null
           invite_token: string | null
           paid_amount: number
+          pending_debtor_id: string | null
+          pending_terms: Json | null
           status: string
           updated_at: string
         }
@@ -1792,6 +1843,8 @@ export type Database = {
           invite_expires_at?: string | null
           invite_token?: string | null
           paid_amount?: number
+          pending_debtor_id?: string | null
+          pending_terms?: Json | null
           status?: string
           updated_at?: string
         }
@@ -1809,10 +1862,20 @@ export type Database = {
           invite_expires_at?: string | null
           invite_token?: string | null
           paid_amount?: number
+          pending_debtor_id?: string | null
+          pending_terms?: Json | null
           status?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "shared_debts_pending_debtor_id_fkey"
+            columns: ["pending_debtor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shared_results: {
         Row: {
@@ -2308,6 +2371,15 @@ export type Database = {
         }
         Returns: string
       }
+      create_shared_debt_for_user: {
+        Args: {
+          _amount: number
+          _deadline: string
+          _description: string
+          _target_id: string
+        }
+        Returns: string
+      }
       delete_community: {
         Args: { _conversation_id: string }
         Returns: undefined
@@ -2420,6 +2492,15 @@ export type Database = {
         Args: { _conversation_id: string; _mark_read?: boolean }
         Returns: undefined
       }
+      propose_shared_debt_terms: {
+        Args: {
+          _amount: number
+          _deadline: string
+          _debt_id: string
+          _description: string
+        }
+        Returns: string
+      }
       publish_community_post: {
         Args: {
           _client_id?: string
@@ -2430,6 +2511,15 @@ export type Database = {
           _poll_question?: string
         }
         Returns: string
+      }
+      record_finance_payment: {
+        Args: {
+          _amount: number
+          _client_id: string
+          _kind: string
+          _target_id: string
+        }
+        Returns: number
       }
       record_post_views: {
         Args: { _message_ids: string[] }
@@ -2443,12 +2533,24 @@ export type Database = {
         Args: { _conversation_id: string }
         Returns: string
       }
+      resolve_shared_debt_payment: {
+        Args: { _accept: boolean; _payment_id: string }
+        Returns: boolean
+      }
       respond_community_join: {
         Args: { _accept: boolean; _request_id: string }
         Returns: undefined
       }
       respond_contact_request: {
         Args: { _accept: boolean; _request_id: string }
+        Returns: undefined
+      }
+      respond_shared_debt_invite: {
+        Args: { _accept: boolean; _debt_id: string }
+        Returns: undefined
+      }
+      respond_shared_debt_terms: {
+        Args: { _accept: boolean; _debt_id: string }
         Returns: undefined
       }
       ring_community: {
