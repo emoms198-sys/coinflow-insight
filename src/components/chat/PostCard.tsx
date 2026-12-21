@@ -3,6 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { CubeMessage } from "@/lib/chat/types";
 import { POST_REACTIONS, pollTotal, splitLinks, summarizeReactions, type PostStats } from "@/lib/chat/community";
 import { AttachmentView } from "./AttachmentView";
+import { ListingCards } from "@/components/market/ChatCards";
 import { ChatAvatar } from "./ChatAvatar";
 
 interface Props {
@@ -77,6 +78,7 @@ export function PostCard({ post, stats, userId, communityTitle, communityAvatar,
           </div>
         )}
         {other.length > 0 && <div className="space-y-2">{other.map((attachment) => <AttachmentView key={attachment.id} attachment={attachment} />)}</div>}
+        <ListingCards items={post.message_listings} tone="post" />
         {poll && (
           <div className="rounded-2xl border border-border bg-secondary/40 p-3" data-testid="post-poll">
             <p className="text-sm font-semibold text-foreground">{poll.question}</p>

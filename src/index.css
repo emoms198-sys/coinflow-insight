@@ -589,3 +589,48 @@
   .fin-input { @apply w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground; }
   .fin-input:focus { border-color: hsl(var(--fin) / 0.7); }
 }
+
+/* CUBE Market: a shop page is painted by its owner's theme (--shop-*), the business cabinet by a fixed amber-on-black look (--biz-*) */
+@layer base {
+  :root {
+    --biz-bg: 24 20% 4%;
+    --biz-card: 26 22% 9%;
+    --biz-fg: 36 40% 96%;
+    --biz-muted: 30 12% 62%;
+    --biz-amber: 36 96% 55%;
+    --biz-orange: 18 92% 55%;
+    --biz-good: 152 60% 50%;
+    --biz-bad: 4 80% 62%;
+  }
+}
+@layer components {
+  .shop-surface { background: radial-gradient(120% 60% at 50% 0%, hsl(var(--shop-primary) / 0.16), transparent 60%), hsl(var(--shop-bg)); color: hsl(var(--shop-fg)); }
+  .shop-muted { color: hsl(var(--shop-muted)); }
+  .shop-primary { color: hsl(var(--shop-primary)); }
+  .shop-accent { color: hsl(var(--shop-accent)); }
+  .shop-card { @apply overflow-hidden rounded-2xl border; border-color: hsl(var(--shop-fg) / 0.1); }
+  .shop-card-glass { background: hsl(var(--shop-card) / 0.7); backdrop-filter: blur(14px); box-shadow: 0 14px 40px -22px hsl(var(--shop-primary) / 0.7); }
+  .shop-card-solid { background: hsl(var(--shop-card)); }
+  .shop-card-outline { background: transparent; border-color: hsl(var(--shop-primary) / 0.45); }
+  .shop-btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold; background: linear-gradient(135deg, hsl(var(--shop-primary)), hsl(var(--shop-primary) / 0.75)); color: hsl(var(--shop-bg)); box-shadow: 0 10px 26px -12px hsl(var(--shop-primary) / 0.9); }
+  .shop-btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold; border-color: hsl(var(--shop-fg) / 0.16); background: hsl(var(--shop-fg) / 0.06); color: hsl(var(--shop-fg)); }
+  .shop-chip { @apply shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium; border-color: hsl(var(--shop-fg) / 0.14); color: hsl(var(--shop-muted)); }
+  .shop-chip-on { border-color: hsl(var(--shop-primary)); background: hsl(var(--shop-primary) / 0.16); color: hsl(var(--shop-primary)); }
+  .shop-glow { box-shadow: 0 0 0 1px hsl(var(--shop-primary) / 0.35), 0 0 34px -8px hsl(var(--shop-primary) / 0.7); }
+
+  .biz-surface { background: radial-gradient(90% 45% at 85% 0%, hsl(var(--biz-orange) / 0.28), transparent 62%), radial-gradient(70% 40% at 0% 12%, hsl(var(--biz-amber) / 0.16), transparent 60%), hsl(var(--biz-bg)); color: hsl(var(--biz-fg)); }
+  .biz-muted { color: hsl(var(--biz-muted)); }
+  .biz-amber { color: hsl(var(--biz-amber)); }
+  .biz-good { color: hsl(var(--biz-good)); }
+  .biz-bad { color: hsl(var(--biz-bad)); }
+  .biz-card { @apply rounded-3xl border p-4; border-color: hsl(var(--biz-amber) / 0.16); background: linear-gradient(160deg, hsl(var(--biz-amber) / 0.1), hsl(var(--biz-card) / 0.85) 55%); backdrop-filter: blur(16px); box-shadow: 0 22px 50px -28px hsl(var(--biz-orange) / 0.8), inset 0 1px 0 hsl(var(--biz-fg) / 0.06); }
+  .biz-row { @apply rounded-2xl border p-3; border-color: hsl(var(--biz-fg) / 0.08); background: hsl(var(--biz-fg) / 0.04); }
+  .biz-btn { @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50; background: linear-gradient(135deg, hsl(var(--biz-amber)), hsl(var(--biz-orange))); color: hsl(var(--biz-bg)); box-shadow: 0 10px 24px -12px hsl(var(--biz-orange)); }
+  .biz-btn-ghost { @apply inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-50; border-color: hsl(var(--biz-fg) / 0.14); background: hsl(var(--biz-fg) / 0.05); color: hsl(var(--biz-fg)); }
+  .biz-input { @apply w-full rounded-xl border px-3 py-2 text-sm outline-none; border-color: hsl(var(--biz-fg) / 0.14); background: hsl(var(--biz-bg) / 0.6); color: hsl(var(--biz-fg)); }
+  .biz-input:focus { border-color: hsl(var(--biz-amber) / 0.8); }
+  .biz-tab { @apply shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold; color: hsl(var(--biz-muted)); }
+  .biz-tab-on { background: linear-gradient(135deg, hsl(var(--biz-amber)), hsl(var(--biz-orange))); color: hsl(var(--biz-bg)); }
+  .biz-heat { @apply aspect-square rounded-[4px]; background: hsl(var(--biz-amber) / calc(0.06 + var(--heat, 0) * 0.94)); }
+  .market-input { @apply w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary; }
+}

@@ -14,7 +14,7 @@ import { PostComposer, type PostDraft } from "./PostComposer";
 import { CommunityPage } from "./CommunityPage";
 import { toast } from "sonner";
 
-const POST_SELECT = "*,message_attachments(*),message_reactions(*)";
+const POST_SELECT = "*,message_attachments(*),message_reactions(*),message_listings(position,listings(id,title,price,discount_price,photos,status))";
 const PAGE = 20;
 
 interface Props {

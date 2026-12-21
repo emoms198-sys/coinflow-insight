@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Eye, FileText, Mic, Paperclip, Pencil, Plus, Square, Trash2, X } from "lucide-react";
+import { BarChart3, Eye, FileText, Mic, Paperclip, Pencil, Plus, Square, Trash2, X, ShoppingBag } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,10 @@ export function PostComposer({ open, onOpenChange, conversationId, userId, commu
   const [progress, setProgress] = useState<number | null>(null);
   const [recording, setRecording] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
+  // Products of the shop linked to this community; chosen ones are published as cards.
+  const [products, setProducts] = useState<{ id: string; title: string }[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const clientId = useRef(crypto.randomUUID());
   const fileInput = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -51,6 +55,12 @@ export function PostComposer({ open, onOpenChange, conversationId, userId, commu
   useEffect(() => {
     if (!open) return;
     clientId.current = crypto.randomUUID();
+    setPicked([]); setPickerOpen(false);
+    supabase.from("shops").select("id").eq("community_id", conversationId).maybeSingle().then(async ({ data: shop }) => {
+      if (!shop) { setProducts([]); return; }
+      const { data } = await supabase.from("listings").select("id,title").eq("shop_id", shop.id).eq("status", "active").order("created_at", { ascending: false }).order("id").limit(200);
+      setProducts(data ?? []);
+    });
     setFiles([]); setPreview(false); setProgress(null); setBusy(false);
     setText(editing?.content ?? draft?.content ?? "");
     setDraftId(draft?.id ?? null);
@@ -85,7 +95,7 @@ export function PostComposer({ open, onOpenChange, conversationId, userId, commu
   };
 
   const pollValid = !pollOn || isValidPoll(question, options);
-  const hasContent = text.trim().length > 0 || files.length > 0 || (pollOn && pollValid);
+  const hasContent = text.trim().length > 0 || files.length > 0 || (pollOn && pollValid) || picked.length > 0;
   const canPublish = editing ? text.trim() !== editing.content.trim() : hasContent && pollValid;
 
   const saveDraft = async () => {
@@ -114,10 +124,12 @@ export function PostComposer({ open, onOpenChange, conversationId, userId, commu
       onPublished(editing.id); onOpenChange(false);
       return;
     }
-    const { data: postId, error } = await supabase.rpc("publish_community_post", {
-      _conversation_id: conversationId, _content: text.trim(), _client_id: clientId.current,
-      _poll_question: pollOn ? question.trim() : null, _poll_options: pollOn ? cleanPollOptions(options) : null, _draft_id: draftId,
-    });
+    const { data: postId, error } = picked.length
+      ? await supabase.rpc("publish_community_listings", { _conversation_id: conversationId, _content: text.trim(), _listing_ids: picked, _client_id: clientId.current })
+      : await supabase.rpc("publish_community_post", {
+        _conversation_id: conversationId, _content: text.trim(), _client_id: clientId.current,
+        _poll_question: pollOn ? question.trim() : null, _poll_options: pollOn ? cleanPollOptions(options) : null, _draft_id: draftId,
+      });
     if (error || !postId) { setBusy(false); toast.error("Не удалось опубликовать. Проверьте, что у вас есть разрешение."); return; }
     let failed = 0;
     if (files.length) setProgress(0);
@@ -176,7 +188,14 @@ export function PostComposer({ open, onOpenChange, conversationId, userId, commu
                     <Button type="button" size="sm" variant="secondary" onClick={() => fileInput.current?.click()}><Paperclip size={15} />Фото, видео, файл</Button>
                     <Button type="button" size="sm" variant={recording ? "destructive" : "secondary"} onClick={toggleRecording}>{recording ? <Square size={14} /> : <Mic size={15} />}{recording ? "Остановить" : "Голосовое"}</Button>
                     <Button type="button" size="sm" variant={pollOn ? "default" : "secondary"} onClick={() => setPollOn((value) => !value)} aria-pressed={pollOn}><BarChart3 size={15} />Опрос</Button>
+                    {products.length > 0 && <Button type="button" size="sm" variant={picked.length ? "default" : "secondary"} onClick={() => { setPickerOpen((value) => !value); setPollOn(false); }} aria-pressed={pickerOpen}><ShoppingBag size={15} />Товары{picked.length ? ` · ${picked.length}` : ""}</Button>}
                   </div>
+                  {pickerOpen && (
+                    <div className="space-y-2 rounded-2xl border border-border p-3" data-testid="product-picker">
+                      <p className="text-xs text-muted-foreground">Выберите до 10 товаров магазина: один — карточка товара, несколько — подборка. Опрос к такой публикации не добавляется.</p>
+                      <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">{products.map((product) => { const on = picked.includes(product.id); return <button key={product.id} type="button" aria-pressed={on} onClick={() => setPicked((current) => on ? current.filter((id) => id !== product.id) : current.length < 10 ? [...current, product.id] : current)} className={`max-w-full truncate rounded-full border px-3 py-1.5 text-xs ${on ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground"}`}>{product.title}</button>; })}</div>
+                    </div>
+                  )}
                   {files.length > 0 && (
                     <ul className="space-y-1.5" data-testid="composer-files">
                       {files.map((file, index) => (

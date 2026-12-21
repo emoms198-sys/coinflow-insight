@@ -14,6 +14,9 @@ import { CreateConversationDialog } from "./CreateConversationDialog";
 import { ConversationView } from "./ConversationView";
 import { CommunityView } from "./CommunityView";
 import { toast } from "sonner";
+import MarketHome from "@/components/market/MarketHome";
+import type { MarketView } from "@/components/market/api";
+import { MARKET_OPEN_EVENT, readMarketLink, takeMarketRequest } from "@/components/market/open";
 
 interface CommunityDiscovery {
   conversation_id: string;
@@ -26,11 +29,13 @@ interface CommunityDiscovery {
   request_status: string | null;
 }
 
-const tabs: { id: Exclude<ConversationType, "direct"> | "direct"; label: string }[] = [
+type ChatTab = ConversationType | "market";
+const tabs: { id: ChatTab; label: string }[] = [
   { id: "direct", label: "Личные" },
   { id: "group", label: "Группы" },
   { id: "community", label: "Сообщества" },
   { id: "workgroup", label: "Рабочие" },
+  { id: "market", label: "Объявления" },
 ];
 
 export default function CubeChat() {
@@ -39,7 +44,8 @@ export default function CubeChat() {
   const [profile, setProfile] = useState<ChatProfile | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<ConversationType>("direct");
+  const [activeTab, setActiveTab] = useState<ChatTab>("direct");
+  const [marketView, setMarketView] = useState<MarketView | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -125,6 +131,21 @@ export default function CubeChat() {
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
   }, [userId]);
 
+  // CUBE Market is opened by a shared link, a product or order card, or the profile button.
+  useEffect(() => {
+    const open = () => {
+      const request = takeMarketRequest();
+      if (!request) return;
+      setSelectedId(null); setCommunityVisit(null); setActiveTab("market");
+      setMarketView(request === "feed" ? null : request);
+    };
+    const link = readMarketLink();
+    if (link) { setActiveTab("market"); setMarketView(link); }
+    open();
+    window.addEventListener(MARKET_OPEN_EVENT, open);
+    return () => window.removeEventListener(MARKET_OPEN_EVENT, open);
+  }, []);
+
   const openConversation = (id: string | null) => { setCommunityVisit(null); setSelectedId(id); };
   const openCommunity = (id: string) => { setSelectedId(null); setCommunityVisit(id); };
   const closeOpen = () => { setSelectedId(null); setCommunityVisit(null); loadConversations(); loadCommunities(); };
@@ -144,7 +165,15 @@ export default function CubeChat() {
 
   const conversationName = (conversation: ConversationSummary) => conversation.type === "direct" ? displayName(conversation.other_username, conversation.other_full_name) : conversation.title || "Cube Chat";
 
+  const tabsBar = <div className="grid grid-cols-5 rounded-lg bg-secondary/50 p-1" data-testid="chat-tabs">{tabs.map((tab) => <Button key={tab.id} variant="ghost" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={`h-9 px-0.5 text-[10px] font-medium ${activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{tab.label}</Button>)}</div>;
+
   if (loading) return <div className="flex justify-center items-center h-[70vh]"><div className="animate-pulse text-muted-foreground">Загружаем Cube Chat…</div></div>;
+
+  if (activeTab === "market" && userId) return <div className="mx-auto h-full min-h-0 max-w-2xl bg-background">
+    <MarketHome userId={userId} tabs={tabsBar} initial={marketView} onInitialUsed={() => setMarketView(null)}
+      onOpenConversation={async (id) => { await loadConversations(); setActiveTab("direct"); openConversation(id); }}
+      onOpenCommunity={(id) => { setActiveTab("community"); openCommunity(id); }} />
+  </div>;
 
   return <div className="h-full min-h-0 bg-background">
     <div className="h-full min-h-0 md:grid md:grid-cols-[340px_minmax(0,1fr)] md:gap-0 md:border-x md:border-border">
@@ -159,7 +188,7 @@ export default function CubeChat() {
             </div>
           </div>
           <div className="relative"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9" placeholder={activeTab === "community" ? "Поиск чатов и сообществ" : "Поиск переписок"} /></div>
-          <div className="grid grid-cols-4 rounded-lg bg-secondary/50 p-1">{tabs.map((tab) => <Button key={tab.id} variant="ghost" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={`h-9 px-1 text-[11px] font-medium ${activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{tab.label}</Button>)}</div>
+          {tabsBar}
         </header>
         <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-4">
           <div className="px-2 pb-2"><Button className="w-full" variant="secondary" onClick={() => activeTab === "direct" ? setPeopleOpen(true) : setCreateOpen(true)}>{activeTab === "direct" ? <UserRound size={16} /> : <Plus size={16} />}{activeTab === "direct" ? "Найти людей" : activeTab === "group" ? "Создать группу" : activeTab === "community" ? "Создать сообщество" : "Создать рабочую группу"}</Button></div>
@@ -182,6 +211,6 @@ export default function CubeChat() {
     <ChatProfileSetup userId={userId} email={email} profile={profile} open={profileOpen} onSaved={(saved) => { setProfile(saved); setProfileOpen(false); loadConversations(); }} />
     <Dialog open={peopleOpen} onOpenChange={setPeopleOpen}><DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Люди и контакты</DialogTitle></DialogHeader>{userId && <ChatPeople userId={userId} onOpenConversation={openCreated} />}</DialogContent></Dialog>
     <ChatPrivacySettings userId={userId} open={privacyOpen} onOpenChange={setPrivacyOpen} />
-    {activeTab !== "direct" && <CreateConversationDialog open={createOpen} onOpenChange={setCreateOpen} userId={userId} type={activeTab} onCreated={openCreated} />}
+    {activeTab !== "direct" && activeTab !== "market" && <CreateConversationDialog open={createOpen} onOpenChange={setCreateOpen} userId={userId} type={activeTab} onCreated={openCreated} />}
   </div>;
 }

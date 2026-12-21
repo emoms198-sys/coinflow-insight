@@ -9,6 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ChatAvatar } from "@/components/chat/ChatAvatar";
 import Settings from "@/components/Settings";
+import { Store } from "lucide-react";
+import { openMarket } from "@/components/market/open";
+import { useMyShop } from "@/components/market/api";
 import Achievements from "@/components/Achievements";
 import { useFinance, type Screen } from "@/contexts/FinanceContext";
 import { PROFILE_EXTRAS_KEY, useMyProfile, useProfileProgress, useStoredAchievements } from "@/hooks/useProfile";
@@ -69,6 +72,7 @@ const ProfileScreen = ({ onClose }: { onClose: () => void }) => {
   const { t, language, currency } = useFinance();
   const queryClient = useQueryClient();
   const profile = useMyProfile();
+  const myShop = useMyShop(profile.data?.id ?? "");
   const { progress, stats, ready, error, refetch } = useProfileProgress();
   const stored = useStoredAchievements();
   const { quote } = useDailyQuote();
@@ -174,6 +178,10 @@ const ProfileScreen = ({ onClose }: { onClose: () => void }) => {
               <ImageIcon size={14} />{t("Обложка", "Cover")}
             </button>
           </div>
+          <button type="button" onClick={() => openMarket(myShop.data ? { name: "business" } : { name: "shopSetup" })} disabled={!data || myShop.isLoading} data-testid="profile-shop"
+            className="mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full photo-glass px-4 text-sm font-medium disabled:opacity-50">
+            <Store size={14} className="text-gold" />{myShop.data ? `${t("Мой магазин", "My shop")}: ${myShop.data.shop.name}` : t("Создать магазин", "Create a shop")}
+          </button>
 
           {quote && (
             <div className="relative mt-4 rounded-2xl photo-glass p-3 pl-9">

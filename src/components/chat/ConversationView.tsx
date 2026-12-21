@@ -6,6 +6,7 @@ import { ChatAvatar } from "./ChatAvatar";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ListingCards, OrderCard } from "@/components/market/ChatCards";
 import { supabase } from "@/integrations/supabase/client";
 import type { ChatProfile, ConversationSummary, CubeMessage, MessageAttachment } from "@/lib/chat/types";
 import { buildAttachmentPath, displayName, isChatNearBottom, messageTypeForFile, validateChatFile } from "@/lib/chat/utils";
@@ -15,7 +16,7 @@ import { ChatCover } from "./ChatCover";
 import { PeerProfile } from "./PeerProfile";
 import { toast } from "sonner";
 
-const MESSAGE_SELECT = "*,message_attachments(*),message_reactions(*),message_reads(*),shared_results(*)";
+const MESSAGE_SELECT = "*,message_attachments(*),message_reactions(*),message_reads(*),shared_results(*),message_listings(position,listings(id,title,price,discount_price,photos,status)),orders(id,number,status,total,shop_id,buyer_id)";
 const REACTIONS = ["👍", "❤️", "🔥", "🎉", "😊"];
 
 interface Props {
@@ -366,7 +367,9 @@ export function ConversationView({ conversation, conversations, userId, onBack, 
             {replied && <div className="text-xs rounded-lg bg-background/20 px-2 py-1 mb-2 border-l-2 border-current opacity-80">{replied.content || "Вложение"}</div>}
             {message.deleted_at ? <p className="text-sm italic opacity-60">Сообщение удалено</p> : <>
               {message.shared_results && <a href={message.shared_results.source_path} className="block rounded-xl bg-background/20 p-3 mb-2"><p className="font-semibold">{message.shared_results.title}</p><p className="text-xs opacity-70 mb-2">{message.shared_results.result_date}</p>{Object.entries(message.shared_results.data || {}).map(([key, value]) => <div key={key} className="flex justify-between gap-4 text-sm"><span>{key}</span><strong>{String(value)}</strong></div>)}</a>}
-              {message.content && message.message_type !== "result" && !["image", "video", "audio", "voice", "file"].includes(message.message_type) && <p className="text-sm whitespace-pre-wrap">{message.content}</p>}
+              <OrderCard order={message.orders} userId={userId} />
+              {message.content && message.message_type !== "result" && message.message_type !== "order" && !["image", "video", "audio", "voice", "file"].includes(message.message_type) && <p className="text-sm whitespace-pre-wrap">{message.content}</p>}
+              <ListingCards items={message.message_listings} />
               <div className="space-y-2">{message.message_attachments?.map((attachment) => <AttachmentView key={attachment.id} attachment={attachment} />)}</div>
               {["image", "video", "audio", "voice", "file"].includes(message.message_type) && !message.message_attachments?.length && <p className="text-sm">{message.content}</p>}
             </>}
