@@ -135,8 +135,14 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
     const rect = canvas.current?.getBoundingClientRect();
     const box = bounds(nodesRef.current.filter((node) => !hiddenIds(nodesRef.current).has(node.id)));
     if (!rect || !box) return;
-    // Never smaller than half size: text must stay readable on a phone, the rest is reached by panning.
-    const zoom = clamp(Math.min((rect.width - 32) / (box.maxX - box.minX), (rect.height - 150) / (box.maxY - box.minY), 1), 0.5, MAX_ZOOM);
+    const whole = Math.min((rect.width - 32) / (box.maxX - box.minX), (rect.height - 150) / (box.maxY - box.minY), 1);
+    // A map too large to read when shown whole opens on its centre at a readable size; the rest is reached by panning.
+    if (whole < 0.75) {
+      const centre = nodesRef.current.find((node) => node.is_root) ?? nodesRef.current[0];
+      moveView({ zoom: 0.75, x: rect.width / 2 - centre.position_x * 0.75, y: rect.height / 2 - centre.position_y * 0.75 }, animated);
+      return;
+    }
+    const zoom = clamp(whole, MIN_ZOOM, MAX_ZOOM);
     moveView({ zoom, x: rect.width / 2 - ((box.minX + box.maxX) / 2) * zoom, y: rect.height / 2 - ((box.minY + box.maxY) / 2) * zoom }, animated);
   }, []);
 
@@ -363,7 +369,9 @@ const MindMap = ({ noteId, noteText, onBack }: MindMapProps) => {
     <div ref={container} className="fixed inset-0 z-50 bg-background" data-testid="mind-map">
       <div
         ref={canvas} data-testid="map-canvas" data-zoom={view.zoom.toFixed(3)}
-        className="map-canvas absolute inset-0 touch-none select-none overflow-hidden"
+        className="map-canvas absolute inset-0 touch-none select-none overflow-clip"
+        // Focusing a node outside the screen must not scroll the canvas itself: only the map moves.
+        onScroll={(event) => { event.currentTarget.scrollLeft = 0; event.currentTarget.scrollTop = 0; }}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
         style={{ backgroundSize: `100% 100%, ${26 * view.zoom}px ${26 * view.zoom}px`, backgroundPosition: `0 0, ${view.x}px ${view.y}px` }}
       >

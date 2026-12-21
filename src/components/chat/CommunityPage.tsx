@@ -123,7 +123,7 @@ export function CommunityPage({ community, userId, posts, joining, onBack, onSub
           <div className="grid grid-cols-2 gap-2" data-testid="community-page-actions">
             {!isMember && <Button className="col-span-2" onClick={onSubscribe} disabled={joining || community.request_status === "pending"}><UserPlus size={16} />{community.is_public ? "Подписаться" : community.request_status === "pending" ? "Заявка отправлена" : "Подать заявку"}</Button>}
             <Button variant="secondary" onClick={share}><Share2 size={16} />Поделиться</Button>
-            {isMember && <Button variant="secondary" onClick={onToggleMute}>{community.muted ? <BellOff size={16} /> : <Bell size={16} />}{community.muted ? "Включить уведомления" : "Отключить уведомления"}</Button>}
+            {isMember && <Button variant="secondary" onClick={onToggleMute} aria-label={community.muted ? "Включить уведомления" : "Отключить уведомления"}>{community.muted ? <BellOff size={16} /> : <Bell size={16} />}{community.muted ? "Уведомления выкл." : "Уведомления вкл."}</Button>}
             {isMember && !isOwner && <Button variant="ghost" className="col-span-2 text-destructive" onClick={() => setConfirmLeave(true)}><LogOut size={16} />Покинуть сообщество</Button>}
           </div>
           {isOwner && <p className="text-xs leading-relaxed text-muted-foreground">Создатель не может покинуть сообщество. Сначала передайте права собственности или удалите сообщество — это делается в «Управлении».</p>}

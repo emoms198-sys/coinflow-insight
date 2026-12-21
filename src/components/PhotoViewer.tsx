@@ -11,6 +11,12 @@ const REST: View = { scale: 1, x: 0, y: 0 };
 
 /** Full-screen photo: pinch or wheel to zoom, drag to move, swipe down or the button to close. */
 export function PhotoViewer({ src, alt, onClose }: { src: string | null; alt: string; onClose: () => void }) {
+  if (typeof document === "undefined") return null;
+  // The stage is mounted per opening, so every photo starts unzoomed.
+  return createPortal(<AnimatePresence>{src && <PhotoStage key={src} src={src} alt={alt} onClose={onClose} />}</AnimatePresence>, document.body);
+}
+
+function PhotoStage({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
   const [view, setView] = useState<View>(REST);
   const [dragging, setDragging] = useState(false);
   const viewRef = useRef(view);
@@ -20,10 +26,7 @@ export function PhotoViewer({ src, alt, onClose }: { src: string | null; alt: st
   const gesture = useRef<{ kind: "pan" | "pinch"; start: View; x: number; y: number; distance: number } | null>(null);
   const lastTap = useRef(0);
 
-  useEffect(() => { if (src) setView(REST); }, [src]);
-
   useEffect(() => {
-    if (!src) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -32,7 +35,7 @@ export function PhotoViewer({ src, alt, onClose }: { src: string | null; alt: st
   // React registers wheel listeners as passive, so the page would scroll behind the photo.
   useEffect(() => {
     const element = stage.current;
-    if (!element || !src) return;
+    if (!element) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1);
@@ -116,12 +119,9 @@ export function PhotoViewer({ src, alt, onClose }: { src: string | null; alt: st
     startGesture();
   };
 
-  if (typeof document === "undefined") return null;
   const fade = view.scale === 1 ? clamp(1 - view.y / 400, 0.35, 1) : 1;
 
-  return createPortal(
-    <AnimatePresence>
-      {src && (
+  return (
         <motion.div
           role="dialog" aria-modal="true" aria-label={alt} data-testid="photo-viewer"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
@@ -154,8 +154,5 @@ export function PhotoViewer({ src, alt, onClose }: { src: string | null; alt: st
             <X size={20} />
           </button>
         </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
   );
 }

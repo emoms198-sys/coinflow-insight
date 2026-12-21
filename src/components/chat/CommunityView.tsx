@@ -150,6 +150,9 @@ export function CommunityView({ conversationId, userId, onBack, onChanged, onLef
 
   const reloadInfo = () => queryClient.invalidateQueries({ queryKey: communityKey(conversationId) });
 
+  // Subscribers come and go while the feed is open, so the page always opens with fresh numbers.
+  useEffect(() => { if (showPage) queryClient.invalidateQueries({ queryKey: communityKey(conversationId) }); }, [showPage, conversationId, queryClient]);
+
   const react = async (post: CubeMessage, emoji: string) => {
     const mine = post.message_reactions?.find((reaction) => reaction.user_id === userId)?.emoji;
     const others = (post.message_reactions ?? []).filter((reaction) => reaction.user_id !== userId);
