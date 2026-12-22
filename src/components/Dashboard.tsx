@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lightbulb, Target, CalendarDays, Wallet, Coins, Download, ChevronLeft, ChevronRight, ArrowDownRight, ArrowUpRight, PiggyBank } from "lucide-react";
+import { Lightbulb, Target, CalendarDays, Wallet, Coins, Download, ChevronLeft, ChevronRight, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import ProfileScreen from "./profile/ProfileScreen";
 import { ChatAvatar } from "./chat/ChatAvatar";
 import { useMyProfile } from "@/hooks/useProfile";
@@ -54,7 +54,7 @@ const Dashboard = ({ startInProfile }: { startInProfile?: boolean }) => {
   const tiles = [
     { id: "income", icon: ArrowUpRight, label: t("Доходы", "Income"), value: monthlyIncome, onClick: () => setEditType("income"), tone: "text-income" },
     { id: "expense", icon: ArrowDownRight, label: t("Расходы", "Expenses"), value: monthlyExpenses, onClick: () => setEditType("expense"), tone: "text-expense" },
-    { id: "savings", icon: PiggyBank, label: t("Накопления", "Savings"), value: savings, onClick: () => setShowSavingsDetail(true), tone: "text-gold" },
+    { id: "savings", icon: Coins, label: t("Накопления", "Savings"), value: savings, onClick: () => setShowSavingsDetail(true), tone: "text-gold" },
   ];
 
   return (
